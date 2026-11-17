@@ -1,91 +1,130 @@
 {
  "document": "zensar:F-03-U016",
- "made": "2026-11-13T12:24:12+00:00",
+ "made": "2026-11-16T14:23:00+00:00",
  "model": "made, 2 of 2 parts read",
  "entities": [
   {
-   "id": "entity:zensar:rollout-readiness-checklist",
-   "type": "Form",
-   "name": "rollout readiness checklist",
+   "id": "entity:zensar:f-03-u016-decision-dde84da8",
+   "type": "Decision",
+   "name": "Start staged rollout with limited internal cohort",
+   "sentence": "Okay, the decision is a staged rollout, starting with a limited internal cohort.",
    "by": "model"
   },
   {
-   "id": "entity:zensar:readiness-review",
-   "type": "Process",
-   "name": "readiness review",
-   "by": "model",
-   "existing": true
+   "id": "entity:zensar:f-03-u016-decision-cf76fb96",
+   "type": "Decision",
+   "name": "Defer approval of wider launch",
+   "sentence": "We are not approving the wider launch today.",
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u016-decision-dde84da8",
-   "type": "Decision",
-   "name": "Staged rollout, starting with a limited internal cohort",
-   "sentence": "Okay, the decision is a staged rollout, starting with a limited internal cohort.",
-   "by": "code"
+   "id": "entity:zensar:f-03-u016-action-500c3d89",
+   "type": "Action",
+   "name": "Prepare rollout readiness checklist before next readiness review",
+   "sentence": "A participant will prepare the rollout readiness checklist before the next readiness review; whether the observation period should be five or seven working days remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u016-risk-08bd5f06",
    "type": "Risk",
-   "name": "Wider launch could begin before the first cohort has enough ...",
+   "name": "Wider launch may start before cohort surfaces issues",
    "sentence": "My concern is the wider launch could begin before the first cohort has enough time to surface issues.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u016-action-fe410931",
-   "type": "Action",
-   "name": "Review after five days only if the agreed quality and ...",
-   "sentence": "A practical next step is to review after five days only if the agreed quality and support signals are stable.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u016-action-b6eafb70",
-   "type": "Action",
-   "name": "Prepare the rollout readiness checklist before the next readiness review, ...",
-   "sentence": "The follow-up is to prepare the rollout readiness checklist before the next readiness review, with support coverage and rollback monitoring must be confirmed still tracked.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u016-decision-3f31c37f",
+   "id": "entity:zensar:f-03-u016-decision-b85cd44e",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: start with ...",
-   "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: start with a limited internal cohort and defer approval for a wider launch.",
-   "by": "code"
+   "name": "Start with limited internal cohort and defer wider launch approval",
+   "sentence": "We will proceed on this basis: start with a limited internal cohort and defer approval for a wider launch.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u016-action-205d817d",
+   "type": "Action",
+   "name": "Prepare the rollout readiness checklist before next readiness review",
+   "sentence": "A participant will prepare the rollout readiness checklist before the next readiness review.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u016-risk-b21c0eb4",
    "type": "Risk",
-   "name": "Support coverage and rollback monitoring must be confirmed",
+   "name": "Wider launch could begin before first cohort surfaces issues",
    "sentence": "The dependency is support coverage and rollback monitoring must be confirmed.",
-   "by": "code"
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u016-risk-567d4db1",
+   "type": "Risk",
+   "name": "Observation period of five or seven days is unresolved",
+   "sentence": "The remaining question is whether the observation period should be five or seven working days.",
+   "by": "model"
   }
  ],
  "links": [
-  {
-   "id": "x-c4c0d50668",
-   "source": "concept:integration-checklist",
-   "target": "concept:pilot-results",
-   "type": "RELATED_TO",
-   "evidence": "Maya Chen: Maya Chen: For the readiness checklist, who can take the first draft and the notes on how we will monitor the pilot?",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "reason": "Sentence concerns a readiness checklist and pilot monitoring notes, not the Integration checklist or pilot results.",
-    "by": "model",
-    "at": "2026-11-13T12:24:14+00:00"
-   }
-  },
   {
    "id": "x-2e0e576178",
    "source": "zensar:F-03-U016",
    "target": "entity:zensar:f-03-u016-decision-dde84da8",
    "type": "HAS_DECISION",
    "evidence": "Okay, the decision is a staged rollout, starting with a limited internal cohort.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision directly.",
+    "by": "model",
+    "at": "2026-11-16T06:54:42+00:00"
+   }
+  },
+  {
+   "id": "x-696cdda790",
+   "source": "zensar:F-03-U016",
+   "target": "entity:zensar:f-03-u016-decision-cf76fb96",
+   "type": "HAS_DECISION",
+   "evidence": "We are not approving the wider launch today.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the wider launch is not approved today, i.e. deferred.",
+    "by": "model",
+    "at": "2026-11-16T14:23:03+00:00"
+   }
+  },
+  {
+   "id": "x-9745cf2a60",
+   "source": "zensar:F-03-U016",
+   "target": "entity:zensar:f-03-u016-action-500c3d89",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will prepare the rollout readiness checklist before the next readiness review; whether the observation period should be five or seven working days remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to prepare the checklist is stated explicitly.",
+    "by": "model",
+    "at": "2026-11-16T14:23:03+00:00"
+   }
+  },
+  {
+   "id": "x-fe7009edbb",
+   "source": "entity:zensar:f-03-u016-action-500c3d89",
+   "target": "concept:integration-checklist",
+   "type": "ABOUT",
+   "evidence": "A participant will prepare the rollout readiness checklist before the next readiness review; whether the observation period should be five or seven working days remains unresolved.",
    "by": "code",
    "sentences": 1,
-   "status": "proposed"
+   "status": "proposed",
+   "check": {
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Rollout readiness checklist is not the 'Integration checklist'; name matched loosely.",
+    "by": "model",
+    "at": "2026-11-16T14:23:03+00:00"
+   }
   },
   {
    "id": "x-19d5f71515",
@@ -93,59 +132,64 @@
    "target": "entity:zensar:f-03-u016-risk-08bd5f06",
    "type": "HAS_RISK",
    "evidence": "My concern is the wider launch could begin before the first cohort has enough time to surface issues.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Risk explicitly raised as a concern.",
+    "by": "model",
+    "at": "2026-11-16T06:54:42+00:00"
+   }
   },
   {
-   "id": "x-dc5e5d72df",
+   "id": "x-7c1dbedc06",
    "source": "zensar:F-03-U016",
-   "target": "entity:zensar:f-03-u016-action-fe410931",
-   "type": "HAS_ACTION",
-   "evidence": "A practical next step is to review after five days only if the agreed quality and support signals are stable.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "target": "entity:zensar:f-03-u016-decision-b85cd44e",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: start with a limited internal cohort and defer approval for a wider launch.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision to start with limited cohort and defer wider approval stated.",
+    "by": "model",
+    "at": "2026-11-16T14:23:03+00:00"
+   }
   },
   {
-   "id": "x-2e4f4a8108",
+   "id": "x-23d443726b",
    "source": "zensar:F-03-U016",
-   "target": "entity:zensar:f-03-u016-action-b6eafb70",
+   "target": "entity:zensar:f-03-u016-action-205d817d",
    "type": "HAS_ACTION",
-   "evidence": "The follow-up is to prepare the rollout readiness checklist before the next readiness review, with support coverage and rollback monitoring must be confirmed still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "evidence": "A participant will prepare the rollout readiness checklist before the next readiness review.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated directly in the sentence.",
+    "by": "model",
+    "at": "2026-11-16T14:23:03+00:00"
+   }
   },
   {
-   "id": "x-4e46120e8b",
-   "source": "entity:zensar:f-03-u016-action-b6eafb70",
+   "id": "x-83b398a743",
+   "source": "entity:zensar:f-03-u016-action-205d817d",
    "target": "concept:integration-checklist",
    "type": "ABOUT",
-   "evidence": "The follow-up is to prepare the rollout readiness checklist before the next readiness review, with support coverage and rollback monitoring must be confirmed still tracked.",
+   "evidence": "A participant will prepare the rollout readiness checklist before the next readiness review.",
    "by": "code",
    "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-61896d7138",
-   "source": "zensar:F-03-U016",
-   "target": "entity:zensar:f-03-u016-decision-3f31c37f",
-   "type": "HAS_DECISION",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: start with a limited internal cohort and defer approval for a wider launch.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-b7571d245f",
-   "source": "entity:zensar:f-03-u016-decision-3f31c37f",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: start with a limited internal cohort and defer approval for a wider launch.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "status": "proposed",
+   "check": {
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Rollout readiness checklist is not clearly the Integration checklist.",
+    "by": "model",
+    "at": "2026-11-16T14:23:03+00:00"
+   }
   },
   {
    "id": "x-ca8959571c",
@@ -153,24 +197,69 @@
    "target": "entity:zensar:f-03-u016-risk-b21c0eb4",
    "type": "HAS_RISK",
    "evidence": "The dependency is support coverage and rollback monitoring must be confirmed.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-1a38ba8e1a",
-   "source": "entity:zensar:rollout-readiness-checklist",
-   "target": "entity:zensar:readiness-review",
-   "type": "PRECEDES",
-   "evidence": "Jordan Lee will prepare the rollout readiness checklist before the next readiness review.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
-    "reason": "Checklist is to be prepared before the next readiness review, stating the ordering.",
+    "keep": true,
+    "reason": "Dependency on support coverage and rollback monitoring is named as a risk.",
     "by": "model",
-    "at": "2026-11-13T12:24:14+00:00"
+    "at": "2026-11-16T06:54:42+00:00"
+   }
+  },
+  {
+   "id": "x-787328246b",
+   "source": "zensar:F-03-U016",
+   "target": "entity:zensar:f-03-u016-risk-567d4db1",
+   "type": "HAS_RISK",
+   "evidence": "The remaining question is whether the observation period should be five or seven working days.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": true,
+    "reason": "Unresolved question suggests an open risk but is not called a risk.",
+    "by": "model",
+    "at": "2026-11-16T14:23:03+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 2,
+  "parts_read": 2,
+  "entities_proposed": 4,
+  "entities_kept": 0,
+  "links_proposed": 1,
+  "links_kept": 0,
+  "statements_proposed": 8,
+  "statements_kept": 8
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 7301,
+    "tokens_out": 845
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1917,
+    "tokens_out": 459
+   }
+  }
+ }
 }

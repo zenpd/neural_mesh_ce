@@ -41,7 +41,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' is used in a casual sense; the sentence concerns schema change and migration, not materials handling.",
-      "sentence": "Grace Kim: Grace Kim: Before we call this ready, how are we handling a late schema change could invalidate the migration already prepared, especially while whether the legacy partner feed needs a temporary compatibility field?",
+      "sentence": "Before we call this ready, how are we handling a late schema change could invalidate the migration already prepared, especially while whether the legacy partner feed needs a temporary compatibility field?",
       "by": "model",
       "at": "2026-11-13T12:23:43+00:00"
     },
@@ -49,7 +49,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "Sentence is about sprint scope and retry changes, not labour, contract or payment terms.",
-      "sentence": "Alicia Gomez: Alicia Gomez: Let's capture that as a working agreement, not a claim that the risk is gone: keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
       "by": "model",
       "at": "2026-11-13T12:23:43+00:00"
     }

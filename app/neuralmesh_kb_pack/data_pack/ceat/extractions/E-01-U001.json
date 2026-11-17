@@ -1,18 +1,43 @@
 {
  "document": "ceat:E-01-U001",
- "made": "2026-11-13T12:18:59+00:00",
+ "made": "2026-11-16T14:17:27+00:00",
  "model": "made",
  "entities": [
   {
    "id": "entity:ceat:storage-ageing-check",
    "type": "Test",
-   "name": "storage ageing check",
+   "name": "Storage ageing check",
    "by": "model"
   },
   {
    "id": "entity:ceat:mixing",
    "type": "Process",
-   "name": "mixing",
+   "name": "Mixing",
+   "by": "model"
+  },
+  {
+   "id": "entity:ceat:lot-card",
+   "type": "Form",
+   "name": "Lot card",
+   "by": "model"
+  },
+  {
+   "id": "entity:ceat:plasticity-retention-index",
+   "type": "Test",
+   "name": "Plasticity retention index",
+   "by": "model"
+  },
+  {
+   "id": "entity:ceat:mooney-viscosity",
+   "type": "Test",
+   "name": "Mooney viscosity",
+   "by": "model"
+  },
+  {
+   "id": "entity:ceat:e-01-u001-decision-54a6636e",
+   "type": "Decision",
+   "name": "Hold lots outside limits and open supplier corrective action",
+   "sentence": "A lot outside one limit is held, and a supplier corrective action is opened within 2 working days.",
    "by": "model"
   }
  ],
@@ -36,6 +61,39 @@
    }
   },
   {
+   "id": "x-0e4a20a7f9",
+   "source": "ceat:E-01-U001",
+   "target": "entity:ceat:e-01-u001-decision-54a6636e",
+   "type": "HAS_DECISION",
+   "evidence": "A lot outside one limit is held, and a supplier corrective action is opened within 2 working days.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the hold and corrective action decision; the document has this decision.",
+    "by": "model",
+    "at": "2026-11-16T14:17:30+00:00"
+   }
+  },
+  {
+   "id": "x-2a710e919b",
+   "source": "entity:ceat:e-01-u001-decision-54a6636e",
+   "target": "concept:supplier-feedback-loop",
+   "type": "ABOUT",
+   "evidence": "A lot outside one limit is held, and a supplier corrective action is opened within 2 working days.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Corrective action with supplier implies a feedback loop, but it is not named.",
+    "by": "model",
+    "at": "2026-11-16T14:17:30+00:00"
+   }
+  },
+  {
    "id": "x-60589b4d05",
    "source": "entity:ceat:storage-ageing-check",
    "target": "entity:ceat:mixing",
@@ -50,6 +108,91 @@
     "by": "model",
     "at": "2026-11-13T12:49:54+00:00"
    }
+  },
+  {
+   "id": "x-cba6af0eae",
+   "source": "entity:ceat:storage-ageing-check",
+   "target": "entity:ceat:plasticity-retention-index",
+   "type": "CONTAINS",
+   "evidence": "A lot past its limit gets the storage ageing check, in which the plasticity retention index and the Mooney viscosity are tested again.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "The check includes retesting the plasticity retention index.",
+    "by": "model",
+    "at": "2026-11-16T14:17:30+00:00"
+   }
+  },
+  {
+   "id": "x-0e27444c1e",
+   "source": "entity:ceat:storage-ageing-check",
+   "target": "entity:ceat:mooney-viscosity",
+   "type": "CONTAINS",
+   "evidence": "A lot past its limit gets the storage ageing check, in which the plasticity retention index and the Mooney viscosity are tested again.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "The check includes retesting the Mooney viscosity.",
+    "by": "model",
+    "at": "2026-11-16T14:17:30+00:00"
+   }
+  },
+  {
+   "id": "x-014c0c2245",
+   "source": "concept:time-to-use-limit",
+   "target": "entity:ceat:lot-card",
+   "type": "USES",
+   "evidence": "The time-to-use limit counts from the receipt date on the lot card.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "The limit counts from the receipt date recorded on the lot card.",
+    "by": "model",
+    "at": "2026-11-16T14:17:30+00:00"
+   }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 9,
+  "entities_kept": 5,
+  "links_proposed": 5,
+  "links_kept": 4,
+  "statements_proposed": 1,
+  "statements_kept": 1
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2226,
+    "tokens_out": 647
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2038,
+    "tokens_out": 550
+   }
+  }
+ }
 }

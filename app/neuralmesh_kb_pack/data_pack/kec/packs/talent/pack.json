@@ -10,7 +10,7 @@
     "owner_role": "CHRO",
     "maturity_level": "L2",
     "language": "en",
-    "published_at": "2026-11-09",
+    "published_at": "2026-11-17",
     "synthetic": true,
     "index": {
       "embedding_model": "all-MiniLM-L6-v2",
@@ -232,7 +232,7 @@
       "provenance": {
         "method": "imported",
         "by_role": "SkillForge loader",
-        "created_at": "2026-11-09"
+        "created_at": "2026-11-17"
       }
     },
     {
@@ -249,7 +249,7 @@
       "provenance": {
         "method": "imported",
         "by_role": "SkillForge loader",
-        "created_at": "2026-11-09"
+        "created_at": "2026-11-17"
       }
     },
     {
@@ -266,7 +266,7 @@
       "provenance": {
         "method": "imported",
         "by_role": "SkillForge loader",
-        "created_at": "2026-11-09"
+        "created_at": "2026-11-17"
       }
     },
     {
@@ -283,7 +283,7 @@
       "provenance": {
         "method": "imported",
         "by_role": "SkillForge loader",
-        "created_at": "2026-11-09"
+        "created_at": "2026-11-17"
       }
     },
     {
@@ -300,7 +300,7 @@
       "provenance": {
         "method": "imported",
         "by_role": "SkillForge loader",
-        "created_at": "2026-11-09"
+        "created_at": "2026-11-17"
       }
     },
     {
@@ -317,7 +317,7 @@
       "provenance": {
         "method": "imported",
         "by_role": "SkillForge loader",
-        "created_at": "2026-11-09"
+        "created_at": "2026-11-17"
       }
     },
     {
@@ -334,7 +334,7 @@
       "provenance": {
         "method": "imported",
         "by_role": "SkillForge loader",
-        "created_at": "2026-11-09"
+        "created_at": "2026-11-17"
       }
     }
   ]

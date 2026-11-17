@@ -1,84 +1,244 @@
 {
  "document": "zensar:F-03-U012",
- "made": "2026-11-13T12:23:51+00:00",
+ "made": "2026-11-16T14:22:18+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
+  {
+   "id": "entity:zensar:f-03-u012-decision-cff48656",
+   "type": "Decision",
+   "name": "Keep the checklist as a draft until next planning review",
+   "sentence": "For the record, keep the checklist as a draft until the next planning review.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u012-action-ccdd5b2a",
+   "type": "Action",
+   "name": "Bring draft and open questions to the next planning review",
+   "sentence": "A participant will bring the draft and open questions to the planning review at the next planning meeting; which escalation contacts should be listed for after-hours support remains unresolved.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u012-risk-55a07b95",
+   "type": "Risk",
+   "name": "Assigning unresolved items now could imply unagreed commitments",
+   "sentence": "My concern is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u012-risk-700cb776",
+   "type": "Risk",
+   "name": "After-hours escalation contacts remain unresolved",
+   "sentence": "The current picture is the first draft covers owners and milestones but does not yet include escalation paths.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u012-decision-df85d5b5",
+   "type": "Decision",
+   "name": "Keep the checklist as a draft until next planning review",
+   "sentence": "We will proceed on this basis: keep the checklist as a draft until the next planning review.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u012-action-65e8cc79",
+   "type": "Action",
+   "name": "Bring draft and open questions to the planning review",
+   "sentence": "A participant will bring the draft and open questions to the planning review at the next planning meeting.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u012-risk-3849d140",
+   "type": "Risk",
+   "name": "Assigning unresolved items now could imply unagreed commitments",
+   "sentence": "One thing I do not want us to miss is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
+   "by": "model"
+  },
   {
    "id": "entity:zensar:f-03-u012-decision-7ea3be86",
    "type": "Decision",
    "name": "Final sections yet",
    "sentence": "We should make sure the list covers support readiness as well as the technical checks, but I do not think we have agreed the final sections yet.",
    "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u012-risk-55a07b95",
-   "type": "Risk",
-   "name": "Assigning unresolved checklist items now could imply commitments that the ...",
-   "sentence": "My concern is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u012-action-7a1643db",
-   "type": "Action",
-   "name": "Add an explicit unresolved section instead of guessing at owners",
-   "sentence": "A practical next step is to add an explicit unresolved section instead of guessing at owners.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u012-action-0840114e",
-   "type": "Action",
-   "name": "Bring the draft and open questions to the planning review ...",
-   "sentence": "The follow-up is to bring the draft and open questions to the planning review at the next planning meeting, with the relevant owners need to confirm which handoff steps apply still tracked.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u012-decision-9e9b9702",
-   "type": "Decision",
-   "name": "Not a claim that the risk is gone: keep the ...",
-   "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the checklist as a draft until the next planning review.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u012-risk-5363c995",
-   "type": "Risk",
-   "name": "Relevant owners need to confirm which handoff steps apply",
-   "sentence": "The dependency is the relevant owners need to confirm which handoff steps apply.",
-   "by": "code"
   }
  ],
  "links": [
   {
-   "id": "x-9c552ca3dd",
-   "source": "concept:integration-checklist",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "RELATED_TO",
-   "evidence": "Maya Chen: Maya Chen: Let's capture that as a working agreement, not a claim that the risk is gone: keep the checklist as a draft until the next planning review.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-1d54b2caac",
+   "source": "zensar:F-03-U012",
+   "target": "entity:zensar:f-03-u012-decision-cff48656",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, keep the checklist as a draft until the next planning review.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "reason": "Sentence concerns keeping checklist as draft; nothing about labour, contract or payment terms.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision to keep checklist as draft.",
     "by": "model",
-    "at": "2026-11-13T12:23:52+00:00"
+    "at": "2026-11-16T14:22:22+00:00"
    }
   },
   {
-   "id": "x-6db2ccd146",
-   "source": "concept:integration-checklist",
-   "target": "concept:materials-handling",
-   "type": "RELATED_TO",
-   "evidence": "Priya Shah: Priya Shah: Before we call this ready, how are we handling assigning unresolved checklist items now could imply commitments that the group has not agreed, especially while which escalation contacts should be listed for after-hours support?",
+   "id": "x-dd0f1e2453",
+   "source": "entity:zensar:f-03-u012-decision-cff48656",
+   "target": "concept:integration-checklist",
+   "type": "ABOUT",
+   "evidence": "For the record, keep the checklist as a draft until the next planning review.",
    "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "sentences": 1,
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "reason": "'handling' is used in a generic sense; not about materials handling.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision concerns the checklist, which is the integration checklist.",
     "by": "model",
-    "at": "2026-11-13T12:23:52+00:00"
+    "at": "2026-11-16T14:22:22+00:00"
+   }
+  },
+  {
+   "id": "x-efea010073",
+   "source": "zensar:F-03-U012",
+   "target": "entity:zensar:f-03-u012-action-ccdd5b2a",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will bring the draft and open questions to the planning review at the next planning meeting; which escalation contacts should be listed for after-hours support remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states a participant will bring draft and open questions.",
+    "by": "model",
+    "at": "2026-11-16T14:22:22+00:00"
+   }
+  },
+  {
+   "id": "x-258430103c",
+   "source": "zensar:F-03-U012",
+   "target": "entity:zensar:f-03-u012-risk-55a07b95",
+   "type": "HAS_RISK",
+   "evidence": "My concern is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Speaker states concern about premature assignment implying commitments.",
+    "by": "model",
+    "at": "2026-11-16T06:54:18+00:00"
+   }
+  },
+  {
+   "id": "x-b96cc24376",
+   "source": "entity:zensar:f-03-u012-risk-55a07b95",
+   "target": "concept:integration-checklist",
+   "type": "ABOUT",
+   "evidence": "My concern is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "The risk concerns assigning checklist items; the checklist is the subject.",
+    "by": "model",
+    "at": "2026-11-16T06:54:18+00:00"
+   }
+  },
+  {
+   "id": "x-2dd236396b",
+   "source": "zensar:F-03-U012",
+   "target": "entity:zensar:f-03-u012-risk-700cb776",
+   "type": "HAS_RISK",
+   "evidence": "The current picture is the first draft covers owners and milestones but does not yet include escalation paths.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": true,
+    "reason": "Sentence says escalation paths are missing; the risk wording is implied, not stated.",
+    "by": "model",
+    "at": "2026-11-16T14:22:22+00:00"
+   }
+  },
+  {
+   "id": "x-d0cce7a985",
+   "source": "zensar:F-03-U012",
+   "target": "entity:zensar:f-03-u012-decision-df85d5b5",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: keep the checklist as a draft until the next planning review.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision to keep checklist as draft.",
+    "by": "model",
+    "at": "2026-11-16T14:22:22+00:00"
+   }
+  },
+  {
+   "id": "x-c916720751",
+   "source": "entity:zensar:f-03-u012-decision-df85d5b5",
+   "target": "concept:integration-checklist",
+   "type": "ABOUT",
+   "evidence": "We will proceed on this basis: keep the checklist as a draft until the next planning review.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision concerns the checklist, i.e. the integration checklist.",
+    "by": "model",
+    "at": "2026-11-16T14:22:22+00:00"
+   }
+  },
+  {
+   "id": "x-398882d776",
+   "source": "zensar:F-03-U012",
+   "target": "entity:zensar:f-03-u012-action-65e8cc79",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will bring the draft and open questions to the planning review at the next planning meeting.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action of bringing draft and questions.",
+    "by": "model",
+    "at": "2026-11-16T14:22:22+00:00"
+   }
+  },
+  {
+   "id": "x-ce0c68ff56",
+   "source": "zensar:F-03-U012",
+   "target": "entity:zensar:f-03-u012-risk-3849d140",
+   "type": "HAS_RISK",
+   "evidence": "One thing I do not want us to miss is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence explicitly names this as a risk to avoid.",
+    "by": "model",
+    "at": "2026-11-16T14:22:22+00:00"
+   }
+  },
+  {
+   "id": "x-a7a8967343",
+   "source": "entity:zensar:f-03-u012-risk-3849d140",
+   "target": "concept:integration-checklist",
+   "type": "ABOUT",
+   "evidence": "One thing I do not want us to miss is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Risk concerns assigning unresolved checklist items.",
+    "by": "model",
+    "at": "2026-11-16T14:22:22+00:00"
    }
   },
   {
@@ -89,87 +249,52 @@
    "evidence": "We should make sure the list covers support readiness as well as the technical checks, but I do not think we have agreed the final sections yet.",
    "by": "code",
    "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-258430103c",
-   "source": "zensar:F-03-U012",
-   "target": "entity:zensar:f-03-u012-risk-55a07b95",
-   "type": "HAS_RISK",
-   "evidence": "My concern is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-b96cc24376",
-   "source": "entity:zensar:f-03-u012-risk-55a07b95",
-   "target": "concept:integration-checklist",
-   "type": "ABOUT",
-   "evidence": "My concern is assigning unresolved checklist items now could imply commitments that the group has not agreed.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-5a4a81cd5a",
-   "source": "zensar:F-03-U012",
-   "target": "entity:zensar:f-03-u012-action-7a1643db",
-   "type": "HAS_ACTION",
-   "evidence": "A practical next step is to add an explicit unresolved section instead of guessing at owners.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-01bf22af51",
-   "source": "zensar:F-03-U012",
-   "target": "entity:zensar:f-03-u012-action-0840114e",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to bring the draft and open questions to the planning review at the next planning meeting, with the relevant owners need to confirm which handoff steps apply still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-dfd22b5da0",
-   "source": "zensar:F-03-U012",
-   "target": "entity:zensar:f-03-u012-decision-9e9b9702",
-   "type": "HAS_DECISION",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the checklist as a draft until the next planning review.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-9317d73669",
-   "source": "entity:zensar:f-03-u012-decision-9e9b9702",
-   "target": "concept:integration-checklist",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the checklist as a draft until the next planning review.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-024f3d9d73",
-   "source": "entity:zensar:f-03-u012-decision-9e9b9702",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the checklist as a draft until the next planning review.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-6157339209",
-   "source": "zensar:F-03-U012",
-   "target": "entity:zensar:f-03-u012-risk-5363c995",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is the relevant owners need to confirm which handoff steps apply.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "status": "proposed",
+   "check": {
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Sentence says final sections are not agreed; no decision made.",
+    "by": "model",
+    "at": "2026-11-16T06:54:18+00:00"
+   }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 2,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 11,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9442,
+    "tokens_out": 1095
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2109,
+    "tokens_out": 547
+   }
+  }
+ }
 }

@@ -1,12 +1,18 @@
 {
  "document": "raychem:O-02-U001",
- "made": "2026-11-13T12:24:34+00:00",
+ "made": "2026-11-16T14:23:32+00:00",
  "model": "made",
  "entities": [
   {
-   "id": "entity:raychem:digital-job-card",
-   "type": "Form",
-   "name": "Digital job card",
+   "id": "entity:raychem:field-service-team",
+   "type": "Team",
+   "name": "Field service team",
+   "by": "model"
+  },
+  {
+   "id": "entity:raychem:raychem-rpg",
+   "type": "Organisation",
+   "name": "Raychem RPG",
    "by": "model"
   },
   {
@@ -16,15 +22,36 @@
    "by": "model"
   },
   {
-   "id": "entity:raychem:quality-lead",
-   "type": "Role",
-   "name": "Quality lead",
-   "by": "model"
-  },
-  {
    "id": "entity:raychem:jointing-procedure",
    "type": "Process",
    "name": "Jointing procedure",
+   "by": "model"
+  },
+  {
+   "id": "entity:raychem:failure-analysi-procedure",
+   "type": "Process",
+   "name": "Failure analysis procedure",
+   "by": "model"
+  },
+  {
+   "id": "entity:raychem:o-02-u001-action-5374421c",
+   "type": "Action",
+   "name": "Add stop-work rule to jointing procedure first page",
+   "sentence": "Put the rule to stop work when rain or dust reaches the open cable on the first page of the jointing procedure Head of field service 30 November 2026",
+   "by": "model"
+  },
+  {
+   "id": "entity:raychem:o-02-u001-action-38b095a9",
+   "type": "Action",
+   "name": "Make sealed sleeve photo required in job card and sign-off",
+   "sentence": "Make the photo of the sealed sleeve end a required field of the digital job card, and add it to the sign-off of the second engineer Quality lead 15 December 2026",
+   "by": "model"
+  },
+  {
+   "id": "entity:raychem:o-02-u001-risk-a71872d0",
+   "type": "Risk",
+   "name": "Sign-off checked readings, not photos, missing water entry",
+   "sentence": "The sign-off looked at the test readings and not at the photos.",
    "by": "model"
   },
   {
@@ -48,9 +75,10 @@
    "status": "proposed",
    "check": {
     "verdict": "unsure",
-    "reason": "Teardown findings and failure analysis suggest root cause work, but it is not stated.",
+    "keep": false,
+    "reason": "Sentence is a title/credit line; root cause analysis not stated",
     "by": "model",
-    "at": "2026-11-13T12:24:37+00:00"
+    "at": "2026-11-16T14:23:39+00:00"
    }
   },
   {
@@ -65,9 +93,10 @@
    "status": "proposed",
    "check": {
     "verdict": "unsure",
-    "reason": "Sentence is about failure analysis of a joint; 'Failure pattern' is not explicitly mentioned.",
+    "keep": false,
+    "reason": "Teardown mentioned, failure pattern not stated; weak link",
     "by": "model",
-    "at": "2026-11-13T12:24:37+00:00"
+    "at": "2026-11-16T14:23:39+00:00"
    }
   },
   {
@@ -82,9 +111,10 @@
    "status": "proposed",
    "check": {
     "verdict": "unsure",
-    "reason": "Failure analysis procedure is close to root cause analysis but not named.",
+    "keep": false,
+    "reason": "Failure analysis procedure loosely matches root cause analysis",
     "by": "model",
-    "at": "2026-11-13T12:24:37+00:00"
+    "at": "2026-11-16T14:23:39+00:00"
    }
   },
   {
@@ -98,10 +128,93 @@
    "full_names": 0,
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
-    "reason": "Job card photo and sign-off relate to installation records, but loosely.",
+    "verdict": "supported",
+    "keep": false,
+    "reason": "Both actions mentioned, but generic relation adds little",
     "by": "model",
-    "at": "2026-11-13T12:24:37+00:00"
+    "at": "2026-11-16T14:23:39+00:00"
+   }
+  },
+  {
+   "id": "x-9bcb8c103c",
+   "source": "raychem:O-02-U001",
+   "target": "entity:raychem:o-02-u001-action-5374421c",
+   "type": "HAS_ACTION",
+   "evidence": "Put the rule to stop work when rain or dust reaches the open cable on the first page of the jointing procedure Head of field service 30 November 2026",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated with owner and date",
+    "by": "model",
+    "at": "2026-11-16T14:23:39+00:00"
+   }
+  },
+  {
+   "id": "x-a4b4d0865f",
+   "source": "entity:raychem:o-02-u001-action-5374421c",
+   "target": "concept:cable-joint-installation",
+   "type": "ABOUT",
+   "evidence": "Put the rule to stop work when rain or dust reaches the open cable on the first page of the jointing procedure Head of field service 30 November 2026",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action concerns the jointing procedure for cable joints",
+    "by": "model",
+    "at": "2026-11-16T14:23:39+00:00"
+   }
+  },
+  {
+   "id": "x-e648ae671e",
+   "source": "raychem:O-02-U001",
+   "target": "entity:raychem:o-02-u001-action-38b095a9",
+   "type": "HAS_ACTION",
+   "evidence": "Make the photo of the sealed sleeve end a required field of the digital job card, and add it to the sign-off of the second engineer Quality lead 15 December 2026",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated with owner and date",
+    "by": "model",
+    "at": "2026-11-16T14:23:39+00:00"
+   }
+  },
+  {
+   "id": "x-e4f5a9b0b3",
+   "source": "entity:raychem:o-02-u001-action-38b095a9",
+   "target": "concept:installation-quality-records",
+   "type": "ABOUT",
+   "evidence": "Make the photo of the sealed sleeve end a required field of the digital job card, and add it to the sign-off of the second engineer Quality lead 15 December 2026",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Job card photo field is an installation quality record",
+    "by": "model",
+    "at": "2026-11-16T14:23:39+00:00"
+   }
+  },
+  {
+   "id": "x-67c6872706",
+   "source": "raychem:O-02-U001",
+   "target": "entity:raychem:o-02-u001-risk-a71872d0",
+   "type": "HAS_RISK",
+   "evidence": "The sign-off looked at the test readings and not at the photos.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sign-off checked readings not photos is a stated risk",
+    "by": "model",
+    "at": "2026-11-16T14:23:39+00:00"
    }
   },
   {
@@ -112,37 +225,99 @@
    "evidence": "The second engineer had signed off all 5 records.",
    "by": "code",
    "sentences": 1,
-   "status": "proposed"
+   "status": "proposed",
+   "check": {
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "A fact, not a decision; target is a vague phrase",
+    "by": "model",
+    "at": "2026-11-16T14:23:39+00:00"
+   }
   },
   {
-   "id": "x-ef333d2d97",
+   "id": "x-816fb0a1cb",
+   "source": "entity:raychem:field-service-team",
+   "target": "entity:raychem:raychem-rpg",
+   "type": "PART_OF",
+   "evidence": "Failure analysis by the field service team of Raychem RPG, November 2026.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Field service team belongs to Raychem RPG",
+    "by": "model",
+    "at": "2026-11-16T14:23:39+00:00"
+   }
+  },
+  {
+   "id": "x-0f9020bf97",
+   "source": "entity:raychem:field-service-team",
+   "target": "entity:raychem:failure-analysi-procedure",
+   "type": "USES",
+   "evidence": "This failed joint teardown followed the failure analysis procedure of the field service team.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Team's procedure was followed for the teardown",
+    "by": "model",
+    "at": "2026-11-16T14:23:39+00:00"
+   }
+  },
+  {
+   "id": "x-453ee2461d",
    "source": "entity:raychem:jointing-procedure",
    "target": "entity:raychem:head-of-field-service",
-   "type": "OWNED_BY",
+   "type": "ASSIGNED_TO",
    "evidence": "Put the rule to stop work when rain or dust reaches the open cable on the first page of the jointing procedure Head of field service 30 November 2026",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "supported",
-    "reason": "Action on jointing procedure is assigned to Head of field service.",
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Head of field service owns the action, not the procedure itself",
     "by": "model",
-    "at": "2026-11-13T12:24:37+00:00"
-   }
-  },
-  {
-   "id": "x-2a41d59730",
-   "source": "entity:raychem:digital-job-card",
-   "target": "entity:raychem:quality-lead",
-   "type": "OWNED_BY",
-   "evidence": "Make the photo of the sealed sleeve end a required field of the digital job card, and add it to the sign-off of the second engineer Quality lead 15 December 2026",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "reason": "Digital job card action is assigned to Quality lead.",
-    "by": "model",
-    "at": "2026-11-13T12:24:37+00:00"
+    "at": "2026-11-16T14:23:39+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 10,
+  "entities_kept": 5,
+  "links_proposed": 4,
+  "links_kept": 3,
+  "statements_proposed": 3,
+  "statements_kept": 3
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2529,
+    "tokens_out": 733
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 3000,
+    "tokens_out": 940
+   }
+  }
+ }
 }

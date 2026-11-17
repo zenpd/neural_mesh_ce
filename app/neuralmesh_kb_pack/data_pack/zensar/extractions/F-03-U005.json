@@ -1,41 +1,62 @@
 {
  "document": "zensar:F-03-U005",
- "made": "2026-11-13T12:23:03+00:00",
+ "made": "2026-11-16T14:20:55+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
+   "id": "entity:zensar:f-03-u005-decision-0fffce69",
+   "type": "Decision",
+   "name": "Pilot a day-one checklist and track access wait separately",
+   "sentence": "For the record, pilot a day-one checklist and track access wait time separately from setup time.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u005-action-459f26bc",
+   "type": "Action",
+   "name": "Draft onboarding guide and validate with next two new starters",
+   "sentence": "A participant will draft the onboarding guide and validate it with the next two new starters before the next onboarding date; which setup steps can be automated without broadening default permissions remains unresolved.",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:f-03-u005-risk-a7d1e997",
    "type": "Risk",
-   "name": "Checklist alone may hide delays caused by approvals outside the ...",
+   "name": "Checklist may hide delays from approvals outside engineering",
    "sentence": "My concern is a checklist alone may hide delays caused by approvals outside the engineering team.",
-   "by": "code"
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u005-action-9907ff39",
    "type": "Action",
-   "name": "Automate only the local tooling checks in the first iteration",
+   "name": "Automate only local tooling checks in first iteration",
    "sentence": "A practical next step is to automate only the local tooling checks in the first iteration.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u005-action-3f3e5596",
+   "id": "entity:zensar:f-03-u005-decision-f2156e8e",
+   "type": "Decision",
+   "name": "Pilot a day-one checklist, tracking access wait separately",
+   "sentence": "We will proceed on this basis: pilot a day-one checklist and track access wait time separately from setup time.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u005-action-12e1c1e0",
    "type": "Action",
-   "name": "Draft the onboarding guide and validate it with the next ...",
-   "sentence": "The follow-up is to draft the onboarding guide and validate it with the next two new starters before the next onboarding date, with IT must confirm the expected turnaround for repository and test-environment access still tracked.",
-   "by": "code"
+   "name": "Draft onboarding guide and validate with two new starters",
+   "sentence": "A participant will draft the onboarding guide and validate it with the next two new starters before the next onboarding date.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u005-risk-5b5acfaa",
+   "type": "Risk",
+   "name": "Safe automation of setup steps remains unresolved",
+   "sentence": "The remaining question is which setup steps can be automated without broadening default permissions.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u005-decision-8b3c84f5",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: pilot a ...",
+   "name": "Pilot a day-one checklist and track access wait time separately ...",
    "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: pilot a day-one checklist and track access wait time separately from setup time.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u005-risk-052d2b10",
-   "type": "Risk",
-   "name": "IT must confirm the expected turnaround for repository and test-environment ...",
-   "sentence": "The dependency is IT must confirm the expected turnaround for repository and test-environment access.",
    "by": "code"
   }
  ],
@@ -45,107 +66,17 @@
    "source": "concept:integration-checklist",
    "target": "concept:project-delay-pattern",
    "type": "RELATED_TO",
-   "evidence": "Ella Morgan: Ella Morgan: My concern is a checklist alone may hide delays caused by approvals outside the engineering team.",
-   "by": "code",
-   "sentences": 11,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Concern about checklist hiding delays; both topics discussed together.",
-    "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
-   }
-  },
-  {
-   "id": "x-ee9df2bf29",
-   "source": "concept:integration-checklist",
-   "target": "concept:pilot-results",
-   "type": "RELATED_TO",
-   "evidence": "Amara Okafor: Amara Okafor: For the record, pilot a day-one checklist and track access wait time separately from setup time.",
+   "evidence": "My concern is a checklist alone may hide delays caused by approvals outside the engineering team.",
    "by": "code",
    "sentences": 11,
    "full_names": 0,
    "status": "proposed",
    "check": {
     "verdict": "unsure",
-    "keep": false,
-    "reason": "Pilot is proposed, but no results exist yet.",
+    "keep": true,
+    "reason": "Sentence links checklist to delays, but 'Project delay pattern' as a named thing is implied only.",
     "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
-   }
-  },
-  {
-   "id": "x-7961c50894",
-   "source": "concept:integration-checklist",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "RELATED_TO",
-   "evidence": "Amara Okafor: Amara Okafor: Let's capture that as a working agreement, not a claim that the risk is gone: pilot a day-one checklist and track access wait time separately from setup time.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Nothing about labour, contract or payment terms.",
-    "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
-   }
-  },
-  {
-   "id": "x-4f67da78c2",
-   "source": "concept:overseas-mobilisation-terms",
-   "target": "concept:pilot-results",
-   "type": "RELATED_TO",
-   "evidence": "Amara Okafor: Amara Okafor: Let's capture that as a working agreement, not a claim that the risk is gone: pilot a day-one checklist and track access wait time separately from setup time.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Labour/contract terms topic unrelated to the sentence.",
-    "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
-   }
-  },
-  {
-   "id": "x-f59b4637e6",
-   "source": "concept:integration-checklist",
-   "target": "concept:materials-handling",
-   "type": "RELATED_TO",
-   "evidence": "Ella Morgan: Ella Morgan: Before we call this ready, how are we handling a checklist alone may hide delays caused by approvals outside the engineering team, especially while which setup steps can be automated without broadening default permissions?",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "'handling' matched by chance; not materials handling.",
-    "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
-   }
-  },
-  {
-   "id": "x-ca415a32d4",
-   "source": "concept:materials-handling",
-   "target": "concept:project-delay-pattern",
-   "type": "RELATED_TO",
-   "evidence": "Ella Morgan: Ella Morgan: Before we call this ready, how are we handling a checklist alone may hide delays caused by approvals outside the engineering team, especially while which setup steps can be automated without broadening default permissions?",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Materials handling matched on the word 'handling' only.",
-    "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
+    "at": "2026-11-16T06:59:22+00:00"
    }
   },
   {
@@ -153,7 +84,7 @@
    "source": "concept:employee-onboarding",
    "target": "concept:integration-checklist",
    "type": "RELATED_TO",
-   "evidence": "We will pilot a day-one checklist and track access wait time separately from setup time, and Theo Bennett will draft the onboarding guide and validate it with the next two new starters before the next onboarding date.",
+   "evidence": "We will pilot a day-one checklist and track access wait time separately from setup time, and a participant will draft the onboarding guide and validate it with the next two new starters before the next onboarding date.",
    "by": "code",
    "sentences": 2,
    "full_names": 0,
@@ -161,27 +92,75 @@
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Onboarding pilot of a day-one checklist.",
+    "reason": "Sentence ties onboarding to a day-one checklist pilot.",
     "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
+    "at": "2026-11-16T06:53:21+00:00"
    }
   },
   {
-   "id": "x-9874d98332",
-   "source": "concept:employee-onboarding",
-   "target": "concept:pilot-results",
-   "type": "RELATED_TO",
-   "evidence": "We will pilot a day-one checklist and track access wait time separately from setup time, and Theo Bennett will draft the onboarding guide and validate it with the next two new starters before the next onboarding date.",
+   "id": "x-c23d44b09b",
+   "source": "zensar:F-03-U005",
+   "target": "entity:zensar:f-03-u005-decision-0fffce69",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, pilot a day-one checklist and track access wait time separately from setup time.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision to pilot a checklist.",
+    "by": "model",
+    "at": "2026-11-16T14:20:59+00:00"
+   }
+  },
+  {
+   "id": "x-e1967f3137",
+   "source": "entity:zensar:f-03-u005-decision-0fffce69",
+   "target": "concept:integration-checklist",
+   "type": "ABOUT",
+   "evidence": "For the record, pilot a day-one checklist and track access wait time separately from setup time.",
    "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "sentences": 1,
    "status": "proposed",
    "check": {
     "verdict": "unsure",
     "keep": false,
-    "reason": "Pilot planned, not results; weak topic match.",
+    "reason": "Day-one checklist vs 'Integration checklist' topic is a loose match.",
     "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
+    "at": "2026-11-16T14:20:59+00:00"
+   }
+  },
+  {
+   "id": "x-044b935523",
+   "source": "zensar:F-03-U005",
+   "target": "entity:zensar:f-03-u005-action-459f26bc",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will draft the onboarding guide and validate it with the next two new starters before the next onboarding date; which setup steps can be automated without broadening default permissions remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to draft and validate the guide is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:20:59+00:00"
+   }
+  },
+  {
+   "id": "x-2570755c03",
+   "source": "entity:zensar:f-03-u005-action-459f26bc",
+   "target": "concept:employee-onboarding",
+   "type": "ABOUT",
+   "evidence": "A participant will draft the onboarding guide and validate it with the next two new starters before the next onboarding date; which setup steps can be automated without broadening default permissions remains unresolved.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Onboarding guide action is about employee onboarding.",
+    "by": "model",
+    "at": "2026-11-16T14:20:59+00:00"
    }
   },
   {
@@ -190,8 +169,7 @@
    "target": "entity:zensar:f-03-u005-risk-a7d1e997",
    "type": "HAS_RISK",
    "evidence": "My concern is a checklist alone may hide delays caused by approvals outside the engineering team.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -241,8 +219,7 @@
    "target": "entity:zensar:f-03-u005-action-9907ff39",
    "type": "HAS_ACTION",
    "evidence": "A practical next step is to automate only the local tooling checks in the first iteration.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -253,28 +230,60 @@
    }
   },
   {
-   "id": "x-6242c75a74",
+   "id": "x-07be772f5b",
    "source": "zensar:F-03-U005",
-   "target": "entity:zensar:f-03-u005-action-3f3e5596",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to draft the onboarding guide and validate it with the next two new starters before the next onboarding date, with IT must confirm the expected turnaround for repository and test-environment access still tracked.",
-   "by": "code",
-   "sentences": 1,
+   "target": "entity:zensar:f-03-u005-decision-f2156e8e",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: pilot a day-one checklist and track access wait time separately from setup time.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Follow-up action stated directly.",
+    "reason": "Decision to pilot checklist stated explicitly.",
     "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
+    "at": "2026-11-16T14:20:59+00:00"
    }
   },
   {
-   "id": "x-9d8f4077ed",
-   "source": "entity:zensar:f-03-u005-action-3f3e5596",
+   "id": "x-e0049d3497",
+   "source": "entity:zensar:f-03-u005-decision-f2156e8e",
+   "target": "concept:integration-checklist",
+   "type": "ABOUT",
+   "evidence": "We will proceed on this basis: pilot a day-one checklist and track access wait time separately from setup time.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Day-one checklist is not clearly the 'Integration checklist'.",
+    "by": "model",
+    "at": "2026-11-16T14:20:59+00:00"
+   }
+  },
+  {
+   "id": "x-39558daace",
+   "source": "zensar:F-03-U005",
+   "target": "entity:zensar:f-03-u005-action-12e1c1e0",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will draft the onboarding guide and validate it with the next two new starters before the next onboarding date.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to draft and validate the guide is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:20:59+00:00"
+   }
+  },
+  {
+   "id": "x-56d4c28b02",
+   "source": "entity:zensar:f-03-u005-action-12e1c1e0",
    "target": "concept:employee-onboarding",
    "type": "ABOUT",
-   "evidence": "The follow-up is to draft the onboarding guide and validate it with the next two new starters before the next onboarding date, with IT must confirm the expected turnaround for repository and test-environment access still tracked.",
+   "evidence": "A participant will draft the onboarding guide and validate it with the next two new starters before the next onboarding date.",
    "by": "code",
    "sentences": 1,
    "status": "proposed",
@@ -283,7 +292,23 @@
     "keep": true,
     "reason": "Onboarding guide action concerns employee onboarding.",
     "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
+    "at": "2026-11-16T14:20:59+00:00"
+   }
+  },
+  {
+   "id": "x-b761e4c385",
+   "source": "zensar:F-03-U005",
+   "target": "entity:zensar:f-03-u005-risk-5b5acfaa",
+   "type": "HAS_RISK",
+   "evidence": "The remaining question is which setup steps can be automated without broadening default permissions.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Open question on safe automation is a stated risk.",
+    "by": "model",
+    "at": "2026-11-16T14:20:59+00:00"
    }
   },
   {
@@ -319,57 +344,44 @@
     "by": "model",
     "at": "2026-11-13T12:51:27+00:00"
    }
-  },
-  {
-   "id": "x-f5e35ee30a",
-   "source": "entity:zensar:f-03-u005-decision-8b3c84f5",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: pilot a day-one checklist and track access wait time separately from setup time.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "No labour or contract terms mentioned.",
-    "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
-   }
-  },
-  {
-   "id": "x-360f548227",
-   "source": "entity:zensar:f-03-u005-decision-8b3c84f5",
-   "target": "concept:pilot-results",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: pilot a day-one checklist and track access wait time separately from setup time.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Pilot is planned; results topic is a stretch.",
-    "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
-   }
-  },
-  {
-   "id": "x-04dc94301a",
-   "source": "zensar:F-03-U005",
-   "target": "entity:zensar:f-03-u005-risk-052d2b10",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is IT must confirm the expected turnaround for repository and test-environment access.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "IT turnaround dependency is a stated risk.",
-    "by": "model",
-    "at": "2026-11-13T12:51:27+00:00"
+  }
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 0,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 12,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 10004,
+    "tokens_out": 1116
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2330,
+    "tokens_out": 626
    }
   }
- ]
+ }
 }

@@ -46,7 +46,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' used in an unrelated sense; no materials handling topic.",
-      "sentence": "Leila Haddad: Leila Haddad: Before we call this ready, how are we handling clients may continue retrying permanent validation failures and create noisy traffic, especially while how long idempotency keys should remain valid for delayed retries?",
+      "sentence": "Before we call this ready, how are we handling clients may continue retrying permanent validation failures and create noisy traffic, especially while how long idempotency keys should remain valid for delayed retries?",
       "by": "model",
       "at": "2026-11-13T12:23:24+00:00"
     },
@@ -54,7 +54,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "'contract' means API contract, not labour or payment terms.",
-      "sentence": "Zoe Campbell: Zoe Campbell: Let's capture that as a working agreement, not a claim that the risk is gone: keep the idempotency key in the contract and return distinct retryable and permanent error classes.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the idempotency key in the contract and return distinct retryable and permanent error classes.",
       "by": "model",
       "at": "2026-11-13T12:23:24+00:00"
     }

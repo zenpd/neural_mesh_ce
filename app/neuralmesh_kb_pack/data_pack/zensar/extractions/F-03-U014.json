@@ -1,14 +1,56 @@
 {
  "document": "zensar:F-03-U014",
- "made": "2026-11-13T12:24:05+00:00",
+ "made": "2026-11-16T14:22:41+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
+   "id": "entity:zensar:f-03-u014-decision-6d15115a",
+   "type": "Decision",
+   "name": "Use conservative cloud forecast for planning, revisit after two weeks",
+   "sentence": "For the record, use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u014-action-0e66b6da",
+   "type": "Action",
+   "name": "Prepare low, expected, high spend scenarios before finance review",
+   "sentence": "A participant will prepare low, expected, and high spend scenarios with the assumptions visible before finance review next Tuesday; whether the training budget can move between teams during the quarter remains unresolved.",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:f-03-u014-risk-377b053b",
    "type": "Risk",
-   "name": "Cutting observability work could reduce spend while making reliability incidents ...",
+   "name": "Cutting observability work could make incidents harder to diagnose",
    "sentence": "My concern is cutting observability work could reduce spend while making reliability incidents harder to diagnose.",
-   "by": "code"
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u014-risk-08837b5b",
+   "type": "Risk",
+   "name": "Infrastructure spend is 11 percent above forecast",
+   "sentence": "We have current infrastructure spend is 11 percent above the original forecast, and the signal I am watching is the approved plan needs to fit within the remaining quarterly allocation.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u014-decision-01f5c46e",
+   "type": "Decision",
+   "name": "Use conservative cloud forecast for planning",
+   "sentence": "We will proceed on this basis: use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u014-action-9c5e6376",
+   "type": "Action",
+   "name": "Prepare low, expected, high spend scenarios before finance review",
+   "sentence": "A participant will prepare low, expected, and high spend scenarios with the assumptions visible before finance review next Tuesday.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u014-risk-dbd15047",
+   "type": "Risk",
+   "name": "Training budget movement between teams unresolved",
+   "sentence": "whether the training budget can move between teams during the quarter remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u014-action-93154ab5",
@@ -16,39 +58,120 @@
    "name": "Hold a small contingency rather than pre-allocating the entire variance",
    "sentence": "A practical next step is to hold a small contingency rather than pre-allocating the entire variance.",
    "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u014-action-2a97749e",
-   "type": "Action",
-   "name": "Prepare low, expected, and high spend scenarios with the assumptions ...",
-   "sentence": "The follow-up is to prepare low, expected, and high spend scenarios with the assumptions visible before finance review next Tuesday, with finance must confirm whether the vendor renewal is charged centrally still tracked.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u014-decision-b310e15e",
-   "type": "Decision",
-   "name": "Not a claim that the risk is gone: use the ...",
-   "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u014-risk-4093f5ff",
-   "type": "Risk",
-   "name": "Finance must confirm whether the vendor renewal is charged centrally",
-   "sentence": "The dependency is finance must confirm whether the vendor renewal is charged centrally.",
-   "by": "code"
   }
  ],
  "links": [
+  {
+   "id": "x-df101d2976",
+   "source": "zensar:F-03-U014",
+   "target": "entity:zensar:f-03-u014-decision-6d15115a",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence records the decision to use conservative cloud forecast and revisit.",
+    "by": "model",
+    "at": "2026-11-16T14:22:44+00:00"
+   }
+  },
+  {
+   "id": "x-58ec4f841d",
+   "source": "zensar:F-03-U014",
+   "target": "entity:zensar:f-03-u014-action-0e66b6da",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will prepare low, expected, and high spend scenarios with the assumptions visible before finance review next Tuesday; whether the training budget can move between teams during the quarter remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action of preparing scenarios before finance review.",
+    "by": "model",
+    "at": "2026-11-16T14:22:44+00:00"
+   }
+  },
   {
    "id": "x-df8db75ac2",
    "source": "zensar:F-03-U014",
    "target": "entity:zensar:f-03-u014-risk-377b053b",
    "type": "HAS_RISK",
    "evidence": "My concern is cutting observability work could reduce spend while making reliability incidents harder to diagnose.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence explicitly states the concern as a risk.",
+    "by": "model",
+    "at": "2026-11-16T07:00:29+00:00"
+   }
+  },
+  {
+   "id": "x-d60c11752b",
+   "source": "zensar:F-03-U014",
+   "target": "entity:zensar:f-03-u014-risk-08837b5b",
+   "type": "HAS_RISK",
+   "evidence": "We have current infrastructure spend is 11 percent above the original forecast, and the signal I am watching is the approved plan needs to fit within the remaining quarterly allocation.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Spend 11 percent above forecast is stated as a budget concern.",
+    "by": "model",
+    "at": "2026-11-16T14:22:44+00:00"
+   }
+  },
+  {
+   "id": "x-8587adcde7",
+   "source": "zensar:F-03-U014",
+   "target": "entity:zensar:f-03-u014-decision-01f5c46e",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Explicit decision to use conservative cloud forecast for planning.",
+    "by": "model",
+    "at": "2026-11-16T14:22:44+00:00"
+   }
+  },
+  {
+   "id": "x-28046f471b",
+   "source": "zensar:F-03-U014",
+   "target": "entity:zensar:f-03-u014-action-9c5e6376",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will prepare low, expected, and high spend scenarios with the assumptions visible before finance review next Tuesday.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to prepare three spend scenarios before finance review is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:22:44+00:00"
+   }
+  },
+  {
+   "id": "x-8d9f39d8ea",
+   "source": "zensar:F-03-U014",
+   "target": "entity:zensar:f-03-u014-risk-dbd15047",
+   "type": "HAS_RISK",
+   "evidence": "whether the training budget can move between teams during the quarter remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": true,
+    "reason": "Unresolved question suggests an open issue, but not explicitly called a risk.",
+    "by": "model",
+    "at": "2026-11-16T14:22:44+00:00"
+   }
   },
   {
    "id": "x-de74d982fb",
@@ -58,47 +181,52 @@
    "evidence": "A practical next step is to hold a small contingency rather than pre-allocating the entire variance.",
    "by": "code",
    "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-c8c8bd93ec",
-   "source": "zensar:F-03-U014",
-   "target": "entity:zensar:f-03-u014-action-2a97749e",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to prepare low, expected, and high spend scenarios with the assumptions visible before finance review next Tuesday, with finance must confirm whether the vendor renewal is charged centrally still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-dfb89edee3",
-   "source": "zensar:F-03-U014",
-   "target": "entity:zensar:f-03-u014-decision-b310e15e",
-   "type": "HAS_DECISION",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-b25a4f6c59",
-   "source": "entity:zensar:f-03-u014-decision-b310e15e",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-4c28ef6b66",
-   "source": "zensar:F-03-U014",
-   "target": "entity:zensar:f-03-u014-risk-4093f5ff",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is finance must confirm whether the vendor renewal is charged centrally.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Next step stated as action in the meeting.",
+    "by": "model",
+    "at": "2026-11-16T07:00:29+00:00"
+   }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 0,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 12,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9833,
+    "tokens_out": 1233
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1266,
+    "tokens_out": 345
+   }
+  }
+ }
 }

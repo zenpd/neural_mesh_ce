@@ -34,7 +34,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' used in the colloquial sense, not the Materials handling topic",
-      "sentence": "Mia Thompson: Mia Thompson: Before we call this ready, how are we handling a broad automation promise could outpace the team's ability to support edge cases, especially while whether automation should begin with reminders or with task creation?",
+      "sentence": "Before we call this ready, how are we handling a broad automation promise could outpace the team's ability to support edge cases, especially while whether automation should begin with reminders or with task creation?",
       "by": "model",
       "at": "2026-11-13T12:24:10+00:00"
     },
@@ -42,7 +42,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "Sentence is about roadmap prioritization, not labour, contract or payment terms",
-      "sentence": "Harper Scott: Harper Scott: Let's capture that as a working agreement, not a claim that the risk is gone: prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
       "by": "model",
       "at": "2026-11-13T12:24:10+00:00"
     }

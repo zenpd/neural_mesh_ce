@@ -39,7 +39,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' used in a different sense; not about materials handling.",
-      "sentence": "Priya Shah: Priya Shah: Before we call this ready, how are we handling assigning unresolved checklist items now could imply commitments that the group has not agreed, especially while which escalation contacts should be listed for after-hours support?",
+      "sentence": "Before we call this ready, how are we handling assigning unresolved checklist items now could imply commitments that the group has not agreed, especially while which escalation contacts should be listed for after-hours support?",
       "by": "model",
       "at": "2026-11-13T12:23:55+00:00"
     },
@@ -47,7 +47,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "Sentence concerns keeping a checklist draft, not labour, contract or payment terms.",
-      "sentence": "Maya Chen: Maya Chen: Let's capture that as a working agreement, not a claim that the risk is gone: keep the checklist as a draft until the next planning review.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the checklist as a draft until the next planning review.",
       "by": "model",
       "at": "2026-11-13T12:23:55+00:00"
     }

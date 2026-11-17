@@ -1,73 +1,96 @@
 {
  "document": "zensar:F-03-U003",
- "made": "2026-11-13T12:22:49+00:00",
+ "made": "2026-11-16T14:20:34+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
-   "id": "entity:zensar:launch-record",
-   "type": "Form",
-   "name": "launch record",
+   "id": "entity:zensar:f-03-u003-decision-cfa0b44f",
+   "type": "Decision",
+   "name": "Run small opted-in cohort first, judge on onboarding completion",
+   "sentence": "We will proceed on this basis: run a small opted-in cohort first and judge the campaign on onboarding completion.",
    "by": "model"
   },
   {
-   "id": "entity:zensar:audience-file",
-   "type": "Form",
-   "name": "audience file",
+   "id": "entity:zensar:f-03-u003-action-76246571",
+   "type": "Action",
+   "name": "Refresh audience file and save legal's consent decision with launch",
+   "sentence": "A participant will refresh the audience file and save legal's consent decision with the launch record before the scheduled campaign window; whether the regional segment should be excluded from the first send remains unresolved.",
    "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u003-risk-4dd107e5",
    "type": "Risk",
-   "name": "Sending to an outdated segment could contact users who opted ...",
+   "name": "Outdated segment could contact users who opted out",
    "sentence": "My concern is sending to an outdated segment could contact users who opted out.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u003-action-21d82490",
+   "id": "entity:zensar:f-03-u003-action-6a784769",
    "type": "Action",
-   "name": "Exclude that segment until its consent rule is confirmed",
-   "sentence": "A practical next step is to exclude that segment until its consent rule is confirmed.",
-   "by": "code"
+   "name": "Refresh suppression lists before launch and verify sample with legal",
+   "sentence": "We can refresh suppression lists immediately before launch and verify the sample with legal.",
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u003-action-fb734581",
+   "id": "entity:zensar:f-03-u003-decision-dad5512b",
+   "type": "Decision",
+   "name": "Run a small opted-in cohort first, judge on onboarding completion",
+   "sentence": "For the record, run a small opted-in cohort first and judge the campaign on onboarding completion.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u003-action-a9f685be",
    "type": "Action",
-   "name": "Refresh the audience file and save legal's consent decision with ...",
-   "sentence": "The follow-up is to refresh the audience file and save legal's consent decision with the launch record before the scheduled campaign window, with legal must confirm the consent language for one regional segment still tracked.",
-   "by": "code"
+   "name": "Refresh audience file and save legal's consent decision with launch",
+   "sentence": "A participant will refresh the audience file and save legal's consent decision with the launch record before the scheduled campaign window.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u003-risk-645751f6",
+   "type": "Risk",
+   "name": "Regional segment exclusion from first send is unresolved",
+   "sentence": "whether the regional segment should be excluded from the first send remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u003-decision-17188f15",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: run a ...",
+   "name": "Run a small opted-in cohort first and judge the campaign ...",
    "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: run a small opted-in cohort first and judge the campaign on onboarding completion.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u003-risk-ff549a66",
-   "type": "Risk",
-   "name": "Legal must confirm the consent language for one regional segment",
-   "sentence": "The dependency is legal must confirm the consent language for one regional segment.",
    "by": "code"
   }
  ],
  "links": [
   {
-   "id": "x-ada7b44b4f",
-   "source": "concept:employee-onboarding",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "RELATED_TO",
-   "evidence": "Elena Petrova: Elena Petrova: Let's capture that as a working agreement, not a claim that the risk is gone: run a small opted-in cohort first and judge the campaign on onboarding completion.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-d3cd4b394e",
+   "source": "zensar:F-03-U003",
+   "target": "entity:zensar:f-03-u003-decision-cfa0b44f",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: run a small opted-in cohort first and judge the campaign on onboarding completion.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Sentence concerns a customer campaign, not employee onboarding or labour terms.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision to run a small cohort first.",
     "by": "model",
-    "at": "2026-11-13T12:51:17+00:00"
+    "at": "2026-11-16T14:20:37+00:00"
+   }
+  },
+  {
+   "id": "x-ddf4e0ac22",
+   "source": "zensar:F-03-U003",
+   "target": "entity:zensar:f-03-u003-action-76246571",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will refresh the audience file and save legal's consent decision with the launch record before the scheduled campaign window; whether the regional segment should be excluded from the first send remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated; extra unresolved clause doesn't undermine it.",
+    "by": "model",
+    "at": "2026-11-16T14:20:37+00:00"
    }
   },
   {
@@ -76,8 +99,7 @@
    "target": "entity:zensar:f-03-u003-risk-4dd107e5",
    "type": "HAS_RISK",
    "evidence": "My concern is sending to an outdated segment could contact users who opted out.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -88,37 +110,67 @@
    }
   },
   {
-   "id": "x-d3c8c1d2f5",
+   "id": "x-1543674a7b",
    "source": "zensar:F-03-U003",
-   "target": "entity:zensar:f-03-u003-action-21d82490",
+   "target": "entity:zensar:f-03-u003-action-6a784769",
    "type": "HAS_ACTION",
-   "evidence": "A practical next step is to exclude that segment until its consent rule is confirmed.",
-   "by": "code",
-   "sentences": 1,
+   "evidence": "We can refresh suppression lists immediately before launch and verify the sample with legal.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "supported",
+    "verdict": "unsure",
     "keep": true,
-    "reason": "Sentence proposes excluding the segment as a next step.",
+    "reason": "'We can' suggests possibility, not a committed action.",
     "by": "model",
-    "at": "2026-11-13T12:51:17+00:00"
+    "at": "2026-11-16T14:20:37+00:00"
    }
   },
   {
-   "id": "x-2244973cfa",
+   "id": "x-9ddf8d6875",
    "source": "zensar:F-03-U003",
-   "target": "entity:zensar:f-03-u003-action-fb734581",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to refresh the audience file and save legal's consent decision with the launch record before the scheduled campaign window, with legal must confirm the consent language for one regional segment still tracked.",
-   "by": "code",
-   "sentences": 1,
+   "target": "entity:zensar:f-03-u003-decision-dad5512b",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, run a small opted-in cohort first and judge the campaign on onboarding completion.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Follow-up action stated directly in the sentence.",
+    "reason": "Sentence records the decision on cohort and success metric.",
     "by": "model",
-    "at": "2026-11-13T12:51:17+00:00"
+    "at": "2026-11-16T14:20:37+00:00"
+   }
+  },
+  {
+   "id": "x-08d63bb89b",
+   "source": "zensar:F-03-U003",
+   "target": "entity:zensar:f-03-u003-action-a9f685be",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will refresh the audience file and save legal's consent decision with the launch record before the scheduled campaign window.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action explicitly stated with timing.",
+    "by": "model",
+    "at": "2026-11-16T14:20:37+00:00"
+   }
+  },
+  {
+   "id": "x-985869974e",
+   "source": "zensar:F-03-U003",
+   "target": "entity:zensar:f-03-u003-risk-645751f6",
+   "type": "HAS_RISK",
+   "evidence": "whether the regional segment should be excluded from the first send remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Unresolved exclusion question is stated as an open risk.",
+    "by": "model",
+    "at": "2026-11-16T14:20:37+00:00"
    }
   },
   {
@@ -137,73 +189,44 @@
     "by": "model",
     "at": "2026-11-13T12:51:17+00:00"
    }
-  },
-  {
-   "id": "x-5cb96b65c3",
-   "source": "entity:zensar:f-03-u003-decision-17188f15",
-   "target": "concept:employee-onboarding",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: run a small opted-in cohort first and judge the campaign on onboarding completion.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Customer campaign onboarding, not Employee onboarding topic.",
-    "by": "model",
-    "at": "2026-11-13T12:51:17+00:00"
-   }
-  },
-  {
-   "id": "x-842eb74aa4",
-   "source": "entity:zensar:f-03-u003-decision-17188f15",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: run a small opted-in cohort first and judge the campaign on onboarding completion.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "No mention of labour, contract or payment terms.",
-    "by": "model",
-    "at": "2026-11-13T12:51:17+00:00"
-   }
-  },
-  {
-   "id": "x-b463195cf9",
-   "source": "zensar:F-03-U003",
-   "target": "entity:zensar:f-03-u003-risk-ff549a66",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is legal must confirm the consent language for one regional segment.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Legal confirmation dependency is stated as a risk.",
-    "by": "model",
-    "at": "2026-11-13T12:51:17+00:00"
-   }
-  },
-  {
-   "id": "x-3dbd1670f0",
-   "source": "entity:zensar:audience-file",
-   "target": "entity:zensar:launch-record",
-   "type": "PRECEDES",
-   "evidence": "Michael Grant will refresh the audience file and save legal's consent decision with the launch record before the scheduled campaign window.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Sentence orders refreshing and saving before window, not file preceding record.",
-    "by": "model",
-    "at": "2026-11-13T12:51:17+00:00"
+  }
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 0,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 12,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 10004,
+    "tokens_out": 1149
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1252,
+    "tokens_out": 313
    }
   }
- ]
+ }
 }

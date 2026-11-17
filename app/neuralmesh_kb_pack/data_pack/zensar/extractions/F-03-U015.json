@@ -1,54 +1,113 @@
 {
  "document": "zensar:F-03-U015",
- "made": "2026-11-13T12:24:08+00:00",
+ "made": "2026-11-16T14:22:50+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
+   "id": "entity:zensar:f-03-u015-decision-e22d9b82",
+   "type": "Decision",
+   "name": "Prioritize reporting clarity and a bounded review workflow",
+   "sentence": "For the record, prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u015-action-8ff21dcb",
+   "type": "Action",
+   "name": "Write one-page outcome brief before roadmap estimates begin",
+   "sentence": "A participant will write a one-page outcome brief with success measures and excluded scope before roadmap estimates begin next week; whether automation should begin with reminders or with task creation remains unresolved.",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:f-03-u015-risk-54c82ae6",
    "type": "Risk",
-   "name": "Broad automation promise could outpace the team's ability to support ...",
+   "name": "Broad automation promise could outpace edge case support",
    "sentence": "My concern is a broad automation promise could outpace the team's ability to support edge cases.",
-   "by": "code"
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u015-action-97abd873",
    "type": "Action",
-   "name": "Compare the two options using user frequency, risk, and support ...",
+   "name": "Compare automation options by frequency, risk, and support cost",
    "sentence": "A practical next step is to compare the two options using user frequency, risk, and support cost.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u015-action-49296a2e",
+   "id": "entity:zensar:f-03-u015-decision-ef5777bb",
+   "type": "Decision",
+   "name": "Prioritize reporting clarity and a bounded review workflow",
+   "sentence": "We will proceed on this basis: prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u015-action-3601cd41",
    "type": "Action",
-   "name": "Write a one-page outcome brief with success measures and excluded ...",
-   "sentence": "The follow-up is to write a one-page outcome brief with success measures and excluded scope before roadmap estimates begin next week, with design research must validate the reporting concepts with administrators still tracked.",
-   "by": "code"
+   "name": "Write one-page outcome brief before roadmap estimates begin",
+   "sentence": "A participant will write a one-page outcome brief with success measures and excluded scope before roadmap estimates begin next week.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u015-risk-f6d94791",
+   "type": "Risk",
+   "name": "Automation starting point remains unresolved",
+   "sentence": "whether automation should begin with reminders or with task creation remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u015-decision-e6e2a2c5",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: prioritize reporting ...",
+   "name": "Prioritize reporting clarity and a bounded review workflow for the ...",
    "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u015-risk-abf9205f",
-   "type": "Risk",
-   "name": "Design research must validate the reporting concepts with administrators",
-   "sentence": "The dependency is design research must validate the reporting concepts with administrators.",
    "by": "code"
   }
  ],
  "links": [
+  {
+   "id": "x-2c03df6fa8",
+   "source": "zensar:F-03-U015",
+   "target": "entity:zensar:f-03-u015-decision-e22d9b82",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision to prioritize these for next cycle.",
+    "by": "model",
+    "at": "2026-11-16T14:22:53+00:00"
+   }
+  },
+  {
+   "id": "x-21478e4578",
+   "source": "zensar:F-03-U015",
+   "target": "entity:zensar:f-03-u015-action-8ff21dcb",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will write a one-page outcome brief with success measures and excluded scope before roadmap estimates begin next week; whether automation should begin with reminders or with task creation remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action of writing the outcome brief before estimates.",
+    "by": "model",
+    "at": "2026-11-16T14:22:53+00:00"
+   }
+  },
   {
    "id": "x-615b862e36",
    "source": "zensar:F-03-U015",
    "target": "entity:zensar:f-03-u015-risk-54c82ae6",
    "type": "HAS_RISK",
    "evidence": "My concern is a broad automation promise could outpace the team's ability to support edge cases.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence explicitly states the risk raised in the meeting.",
+    "by": "model",
+    "at": "2026-11-16T07:00:38+00:00"
+   }
   },
   {
    "id": "x-7f341f79e8",
@@ -56,19 +115,63 @@
    "target": "entity:zensar:f-03-u015-action-97abd873",
    "type": "HAS_ACTION",
    "evidence": "A practical next step is to compare the two options using user frequency, risk, and support cost.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Next step of comparing options is stated as an action.",
+    "by": "model",
+    "at": "2026-11-16T07:00:38+00:00"
+   }
   },
   {
-   "id": "x-0d4e175b9c",
+   "id": "x-1506884581",
    "source": "zensar:F-03-U015",
-   "target": "entity:zensar:f-03-u015-action-49296a2e",
+   "target": "entity:zensar:f-03-u015-decision-ef5777bb",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Explicit 'we will proceed' decision on this priority.",
+    "by": "model",
+    "at": "2026-11-16T14:22:53+00:00"
+   }
+  },
+  {
+   "id": "x-8976690683",
+   "source": "zensar:F-03-U015",
+   "target": "entity:zensar:f-03-u015-action-3601cd41",
    "type": "HAS_ACTION",
-   "evidence": "The follow-up is to write a one-page outcome brief with success measures and excluded scope before roadmap estimates begin next week, with design research must validate the reporting concepts with administrators still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "evidence": "A participant will write a one-page outcome brief with success measures and excluded scope before roadmap estimates begin next week.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action and its timing.",
+    "by": "model",
+    "at": "2026-11-16T14:22:53+00:00"
+   }
+  },
+  {
+   "id": "x-d8ae817d8e",
+   "source": "zensar:F-03-U015",
+   "target": "entity:zensar:f-03-u015-risk-f6d94791",
+   "type": "HAS_RISK",
+   "evidence": "whether automation should begin with reminders or with task creation remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Unresolved automation starting point is a clear open risk.",
+    "by": "model",
+    "at": "2026-11-16T14:22:53+00:00"
+   }
   },
   {
    "id": "x-2c0baa103b",
@@ -78,27 +181,52 @@
    "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
    "by": "code",
    "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-199c3f98b0",
-   "source": "entity:zensar:f-03-u015-decision-e6e2a2c5",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: prioritize reporting clarity and a bounded review workflow for the next planning cycle.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-1b01cd6414",
-   "source": "zensar:F-03-U015",
-   "target": "entity:zensar:f-03-u015-risk-abf9205f",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is design research must validate the reporting concepts with administrators.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Working agreement to prioritize is a decision from the meeting.",
+    "by": "model",
+    "at": "2026-11-16T07:00:38+00:00"
+   }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 0,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 12,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9768,
+    "tokens_out": 1221
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1135,
+    "tokens_out": 264
+   }
+  }
+ }
 }

@@ -34,7 +34,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' is used in the sense of 'how are we handling this', not the topic Materials handling.",
-      "sentence": "Priya Shah: Priya Shah: Before we call this ready, how are we handling a release issue could wait too long for a response during the uncovered slot, especially while whether the backup can cover the full maintenance window?",
+      "sentence": "Before we call this ready, how are we handling a release issue could wait too long for a response during the uncovered slot, especially while whether the backup can cover the full maintenance window?",
       "by": "model",
       "at": "2026-11-13T12:23:36+00:00"
     },
@@ -42,7 +42,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "Sentence concerns release window and backup escalation owner, not labour, contract or payment terms.",
-      "sentence": "Taylor Brooks: Taylor Brooks: Let's capture that as a working agreement, not a claim that the risk is gone: keep the release window only if a backup escalation owner is confirmed.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the release window only if a backup escalation owner is confirmed.",
       "by": "model",
       "at": "2026-11-13T12:23:36+00:00"
     }

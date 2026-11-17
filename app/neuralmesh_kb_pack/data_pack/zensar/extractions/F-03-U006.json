@@ -1,73 +1,160 @@
 {
  "document": "zensar:F-03-U006",
- "made": "2026-11-13T12:23:12+00:00",
+ "made": "2026-11-16T14:21:10+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
-   "id": "entity:zensar:customer-administrator",
-   "type": "Role",
-   "name": "Customer administrator",
+   "id": "entity:zensar:f-03-u006-action-1d69a310",
+   "type": "Action",
+   "name": "Send adoption plan and export guidance by Thursday's check-in",
+   "sentence": "A participant will send an adoption plan with named customer contacts and the current export guidance by Thursday's customer check-in; whether the export request is a blocker for renewal or a usability improvement remains unresolved.",
    "by": "model"
   },
   {
-   "id": "entity:zensar:onboarding-lead",
-   "type": "Role",
-   "name": "Onboarding lead",
+   "id": "entity:zensar:f-03-u006-decision-0b470595",
+   "type": "Decision",
+   "name": "Focus next customer session on onboarding and export workflow",
+   "sentence": "For the record, focus the next customer session on department onboarding and the existing export workflow.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u006-risk-0387684e",
+   "type": "Risk",
+   "name": "Customer may read export issue as custom feature commitment",
+   "sentence": "I want to challenge one assumption: the customer may interpret the unresolved export issue as a commitment to a custom feature.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u006-action-f1c46117",
+   "type": "Action",
+   "name": "Document supported workaround separate from roadmap commitments",
+   "sentence": "We should document the supported workaround and separate it from roadmap commitments.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u006-decision-4c17edcf",
+   "type": "Decision",
+   "name": "Focus next customer session on onboarding and export workflow",
+   "sentence": "We will proceed on this basis: focus the next customer session on department onboarding and the existing export workflow.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u006-action-ff0ed988",
+   "type": "Action",
+   "name": "Send adoption plan and export guidance by Thursday",
+   "sentence": "A participant will send an adoption plan with named customer contacts and the current export guidance by Thursday's customer check-in.",
    "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u006-risk-672fcc02",
    "type": "Risk",
-   "name": "Customer may interpret the unresolved export issue as a commitment ...",
+   "name": "Customer may read export issue as custom feature commitment",
    "sentence": "My concern is the customer may interpret the unresolved export issue as a commitment to a custom feature.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u006-action-45ce3d41",
-   "type": "Action",
-   "name": "Offer a working session before discussing any product change",
-   "sentence": "A practical next step is to offer a working session before discussing any product change.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u006-action-0d671f1d",
-   "type": "Action",
-   "name": "Send an adoption plan with named customer contacts and the ...",
-   "sentence": "The follow-up is to send an adoption plan with named customer contacts and the current export guidance by Thursday's customer check-in, with the customer administrator must nominate an onboarding lead for each department still tracked.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u006-decision-e3a9c618",
-   "type": "Decision",
-   "name": "Not a claim that the risk is gone: focus the ...",
-   "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: focus the next customer session on department onboarding and the existing export workflow.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u006-risk-ef47b084",
+   "id": "entity:zensar:f-03-u006-risk-682e44c9",
    "type": "Risk",
-   "name": "Customer administrator must nominate an onboarding lead for each department",
-   "sentence": "The dependency is the customer administrator must nominate an onboarding lead for each department.",
-   "by": "code"
+   "name": "Export request's renewal blocker status is unresolved",
+   "sentence": "The remaining question is whether the export request is a blocker for renewal or a usability improvement.",
+   "by": "model"
   }
  ],
  "links": [
   {
-   "id": "x-674e77f4a0",
-   "source": "concept:employee-onboarding",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "RELATED_TO",
-   "evidence": "Isabella Moore: Isabella Moore: Let's capture that as a working agreement, not a claim that the risk is gone: focus the next customer session on department onboarding and the existing export workflow.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-8d67e666d2",
+   "source": "zensar:F-03-U006",
+   "target": "entity:zensar:f-03-u006-action-1d69a310",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will send an adoption plan with named customer contacts and the current export guidance by Thursday's customer check-in; whether the export request is a blocker for renewal or a usability improvement remains unresolved.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Sentence says nothing about labour, contract or payment terms.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action and deadline explicitly.",
     "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
+    "at": "2026-11-16T14:21:13+00:00"
+   }
+  },
+  {
+   "id": "x-2bf7620679",
+   "source": "zensar:F-03-U006",
+   "target": "entity:zensar:f-03-u006-decision-0b470595",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, focus the next customer session on department onboarding and the existing export workflow.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision to focus next session on onboarding and export workflow stated.",
+    "by": "model",
+    "at": "2026-11-16T14:21:13+00:00"
+   }
+  },
+  {
+   "id": "x-6cdb973228",
+   "source": "zensar:F-03-U006",
+   "target": "entity:zensar:f-03-u006-risk-0387684e",
+   "type": "HAS_RISK",
+   "evidence": "I want to challenge one assumption: the customer may interpret the unresolved export issue as a commitment to a custom feature.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Risk of customer reading export issue as custom feature commitment stated.",
+    "by": "model",
+    "at": "2026-11-16T14:21:13+00:00"
+   }
+  },
+  {
+   "id": "x-b06e9f8ca3",
+   "source": "zensar:F-03-U006",
+   "target": "entity:zensar:f-03-u006-action-f1c46117",
+   "type": "HAS_ACTION",
+   "evidence": "We should document the supported workaround and separate it from roadmap commitments.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to document workaround separately from roadmap stated.",
+    "by": "model",
+    "at": "2026-11-16T14:21:13+00:00"
+   }
+  },
+  {
+   "id": "x-10d5b2e1da",
+   "source": "zensar:F-03-U006",
+   "target": "entity:zensar:f-03-u006-decision-4c17edcf",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: focus the next customer session on department onboarding and the existing export workflow.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision stated explicitly, though duplicate of another link.",
+    "by": "model",
+    "at": "2026-11-16T14:21:13+00:00"
+   }
+  },
+  {
+   "id": "x-d77dea3659",
+   "source": "zensar:F-03-U006",
+   "target": "entity:zensar:f-03-u006-action-ff0ed988",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will send an adoption plan with named customer contacts and the current export guidance by Thursday's customer check-in.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action and deadline stated; duplicates the first link.",
+    "by": "model",
+    "at": "2026-11-16T14:21:13+00:00"
    }
   },
   {
@@ -76,8 +163,7 @@
    "target": "entity:zensar:f-03-u006-risk-672fcc02",
    "type": "HAS_RISK",
    "evidence": "My concern is the customer may interpret the unresolved export issue as a commitment to a custom feature.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -88,156 +174,58 @@
    }
   },
   {
-   "id": "x-b92daab746",
+   "id": "x-b4944917b2",
    "source": "zensar:F-03-U006",
-   "target": "entity:zensar:f-03-u006-action-45ce3d41",
-   "type": "HAS_ACTION",
-   "evidence": "A practical next step is to offer a working session before discussing any product change.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Sentence states this next-step action.",
-    "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
-   }
-  },
-  {
-   "id": "x-7a70613af5",
-   "source": "zensar:F-03-U006",
-   "target": "entity:zensar:f-03-u006-action-0d671f1d",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to send an adoption plan with named customer contacts and the current export guidance by Thursday's customer check-in, with the customer administrator must nominate an onboarding lead for each department still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Follow-up action stated with deadline.",
-    "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
-   }
-  },
-  {
-   "id": "x-f49a110f18",
-   "source": "entity:zensar:f-03-u006-action-0d671f1d",
-   "target": "concept:employee-onboarding",
-   "type": "ABOUT",
-   "evidence": "The follow-up is to send an adoption plan with named customer contacts and the current export guidance by Thursday's customer check-in, with the customer administrator must nominate an onboarding lead for each department still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Adoption plan concerns customer onboarding of departments.",
-    "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
-   }
-  },
-  {
-   "id": "x-356037936a",
-   "source": "zensar:F-03-U006",
-   "target": "entity:zensar:f-03-u006-decision-e3a9c618",
-   "type": "HAS_DECISION",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: focus the next customer session on department onboarding and the existing export workflow.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Working agreement stated as a decision.",
-    "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
-   }
-  },
-  {
-   "id": "x-e91bc4d070",
-   "source": "entity:zensar:f-03-u006-decision-e3a9c618",
-   "target": "concept:employee-onboarding",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: focus the next customer session on department onboarding and the existing export workflow.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Decision focuses on department onboarding.",
-    "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
-   }
-  },
-  {
-   "id": "x-c3935031d4",
-   "source": "entity:zensar:f-03-u006-decision-e3a9c618",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: focus the next customer session on department onboarding and the existing export workflow.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "No link to labour, contract or payment terms.",
-    "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
-   }
-  },
-  {
-   "id": "x-029bfd7cc0",
-   "source": "zensar:F-03-U006",
-   "target": "entity:zensar:f-03-u006-risk-ef47b084",
+   "target": "entity:zensar:f-03-u006-risk-682e44c9",
    "type": "HAS_RISK",
-   "evidence": "The dependency is the customer administrator must nominate an onboarding lead for each department.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Dependency stated; risk framing reasonable.",
-    "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
-   }
-  },
-  {
-   "id": "x-5d792ce898",
-   "source": "entity:zensar:f-03-u006-risk-ef47b084",
-   "target": "concept:employee-onboarding",
-   "type": "ABOUT",
-   "evidence": "The dependency is the customer administrator must nominate an onboarding lead for each department.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Dependency is about nominating onboarding leads.",
-    "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
-   }
-  },
-  {
-   "id": "x-be641e25c0",
-   "source": "entity:zensar:customer-administrator",
-   "target": "entity:zensar:onboarding-lead",
-   "type": "ASSIGNED_TO",
-   "evidence": "If the customer administrator must nominate an onboarding lead for each department, what do we tell the people relying on this work?",
+   "evidence": "The remaining question is whether the export request is a blocker for renewal or a usability improvement.",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
+    "verdict": "supported",
     "keep": true,
-    "reason": "Nomination implies assignment, but direction and phrasing are loose.",
+    "reason": "Unresolved question about renewal blocker is a genuine open risk.",
     "by": "model",
-    "at": "2026-11-13T12:51:32+00:00"
+    "at": "2026-11-16T14:21:13+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 0,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 12,
+  "statements_kept": 8
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 10087,
+    "tokens_out": 1193
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1318,
+    "tokens_out": 383
+   }
+  }
+ }
 }

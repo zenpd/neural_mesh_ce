@@ -17,14 +17,12 @@
     "concepts": [
       "concept:employee-onboarding",
       "concept:integration-checklist",
-      "concept:pilot-results",
       "concept:project-delay-pattern"
     ]
   },
   "concept_matches": {
     "concept:employee-onboarding": "phrase",
     "concept:integration-checklist": "phrase",
-    "concept:pilot-results": "phrase",
     "concept:project-delay-pattern": "phrase"
   },
   "kind_detected": {
@@ -45,7 +43,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' is used in a generic sense, not materials handling.",
-      "sentence": "Ella Morgan: Ella Morgan: Before we call this ready, how are we handling a checklist alone may hide delays caused by approvals outside the engineering team, especially while which setup steps can be automated without broadening default permissions?",
+      "sentence": "Before we call this ready, how are we handling a checklist alone may hide delays caused by approvals outside the engineering team, especially while which setup steps can be automated without broadening default permissions?",
       "by": "model",
       "at": "2026-11-13T12:23:10+00:00"
     },
@@ -53,7 +51,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "Nothing about labour, contract or payment terms.",
-      "sentence": "Amara Okafor: Amara Okafor: Let's capture that as a working agreement, not a claim that the risk is gone: pilot a day-one checklist and track access wait time separately from setup time.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: pilot a day-one checklist and track access wait time separately from setup time.",
       "by": "model",
       "at": "2026-11-13T12:23:10+00:00"
     },
@@ -61,9 +59,17 @@
       "concept": "concept:pricing",
       "verdict": "not_supported",
       "reason": "No pricing or bids; about setup steps and escalation.",
-      "sentence": "Dylan Price: Dylan Price: We can separate self-service setup steps from access dependencies and assign an escalation contact.",
+      "sentence": "We can separate self-service setup steps from access dependencies and assign an escalation contact.",
       "by": "model",
       "at": "2026-11-13T12:23:10+00:00"
+    },
+    {
+      "concept": "concept:pilot-results",
+      "verdict": "not_supported",
+      "reason": "Proposes a pilot; no pilot results are discussed.",
+      "sentence": "A participant: A participant: For the record, pilot a day-one checklist and track access wait time separately from setup time.",
+      "by": "model",
+      "at": "2026-11-16T06:53:24+00:00"
     }
   ]
 }

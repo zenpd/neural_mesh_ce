@@ -1,26 +1,8 @@
 {
  "document": "zensar:F-02-U001",
- "made": "2026-11-13T12:21:01+00:00",
+ "made": "2026-11-16T14:18:51+00:00",
  "model": "made, 22 of 22 parts read",
  "entities": [
-  {
-   "id": "entity:zensar:zensar-talent-acquisition-portal",
-   "type": "System",
-   "name": "Zensar Talent Acquisition portal",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:role-description",
-   "type": "Form",
-   "name": "Role Description",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:offer-of-employment",
-   "type": "Form",
-   "name": "Offer of Employment",
-   "by": "model"
-  },
   {
    "id": "entity:zensar:confirmation-review",
    "type": "Process",
@@ -40,33 +22,9 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:hr-helpdesk-portal",
-   "type": "System",
-   "name": "HR Helpdesk portal",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:hrbp",
-   "type": "Role",
-   "name": "HRBP",
-   "by": "model"
-  },
-  {
    "id": "entity:zensar:delivery-unit-head",
    "type": "Role",
    "name": "Delivery Unit Head",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:performance-improvement-plan",
-   "type": "Process",
-   "name": "Performance Improvement Plan",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:payslip",
-   "type": "Form",
-   "name": "Payslip",
    "by": "model"
   },
   {
@@ -76,9 +34,9 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:exempted-pf-trust",
-   "type": "Programme",
-   "name": "Exempted PF Trust",
+   "id": "entity:zensar:payslip",
+   "type": "Form",
+   "name": "Payslips",
    "by": "model"
   },
   {
@@ -94,9 +52,9 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:medi-assist-portal",
+   "id": "entity:zensar:medi-assist",
    "type": "System",
-   "name": "Medi Assist portal",
+   "name": "Medi Assist",
    "by": "model"
   },
   {
@@ -106,15 +64,21 @@
    "by": "model"
   },
   {
+   "id": "entity:zensar:hrbp",
+   "type": "Role",
+   "name": "HRBP",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:certification-portal",
    "type": "System",
    "name": "Certification Portal",
    "by": "model"
   },
   {
-   "id": "entity:zensar:travel-request",
-   "type": "Form",
-   "name": "Travel Request",
+   "id": "entity:zensar:zendeavor",
+   "type": "System",
+   "name": "ZenDeavor",
    "by": "model"
   },
   {
@@ -124,21 +88,69 @@
    "by": "model"
   },
   {
+   "id": "entity:zensar:delivery-manager",
+   "type": "Role",
+   "name": "Delivery Manager",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:hardware-return-acknowledgment-receipt",
+   "type": "Form",
+   "name": "Hardware Return Acknowledgment Receipt",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:it-infrastructure-technician",
+   "type": "Role",
+   "name": "IT Infrastructure technician",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:role-reclassification-letter",
    "type": "Form",
    "name": "Role Reclassification Letter",
    "by": "model"
   },
   {
-   "id": "entity:zensar:resignation",
+   "id": "entity:zensar:knowledge-transfer-sign-off",
    "type": "Process",
-   "name": "Resignation",
+   "name": "Knowledge Transfer Sign-Off",
    "by": "model"
   },
   {
-   "id": "entity:zensar:knowledge-transfer-sign-off",
-   "type": "Form",
-   "name": "Knowledge Transfer Sign-Off",
+   "id": "entity:zensar:clearance",
+   "type": "Process",
+   "name": "Clearance",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:payroll-operation",
+   "type": "Team",
+   "name": "Payroll Operations",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:medi-assist-tpa",
+   "type": "Organisation",
+   "name": "Medi Assist TPA",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:group-mediclaim-gmc",
+   "type": "Programme",
+   "name": "Group Mediclaim (GMC)",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:swish-club-e-commerce",
+   "type": "Programme",
+   "name": "Swish Club E-Commerce",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:domestic-business-travel",
+   "type": "Process",
+   "name": "Domestic Business Travel",
    "by": "model"
   },
   {
@@ -156,9 +168,37 @@
    "existing": true
   },
   {
+   "id": "entity:zensar:bank-updation",
+   "type": "Process",
+   "name": "Bank Updation",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:comp-off",
+   "type": "Programme",
+   "name": "Comp-Off",
+   "by": "model",
+   "existing": true
+  },
+  {
    "id": "entity:zensar:eform-portal",
    "type": "System",
    "name": "eForms portal",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:flexi-leave",
+   "type": "Programme",
+   "name": "Flexi Leave",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:hr-connect-portal",
+   "type": "System",
+   "name": "HR Connect portal",
    "by": "model",
    "existing": true
   },
@@ -177,6 +217,20 @@
    "existing": true
   },
   {
+   "id": "entity:zensar:leave-application",
+   "type": "Form",
+   "name": "Leave application",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:loss-of-pay",
+   "type": "Policy",
+   "name": "Loss of Pay",
+   "by": "model",
+   "existing": true
+  },
+  {
    "id": "entity:zensar:onerpg",
    "type": "System",
    "name": "OneRPG",
@@ -191,6 +245,13 @@
    "existing": true
   },
   {
+   "id": "entity:zensar:privileged-leave",
+   "type": "Programme",
+   "name": "Privileged Leave",
+   "by": "model",
+   "existing": true
+  },
+  {
    "id": "entity:zensar:reporting-manager",
    "type": "Role",
    "name": "Reporting Manager",
@@ -201,6 +262,13 @@
    "id": "entity:zensar:resilience-work",
    "type": "Organisation",
    "name": "Resilience Works",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:vpn",
+   "type": "System",
+   "name": "VPN",
    "by": "model",
    "existing": true
   },
@@ -240,205 +308,189 @@
    "existing": true
   },
   {
-   "id": "entity:zensar:f-02-u001-decision-83436bac",
+   "id": "entity:zensar:f-02-u001-risk-7913318f",
+   "type": "Risk",
+   "name": "Missing relieving documents within 30 days withholds payroll",
+   "sentence": "Failure to submit complete employment relieving documentation from the immediate prior employer within 30 days of joining will result in administrative withholding of payroll and review of employment status.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u001-risk-dfce4bf8",
+   "type": "Risk",
+   "name": "Employment depends on a Green/Clear BGV report",
+   "sentence": "Employment at Zensar is strictly conditional upon obtaining a 'Green / Clear' BGV report.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u001-decision-4127649c",
    "type": "Decision",
-   "name": "Buyout | Offset against final receivables",
-   "sentence": "Notice Pay Shortfall | Basic Salary for unserved notice days | Deducted if early release was approved on buyout | Offset against final receivables.",
-   "by": "code"
+   "name": "Extend probation by three months with a PIP if performance",
+   "sentence": "If an associate's performance or attendance falls below acceptable benchmarks, the management reserves the right to extend the probation period by an additional three (3) months, accompanied by a targeted Performance Improvement Plan (PIP).",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u001-risk-3031875b",
+   "type": "Risk",
+   "name": "Employment is terminated if performance does not improve after extension",
+   "sentence": "If performance fails to improve following the extension, employment will be terminated.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u001-decision-e4155e96",
+   "type": "Decision",
+   "name": "Limit attendance regularizations to three per month",
+   "sentence": "Zensar systems enforce a maximum limit of three (3) attendance regularizations per calendar month.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u001-action-520fad5b",
+   "type": "Action",
+   "name": "Submit timesheets every Friday by 18:00 IST",
+   "sentence": "Completed timesheets must be formally submitted every Friday by 18:00 IST.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u001-action-0df0bd2d",
+   "type": "Action",
+   "name": "Managers must approve or reject leave within two business days",
+   "sentence": "Managers are required to approve or reject leave applications within two (2) business days of submission.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u001-decision-4e0e9bb5",
+   "type": "Decision",
+   "name": "Prohibit direct commits to master or release branches",
+   "sentence": "Direct commits to master or release branches are strictly prohibited by automated branch protection rules.",
+   "by": "model"
   }
  ],
  "links": [
   {
-   "id": "x-849f7105eb",
-   "source": "concept:employee-onboarding",
-   "target": "concept:knowledge-transfer",
-   "type": "RELATED_TO",
-   "evidence": "The employment lifecycle at Zensar is structured into five progressive phases: Onboarding & Induction, Probation & Confirmation, Continuous Performance & Growth, Career Mobility & Leadership, and Separation & Transition.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Sentence lists lifecycle phases; handover not mentioned.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-15c9af5ac2",
-   "source": "concept:failure-pattern",
-   "target": "concept:finance-benchmark-pre-results",
-   "type": "RELATED_TO",
-   "evidence": "When an associate consistently fails to meet agreed delivery benchmarks, exhibits chronic quality defects, or receives a 'Needs Development' / 'Unsatisfactory' PRIDE rating, the organization initiates a structured Performance Improvement Plan (PIP).",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Benchmarks here are delivery, not finance/capex benchmarks.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-318335b2d5",
-   "source": "concept:client-service-desk",
-   "target": "concept:failure-pattern",
-   "type": "RELATED_TO",
-   "evidence": "If an associate encounters hardware faults (battery degradation, keyboard failure, screen issues, or unexpected crashes), a maintenance ticket must be lodged on the IS Service Desk under `TIMS - Hardware Repair / Maintenance`.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Hardware faults ticket; 'failure pattern' matched by chance.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-b50aecf373",
-   "source": "concept:acquisition-integration",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "RELATED_TO",
-   "evidence": "Referral Eligibility & Policy Governance: (1) All active full-time employees are eligible to refer candidates and claim referral bonuses, with the exception of Talent Acquisition recruiters, hiring managers evaluating the open requisition, and leadership team members (Vice Presidents and above) for ",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Referral eligibility has nothing to do with local labour terms.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-22ecad2dc0",
-   "source": "concept:client-service-desk",
-   "target": "concept:employee-onboarding",
-   "type": "RELATED_TO",
-   "evidence": "Onboarding | Asset issuance, M365 setup, Day 1 orientation, BGV | ZenFusion, IS Service Desk, Welcome Kit | Full technical and administrative readiness.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Table row ties service desk to onboarding asset setup.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-3559cdbedf",
-   "source": "concept:acquisition-integration",
-   "target": "concept:failure-pattern",
-   "type": "RELATED_TO",
-   "evidence": "Timely Acceptance: Failure to complete digital acceptance within the stipulated offer validity period may result in automated offer expiration in the talent acquisition system.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Word 'failure' matched by chance; offer acceptance sentence.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-6438a4bd3e",
-   "source": "concept:ai-assisted-delivery",
-   "target": "concept:failure-pattern",
-   "type": "RELATED_TO",
-   "evidence": "Project Delivery & Quality | 40% to 50% | Sprint velocity, defect leakage, code review score, client SLA | Core engineering delivery benchmark.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Delivery benchmark table row; not a failure pattern.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-1d4467d7d7",
-   "source": "concept:ai-assisted-delivery",
-   "target": "concept:finance-benchmark-pre-results",
-   "type": "RELATED_TO",
-   "evidence": "Project Delivery & Quality | 40% to 50% | Sprint velocity, defect leakage, code review score, client SLA | Core engineering delivery benchmark.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Delivery benchmark, not finance or capex benchmarks.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-f8584e5ce5",
+   "id": "x-de6a47e84b",
    "source": "zensar:F-02-U001",
-   "target": "entity:zensar:f-02-u001-decision-83436bac",
+   "target": "entity:zensar:f-02-u001-risk-7913318f",
+   "type": "HAS_RISK",
+   "evidence": "Failure to submit complete employment relieving documentation from the immediate prior employer within 30 days of joining will result in administrative withholding of payroll and review of employment status.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states consequence of missing relieving documents.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-4540ba38f4",
+   "source": "zensar:F-02-U001",
+   "target": "entity:zensar:f-02-u001-risk-dfce4bf8",
+   "type": "HAS_RISK",
+   "evidence": "Employment at Zensar is strictly conditional upon obtaining a 'Green / Clear' BGV report.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Employment conditional on Green BGV report.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-a73e232fec",
+   "source": "zensar:F-02-U001",
+   "target": "entity:zensar:f-02-u001-decision-4127649c",
    "type": "HAS_DECISION",
-   "evidence": "Notice Pay Shortfall | Basic Salary for unserved notice days | Deducted if early release was approved on buyout | Offset against final receivables.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Table row loosely links shortfall to buyout; target is an odd fragment.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-7f926c517f",
-   "source": "entity:zensar:role-description",
-   "target": "entity:zensar:zenfusion",
-   "type": "ACCESSED_VIA",
-   "evidence": "Role descriptions are accessible on ZenFusion and reviewed annually during PRIDE goal-setting cycles.",
+   "evidence": "If an associate's performance or attendance falls below acceptable benchmarks, the management reserves the right to extend the probation period by an additional three (3) months, accompanied by a targeted Performance Improvement Plan (PIP).",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Role descriptions accessible on ZenFusion, stated directly.",
+    "reason": "Probation extension with PIP stated.",
     "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
-   "id": "x-7570e931c2",
-   "source": "entity:zensar:offer-of-employment",
-   "target": "entity:zensar:zensar-talent-acquisition-portal",
-   "type": "RAISED_ON",
-   "evidence": "The professional journey at Zensar begins with the issuance of the formal Offer of Employment through the Zensar Talent Acquisition portal.",
+   "id": "x-27516a0d91",
+   "source": "zensar:F-02-U001",
+   "target": "entity:zensar:f-02-u001-risk-3031875b",
+   "type": "HAS_RISK",
+   "evidence": "If performance fails to improve following the extension, employment will be terminated.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Offer issued through the Talent Acquisition portal.",
+    "reason": "Termination if no improvement after extension.",
     "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-fb2c72c572",
+   "source": "zensar:F-02-U001",
+   "target": "entity:zensar:f-02-u001-decision-e4155e96",
+   "type": "HAS_DECISION",
+   "evidence": "Zensar systems enforce a maximum limit of three (3) attendance regularizations per calendar month.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Limit of three regularizations per month.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-c7de723ce5",
+   "source": "zensar:F-02-U001",
+   "target": "entity:zensar:f-02-u001-action-520fad5b",
+   "type": "HAS_ACTION",
+   "evidence": "Completed timesheets must be formally submitted every Friday by 18:00 IST.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Timesheet deadline stated.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-975dbe76a2",
+   "source": "zensar:F-02-U001",
+   "target": "entity:zensar:f-02-u001-action-0df0bd2d",
+   "type": "HAS_ACTION",
+   "evidence": "Managers are required to approve or reject leave applications within two (2) business days of submission.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Manager leave approval deadline stated.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-a0409a4564",
+   "source": "zensar:F-02-U001",
+   "target": "entity:zensar:f-02-u001-decision-4e0e9bb5",
+   "type": "HAS_DECISION",
+   "evidence": "Direct commits to master or release branches are strictly prohibited by automated branch protection rules.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Direct commit prohibition stated.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
@@ -458,6 +510,22 @@
    }
   },
   {
+   "id": "x-366b70ceb3",
+   "source": "entity:zensar:bank-updation",
+   "target": "entity:zensar:zenfusion",
+   "type": "PART_OF",
+   "evidence": "Navigate to ZenFusion > Me > Personal Details > Bank Updation.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Bank Updation is located within ZenFusion navigation.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
    "id": "x-5d27e43707",
    "source": "entity:zensar:confirmation-review",
    "target": "entity:zensar:zenfusion",
@@ -474,7 +542,7 @@
    }
   },
   {
-   "id": "x-8f2411292a",
+   "id": "x-b644f2835d",
    "source": "entity:zensar:confirmation-review",
    "target": "entity:zensar:reporting-manager",
    "type": "MANAGED_BY",
@@ -484,25 +552,9 @@
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Reporting Manager initiates the Confirmation Review.",
+    "reason": "Reporting Manager initiates Confirmation Review.",
     "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-55c8b7d8fb",
-   "source": "entity:zensar:letter-of-confirmation",
-   "target": "entity:zensar:delivery-unit-head",
-   "type": "APPROVED_BY",
-   "evidence": "Upon successful evaluation and sign-off by the Reporting Manager, Delivery Unit Head, and HRBP, a formal Letter of Confirmation is generated and delivered to the associate.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Delivery Unit Head signs off the confirmation letter.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
@@ -517,22 +569,6 @@
     "verdict": "supported",
     "keep": true,
     "reason": "Reporting Manager signs off the confirmation letter.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-02ded43572",
-   "source": "entity:zensar:letter-of-confirmation",
-   "target": "entity:zensar:hrbp",
-   "type": "APPROVED_BY",
-   "evidence": "Upon successful evaluation and sign-off by the Reporting Manager, Delivery Unit Head, and HRBP, a formal Letter of Confirmation is generated and delivered to the associate.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "HRBP signs off the confirmation letter.",
     "by": "model",
     "at": "2026-11-13T12:50:30+00:00"
    }
@@ -554,51 +590,19 @@
    }
   },
   {
-   "id": "x-036f529f65",
-   "source": "entity:zensar:probation",
-   "target": "entity:zensar:performance-improvement-plan",
-   "type": "PRECEDES",
-   "evidence": "If an associate's performance or attendance falls below acceptable benchmarks, the management reserves the right to extend the probation period by an additional three (3) months, accompanied by a targeted Performance Improvement Plan (PIP).",
+   "id": "x-6df18c5457",
+   "source": "entity:zensar:zensar-technologie",
+   "target": "entity:zensar:vpn",
+   "type": "USES",
+   "evidence": "Zensar Technologies maintains an automated, enterprise-wide Attendance Management System integrated across physical campus security hardware, VPN logging gateways, and HRMS platforms.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "unsure",
-    "keep": true,
-    "reason": "PIP accompanies probation extension; precedes is loose.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-e13d727ed8",
-   "source": "entity:zensar:probation",
-   "target": "entity:zensar:reporting-manager",
-   "type": "USES",
-   "evidence": "During probation, associates are assigned specific performance goals under the PRIDE framework and undergo ongoing feedback reviews with their Reporting Manager.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
     "keep": false,
-    "reason": "Probation does not 'use' manager; feedback reviews happen with them.",
+    "reason": "VPN logging is only an integration point, weak use.",
     "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-1f7ee1af68",
-   "source": "entity:zensar:hr-helpdesk-portal",
-   "target": "entity:zensar:onerpg",
-   "type": "ACCESSED_VIA",
-   "evidence": "For personalized assistance, associates can log support tickets on the HR Helpdesk portal (`OneRPG > HR Connect`) or reach out directly to their assigned Business Unit HR Partner (HRBP).",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "HR Helpdesk portal reached via OneRPG > HR Connect.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
@@ -618,35 +622,115 @@
    }
   },
   {
-   "id": "x-ff13a6edf4",
-   "source": "entity:zensar:reporting-manager",
-   "target": "entity:zensar:zenfusion",
+   "id": "x-0c96ed67d5",
+   "source": "entity:zensar:comp-off",
+   "target": "entity:zensar:delivery-unit-head",
    "type": "APPROVED_BY",
-   "evidence": "Upon submission in ZenFusion, the leave application routes electronically to the associate's immediate Reporting Manager.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Leave routes to manager for approval; direction and relation wrong.",
-    "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-e04dccb1a5",
-   "source": "entity:zensar:payslip",
-   "target": "entity:zensar:zenfusion",
-   "type": "ACCESSED_VIA",
-   "evidence": "Monthly electronic payslips are generated and published securely on Oracle Fusion (ZenFusion).",
+   "evidence": "To claim a Comp-Off, the weekend/holiday work must receive prior written authorization from the Delivery Unit Head.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Payslips published on ZenFusion.",
+    "reason": "Comp-Off needs prior authorization from Delivery Unit Head.",
     "by": "model",
-    "at": "2026-11-13T12:50:30+00:00"
+    "at": "2026-11-16T06:57:37+00:00"
+   }
+  },
+  {
+   "id": "x-bb19972a89",
+   "source": "entity:zensar:comp-off",
+   "target": "entity:zensar:zenfusion",
+   "type": "RAISED_ON",
+   "evidence": "The associate must log the approved Comp-Off in ZenFusion within 30 days of the occurrence, and it must be utilized within 60 days, failing which it automatically lapses.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Comp-Off must be logged in ZenFusion.",
+    "by": "model",
+    "at": "2026-11-16T06:57:37+00:00"
+   }
+  },
+  {
+   "id": "x-c5db812852",
+   "source": "entity:zensar:leave-application",
+   "target": "entity:zensar:reporting-manager",
+   "type": "APPROVED_BY",
+   "evidence": "Upon submission in ZenFusion, the leave application routes electronically to the associate's immediate Reporting Manager.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Leave application routes to Reporting Manager for approval.",
+    "by": "model",
+    "at": "2026-11-16T06:57:37+00:00"
+   }
+  },
+  {
+   "id": "x-e020fc3cee",
+   "source": "entity:zensar:leave-application",
+   "target": "entity:zensar:zenfusion",
+   "type": "RAISED_ON",
+   "evidence": "Upon submission in ZenFusion, the leave application routes electronically to the associate's immediate Reporting Manager.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Leave application submitted in ZenFusion.",
+    "by": "model",
+    "at": "2026-11-16T06:57:37+00:00"
+   }
+  },
+  {
+   "id": "x-9d70f27fd0",
+   "source": "entity:zensar:flexi-leave",
+   "target": "entity:zensar:privileged-leave",
+   "type": "PRECEDES",
+   "evidence": "In timesheet deficit reconciliations, the system follows an automated deduction hierarchy: Flexi Leave is exhausted first, followed by Privileged Leave, and finally Loss of Pay (LOP).",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Flexi Leave exhausted before Privileged Leave.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-75f914cef2",
+   "source": "entity:zensar:privileged-leave",
+   "target": "entity:zensar:loss-of-pay",
+   "type": "PRECEDES",
+   "evidence": "In timesheet deficit reconciliations, the system follows an automated deduction hierarchy: Flexi Leave is exhausted first, followed by Privileged Leave, and finally Loss of Pay (LOP).",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Privileged Leave deducted before LOP.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-b4234ea696",
+   "source": "entity:zensar:payslip",
+   "target": "entity:zensar:zenfusion",
+   "type": "RAISED_ON",
+   "evidence": "Monthly electronic payslips are generated and published securely on Oracle Fusion (ZenFusion).",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": true,
+    "reason": "Payslips published on ZenFusion; RAISED_ON is odd relation.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
@@ -663,22 +747,6 @@
     "reason": "Income Tax Portal accessible via ZenFusion.",
     "by": "model",
     "at": "2026-11-13T12:50:30+00:00"
-   }
-  },
-  {
-   "id": "x-064ac5a313",
-   "source": "entity:zensar:exempted-pf-trust",
-   "target": "entity:zensar:zensar-technologie",
-   "type": "OWNED_BY",
-   "evidence": "Zensar Technologies operates an Exempted PF Trust approved by the Employees' Provident Fund Organization (EPFO).",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Zensar operates the trust; ownership is fair.",
-    "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
    }
   },
   {
@@ -734,20 +802,20 @@
    "source": "entity:zensar:happyxchange",
    "target": "entity:zensar:onerpg",
    "type": "ACCESSED_VIA",
-   "evidence": "HappyXchange Reward & Recognition Platform: Located at OneRPG > My Applications > HappyXchange, this portal enables peer-to-peer appreciation, Spot Awards, and leadership recognition aligned with RPG Values.",
+   "evidence": "Located at OneRPG > My Applications > HappyXchange, this portal enables peer-to-peer appreciation, Spot Awards, and leadership recognition aligned with RPG Values.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "HappyXchange located in OneRPG applications.",
+    "reason": "HappyXchange located at OneRPG > My Applications.",
     "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
+    "at": "2026-11-16T06:57:37+00:00"
    }
   },
   {
-   "id": "x-49867e1bd7",
-   "source": "entity:zensar:medi-assist-portal",
+   "id": "x-bf63cb6127",
+   "source": "entity:zensar:medi-assist",
    "target": "entity:zensar:onerpg",
    "type": "ACCESSED_VIA",
    "evidence": "Associates must log into the Medi Assist portal via OneRPG SSO to download digital health e-cards for themselves and registered dependents.",
@@ -758,11 +826,11 @@
     "keep": true,
     "reason": "Medi Assist accessed via OneRPG SSO.",
     "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
-   "id": "x-a06affba43",
+   "id": "x-70840a7bae",
    "source": "entity:zensar:zend",
    "target": "entity:zensar:onerpg",
    "type": "ACCESSED_VIA",
@@ -774,7 +842,23 @@
     "keep": true,
     "reason": "ZenD accessible via OneRPG.",
     "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-97731a7320",
+   "source": "entity:zensar:reporting-manager",
+   "target": "entity:zensar:hrbp",
+   "type": "APPROVED_BY",
+   "evidence": "The Reporting Manager, in consultation with the HRBP, defines a written PIP document outlining specific, measurable deliverables, mandatory quality thresholds, and weekly review milestones.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Manager consults HRBP; not approval by HRBP.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
@@ -794,7 +878,7 @@
    }
   },
   {
-   "id": "x-3bbd0b8f02",
+   "id": "x-edd0351ed2",
    "source": "entity:zensar:opportunity-marketplace",
    "target": "entity:zensar:onerpg",
    "type": "ACCESSED_VIA",
@@ -806,23 +890,23 @@
     "keep": true,
     "reason": "Marketplace accessible via OneRPG.",
     "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
-   "id": "x-fe8dc9dc8f",
-   "source": "entity:zensar:travel-request",
-   "target": "entity:zensar:zentravel",
-   "type": "RAISED_ON",
-   "evidence": "Associates required to travel for client meetings, on-site project discovery, or corporate conferences must initiate a Travel Request on ZenTravel (`OneRPG > My Applications > ZenTravel`) at least 14 days in advance for domestic travel and at least 30 days in advance for international travel.",
+   "id": "x-5e599ea0bf",
+   "source": "entity:zensar:delivery-manager",
+   "target": "entity:zensar:zendeavor",
+   "type": "USES",
+   "evidence": "The Delivery Manager executes the project roll-off on ZenDeavor, revoking project-specific client accesses, closing timesheet codes, and notifying Staffing Operations of the associate's upcoming deployment availability.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Travel Request initiated on ZenTravel.",
+    "reason": "Delivery Manager executes roll-off on ZenDeavor.",
     "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
@@ -837,22 +921,6 @@
     "verdict": "supported",
     "keep": true,
     "reason": "ZenTravel path under OneRPG.",
-    "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
-   }
-  },
-  {
-   "id": "x-aa37122d13",
-   "source": "entity:zensar:travel-request",
-   "target": "entity:zensar:reporting-manager",
-   "type": "APPROVED_BY",
-   "evidence": "Domestic travel requests route sequentially to the Reporting Manager and Delivery Unit Head.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Requests route to Reporting Manager for approval.",
     "by": "model",
     "at": "2026-11-13T12:50:37+00:00"
    }
@@ -874,83 +942,35 @@
    }
   },
   {
-   "id": "x-bc48504732",
-   "source": "entity:zensar:zenexpense",
-   "target": "entity:zensar:reporting-manager",
-   "type": "PRECEDES",
-   "evidence": "Once an expense claim is submitted on ZenExpense, it routes to the Reporting Manager and Finance Travel Audit team for verification against corporate policy caps and tax invoice authenticity.",
+   "id": "x-ac2759e212",
+   "source": "entity:zensar:it-infrastructure-technician",
+   "target": "entity:zensar:hardware-return-acknowledgment-receipt",
+   "type": "PRODUCES",
+   "evidence": "The IT Infrastructure technician inspects the physical hardware for damage and issues a formal Hardware Return Acknowledgment Receipt.",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Routing after submission, not tool preceding a person.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Technician issues the receipt.",
     "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
+    "at": "2026-11-16T14:18:59+00:00"
    }
   },
   {
-   "id": "x-5f16647e80",
-   "source": "entity:zensar:hrbp",
+   "id": "x-57323b6cd6",
+   "source": "entity:zensar:hr-connect-portal",
    "target": "entity:zensar:onerpg",
-   "type": "ACCESSED_VIA",
+   "type": "PART_OF",
    "evidence": "Associates can schedule 1-on-1 confidential discussions with their HRBP or submit general HR queries through the OneRPG HR Connect portal (`OneRPG > HR Connect`).",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "HR Connect portal is accessed via OneRPG, not the HRBP.",
-    "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
-   }
-  },
-  {
-   "id": "x-433c1df0ec",
-   "source": "entity:zensar:resignation",
-   "target": "entity:zensar:zenfusion",
-   "type": "ACCESSED_VIA",
-   "evidence": "When an associate decides to separate from Zensar Technologies, the formal resignation process must be initiated digitally through Oracle Fusion (ZenFusion) under `OneRPG > My Applications > ZenFusion > Me > Resignation / Separation`.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Resignation initiated through ZenFusion.",
+    "reason": "HR Connect is a part of OneRPG.",
     "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
-   }
-  },
-  {
-   "id": "x-a4f44e059a",
-   "source": "entity:zensar:zenfusion",
-   "target": "entity:zensar:onerpg",
-   "type": "PART_OF",
-   "evidence": "When an associate decides to separate from Zensar Technologies, the formal resignation process must be initiated digitally through Oracle Fusion (ZenFusion) under `OneRPG > My Applications > ZenFusion > Me > Resignation / Separation`.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "ZenFusion sits under OneRPG My Applications.",
-    "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
-   }
-  },
-  {
-   "id": "x-f65e5068ad",
-   "source": "entity:zensar:resignation",
-   "target": "entity:zensar:reporting-manager",
-   "type": "APPROVED_BY",
-   "evidence": "Upon submission, the resignation routes electronically to the Reporting Manager and Business Unit HRBP.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Resignation routes to Reporting Manager.",
-    "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
+    "at": "2026-11-16T06:57:37+00:00"
    }
   },
   {
@@ -965,22 +985,6 @@
     "verdict": "supported",
     "keep": true,
     "reason": "Letter issued by HR Operations.",
-    "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
-   }
-  },
-  {
-   "id": "x-caf6306303",
-   "source": "entity:zensar:knowledge-transfer-sign-off",
-   "target": "entity:zensar:eform-portal",
-   "type": "RAISED_ON",
-   "evidence": "The Reporting Manager evaluates the handover completeness, verifies code commits, and executes the formal Knowledge Transfer Sign-Off on the eForms portal.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Sign-off executed on eForms portal.",
     "by": "model",
     "at": "2026-11-13T12:50:37+00:00"
    }
@@ -1002,35 +1006,115 @@
    }
   },
   {
-   "id": "x-ab700fe478",
-   "source": "entity:zensar:opportunity-marketplace",
-   "target": "entity:zensar:onerpg",
-   "type": "PART_OF",
-   "evidence": "Explore open global positions on the Opportunity Marketplace on OneRPG to advance your career within Zensar across diverse client accounts.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": false,
-    "reason": "Duplicates the access link; low added value.",
-    "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
-   }
-  },
-  {
-   "id": "x-207de932d2",
-   "source": "entity:zensar:resignation",
-   "target": "entity:zensar:zenfusion",
+   "id": "x-caf6306303",
+   "source": "entity:zensar:knowledge-transfer-sign-off",
+   "target": "entity:zensar:eform-portal",
    "type": "RAISED_ON",
-   "evidence": "A resignation is legally recognized only when submitted via Oracle Fusion (ZenFusion).",
+   "evidence": "The Reporting Manager evaluates the handover completeness, verifies code commits, and executes the formal Knowledge Transfer Sign-Off on the eForms portal.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Resignation recognized only via ZenFusion.",
+    "reason": "Sign-off executed on eForms portal.",
     "by": "model",
     "at": "2026-11-13T12:50:37+00:00"
+   }
+  },
+  {
+   "id": "x-e40cd71bd7",
+   "source": "entity:zensar:clearance",
+   "target": "entity:zensar:payroll-operation",
+   "type": "PRECEDES",
+   "evidence": "All departmental approvals must be achieved before the final clearance docket is released to Payroll Operations.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Clearance docket goes to Payroll after approvals.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-4157b455e3",
+   "source": "entity:zensar:group-mediclaim-gmc",
+   "target": "entity:zensar:medi-assist-tpa",
+   "type": "PROVIDED_BY",
+   "evidence": "Group Mediclaim (GMC) | Medi Assist TPA | Employee + Spouse + 2 Children (Parents optional) | Cashless hospitalization; 30-day newborn addition rule.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Table row lists Medi Assist TPA as GMC provider.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-8e8b5f7843",
+   "source": "entity:zensar:swish-club-e-commerce",
+   "target": "entity:zensar:onerpg",
+   "type": "PART_OF",
+   "evidence": "Swish Club E-Commerce | OneRPG Corporate Marketplace | All Full-Time Employees | Exclusive corporate pricing across retail, electronics, travel | Direct Online Purchases with Corporate Discount",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Row places Swish Club in OneRPG marketplace.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-872319ab73",
+   "source": "entity:zensar:zentravel",
+   "target": "entity:zensar:onerpg",
+   "type": "PART_OF",
+   "evidence": "Domestic Business Travel | At least 14 Calendar Days in advance | ZenTravel on OneRPG | Reporting Manager + Delivery Unit Head.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "ZenTravel is on OneRPG.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-74f1f6ab84",
+   "source": "entity:zensar:domestic-business-travel",
+   "target": "entity:zensar:reporting-manager",
+   "type": "APPROVED_BY",
+   "evidence": "Domestic Business Travel | At least 14 Calendar Days in advance | ZenTravel on OneRPG | Reporting Manager + Delivery Unit Head.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Reporting Manager approves domestic travel.",
+    "by": "model",
+    "at": "2026-11-16T14:18:59+00:00"
+   }
+  },
+  {
+   "id": "x-4cd6dfacb5",
+   "source": "entity:zensar:domestic-business-travel",
+   "target": "entity:zensar:zentravel",
+   "type": "ACCESSED_VIA",
+   "evidence": "Domestic Business Travel | At least 14 Calendar Days in advance | ZenTravel on OneRPG | Reporting Manager + Delivery Unit Head.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Table row says domestic business travel is booked via ZenTravel on OneRPG.",
+    "by": "model",
+    "at": "2026-11-16T14:19:00+00:00"
    }
   },
   {
@@ -1038,16 +1122,53 @@
    "source": "entity:zensar:payroll-helpdesk",
    "target": "entity:zensar:zenfusion",
    "type": "ACCESSED_VIA",
-   "evidence": "For specific salary or payslip inquiries, log a support ticket on ZenFusion under `Me > Pay > Payroll Helpdesk`.",
+   "evidence": "Payroll Support: For specific salary or payslip inquiries, log a support ticket on ZenFusion under `Me > Pay > Payroll Helpdesk`.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Payroll Helpdesk ticket logged on ZenFusion.",
+    "reason": "Payroll Helpdesk accessed via ZenFusion.",
     "by": "model",
-    "at": "2026-11-13T12:50:37+00:00"
+    "at": "2026-11-16T06:57:37+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 22,
+  "parts_read": 22,
+  "entities_proposed": 209,
+  "entities_kept": 47,
+  "links_proposed": 87,
+  "links_kept": 40,
+  "statements_proposed": 24,
+  "statements_kept": 8
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 22,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 97721,
+    "tokens_out": 15409
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 4632,
+    "tokens_out": 1413
+   }
+  }
+ }
 }

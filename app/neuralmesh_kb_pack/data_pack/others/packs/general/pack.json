@@ -97,13 +97,11 @@
       "kind": "report",
       "version": "2026-11",
       "tags": [
-        "compound-formulation",
-        "regulatory-change-control"
+        "compound-formulation"
       ],
       "summary": "Tread compound formulation change request, restricted Datapoint: CEAT E-01, compound formulations and material specifications. Never leaves CEAT. Request: change the tread compound of the truck radial range to a new filler blend from the first quarter of 2027. The formulation table of this request is held in the product lifecycle system and is not copied here.",
       "concepts": [
-        "concept:compound-formulation",
-        "concept:regulatory-change-control"
+        "concept:compound-formulation"
       ],
       "body_file": "contributions/G-01-U004.json"
     }

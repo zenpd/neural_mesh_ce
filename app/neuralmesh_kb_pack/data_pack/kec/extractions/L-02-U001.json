@@ -1,20 +1,8 @@
 {
  "document": "kec:L-02-U001",
- "made": "2026-11-13T12:20:20+00:00",
+ "made": "2026-11-16T14:18:04+00:00",
  "model": "made",
  "entities": [
-  {
-   "id": "entity:kec:project-management-office",
-   "type": "Team",
-   "name": "Project management office",
-   "by": "model"
-  },
-  {
-   "id": "entity:kec:kec-international",
-   "type": "Organisation",
-   "name": "KEC International",
-   "by": "model"
-  },
   {
    "id": "entity:kec:process-owner",
    "type": "Role",
@@ -44,23 +32,150 @@
    "type": "Process",
    "name": "Subcontractor billing",
    "by": "model"
+  },
+  {
+   "id": "entity:kec:l-02-u001-decision-19efd278",
+   "type": "Decision",
+   "name": "Start cut-over only after process owner sign-off",
+   "sentence": "Start a system cut-over only after the process owner signs off the target process.",
+   "by": "model"
+  },
+  {
+   "id": "entity:kec:l-02-u001-action-f9fd4a42",
+   "type": "Action",
+   "name": "Name core process owners before day 0",
+   "sentence": "Name the owner of each core process before day 0.",
+   "by": "model"
+  },
+  {
+   "id": "entity:kec:l-02-u001-action-c6c2b345",
+   "type": "Action",
+   "name": "Review local labour, contract and payment terms by day 30",
+   "sentence": "Review local labour, contract and payment terms by day 30.",
+   "by": "model"
+  },
+  {
+   "id": "entity:kec:l-02-u001-risk-c4ce8c76",
+   "type": "Risk",
+   "name": "Cut-over date was not tied to a sign-off",
+   "sentence": "The cut-over date was fixed in the plan at close and was not tied to a sign-off.",
+   "by": "model"
   }
  ],
  "links": [
   {
-   "id": "x-10b6220106",
-   "source": "entity:kec:project-management-office",
-   "target": "entity:kec:kec-international",
-   "type": "PART_OF",
-   "evidence": "Review by the project management office of KEC International, July 2026.",
+   "id": "x-3930cfa588",
+   "source": "kec:L-02-U001",
+   "target": "entity:kec:l-02-u001-decision-19efd278",
+   "type": "HAS_DECISION",
+   "evidence": "Start a system cut-over only after the process owner signs off the target process.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
-    "keep": false,
-    "reason": "Sentence implies PMO belongs to KEC International, but it is a trivial attribution line.",
+    "keep": true,
+    "reason": "Sentence states the decision as part of the review.",
     "by": "model",
-    "at": "2026-11-13T12:50:18+00:00"
+    "at": "2026-11-16T14:18:07+00:00"
+   }
+  },
+  {
+   "id": "x-aa07cbbfe8",
+   "source": "entity:kec:l-02-u001-decision-19efd278",
+   "target": "concept:process-ownership-before-cut-over",
+   "type": "ABOUT",
+   "evidence": "Start a system cut-over only after the process owner signs off the target process.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision concerns owner sign-off before cut-over.",
+    "by": "model",
+    "at": "2026-11-16T14:18:07+00:00"
+   }
+  },
+  {
+   "id": "x-520467a7da",
+   "source": "kec:L-02-U001",
+   "target": "entity:kec:l-02-u001-action-f9fd4a42",
+   "type": "HAS_ACTION",
+   "evidence": "Name the owner of each core process before day 0.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to name process owners before day 0.",
+    "by": "model",
+    "at": "2026-11-16T14:18:07+00:00"
+   }
+  },
+  {
+   "id": "x-3c62ec1988",
+   "source": "kec:L-02-U001",
+   "target": "entity:kec:l-02-u001-action-c6c2b345",
+   "type": "HAS_ACTION",
+   "evidence": "Review local labour, contract and payment terms by day 30.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated directly with day 30 deadline.",
+    "by": "model",
+    "at": "2026-11-16T14:18:07+00:00"
+   }
+  },
+  {
+   "id": "x-7fad567397",
+   "source": "entity:kec:l-02-u001-action-c6c2b345",
+   "target": "concept:overseas-mobilisation-terms",
+   "type": "ABOUT",
+   "evidence": "Review local labour, contract and payment terms by day 30.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action is about reviewing those terms.",
+    "by": "model",
+    "at": "2026-11-16T14:18:07+00:00"
+   }
+  },
+  {
+   "id": "x-ba107a4069",
+   "source": "kec:L-02-U001",
+   "target": "entity:kec:l-02-u001-risk-c4ce8c76",
+   "type": "HAS_RISK",
+   "evidence": "The cut-over date was fixed in the plan at close and was not tied to a sign-off.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Risk stated: cut-over date not tied to sign-off.",
+    "by": "model",
+    "at": "2026-11-16T14:18:07+00:00"
+   }
+  },
+  {
+   "id": "x-7b80586672",
+   "source": "entity:kec:l-02-u001-risk-c4ce8c76",
+   "target": "concept:process-ownership-before-cut-over",
+   "type": "ABOUT",
+   "evidence": "The cut-over date was fixed in the plan at close and was not tied to a sign-off.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Risk concerns cut-over lacking sign-off, i.e. ownership before cut-over.",
+    "by": "model",
+    "at": "2026-11-16T14:18:07+00:00"
    }
   },
   {
@@ -127,5 +242,42 @@
     "at": "2026-11-13T12:50:18+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 9,
+  "entities_kept": 5,
+  "links_proposed": 5,
+  "links_kept": 4,
+  "statements_proposed": 4,
+  "statements_kept": 4
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2335,
+    "tokens_out": 721
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2034,
+    "tokens_out": 536
+   }
+  }
+ }
 }

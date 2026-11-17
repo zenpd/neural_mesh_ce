@@ -1,6 +1,6 @@
 {
  "document": "ceat:E-03-U001",
- "made": "2026-11-13T12:19:08+00:00",
+ "made": "2026-11-16T14:17:40+00:00",
  "model": "made",
  "entities": [
   {
@@ -13,6 +13,12 @@
    "id": "entity:ceat:kochi-supplier",
    "type": "Organisation",
    "name": "Kochi supplier",
+   "by": "model"
+  },
+  {
+   "id": "entity:ceat:covered-bay",
+   "type": "Site",
+   "name": "Covered bay",
    "by": "model"
   },
   {
@@ -46,6 +52,22 @@
    }
   },
   {
+   "id": "x-6f59e6bc13",
+   "source": "entity:ceat:natural-rubber-bale",
+   "target": "entity:ceat:covered-bay",
+   "type": "CONTAINS",
+   "evidence": "Natural rubber bales from the Kochi supplier are kept on pallets in the covered bay and issued first in, first out.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Bales are stored in the bay; relation CONTAINS is wrong and reversed (bay contains bales).",
+    "by": "model",
+    "at": "2026-11-16T14:17:42+00:00"
+   }
+  },
+  {
    "id": "x-1f9f079554",
    "source": "entity:ceat:ageing-check",
    "target": "entity:ceat:mixing",
@@ -61,5 +83,42 @@
     "at": "2026-11-13T12:49:57+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 5,
+  "entities_kept": 5,
+  "links_proposed": 4,
+  "links_kept": 3,
+  "statements_proposed": 0,
+  "statements_kept": 0
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1747,
+    "tokens_out": 419
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 681,
+    "tokens_out": 77
+   }
+  }
+ }
 }

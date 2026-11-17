@@ -41,7 +41,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' is used in the phrase 'how are we handling', not the Materials handling topic.",
-      "sentence": "Nora Evans: Nora Evans: Before we call this ready, how are we handling cutting observability work could reduce spend while making reliability incidents harder to diagnose, especially while whether the training budget can move between teams during the quarter?",
+      "sentence": "Before we call this ready, how are we handling cutting observability work could reduce spend while making reliability incidents harder to diagnose, especially while whether the training budget can move between teams during the quarter?",
       "by": "model",
       "at": "2026-11-13T12:24:06+00:00"
     },
@@ -49,7 +49,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "Sentence concerns a cloud forecast planning agreement, not labour, contract or payment terms.",
-      "sentence": "Sophie Laurent: Sophie Laurent: Let's capture that as a working agreement, not a claim that the risk is gone: use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: use the conservative cloud forecast for planning and revisit it after two weeks of usage data.",
       "by": "model",
       "at": "2026-11-13T12:24:06+00:00"
     }

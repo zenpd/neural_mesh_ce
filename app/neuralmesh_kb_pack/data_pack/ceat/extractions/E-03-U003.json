@@ -1,7 +1,138 @@
 {
  "document": "ceat:E-03-U003",
- "made": "2026-11-13T12:19:13+00:00",
+ "made": "2026-11-16T14:17:50+00:00",
  "model": "made",
- "entities": [],
- "links": []
+ "entities": [
+  {
+   "id": "entity:ceat:e-03-u003-action-794f79c2",
+   "type": "Action",
+   "name": "Fit shade over bay 4 roof light by 30 September",
+   "sentence": "Fit a shade under the roof light of bay 4 and keep the two pallet positions blocked until it is fitted",
+   "by": "model"
+  },
+  {
+   "id": "entity:ceat:e-03-u003-action-cb8b9297",
+   "type": "Action",
+   "name": "Correct 3 lot cards and add location check to stock",
+   "sentence": "Correct the 3 lot cards and add a location check to the weekly stock count",
+   "by": "model"
+  },
+  {
+   "id": "entity:ceat:e-03-u003-action-c80a1fa1",
+   "type": "Action",
+   "name": "Change bay 2 double-deep rows so older lot is in",
+   "sentence": "Change the double-deep rows of bay 2 so that the older lot stands in front",
+   "by": "model"
+  },
+  {
+   "id": "entity:ceat:e-03-u003-risk-dc72adc4",
+   "type": "Risk",
+   "name": "Bay 4 pallet positions get direct afternoon sun",
+   "sentence": "Two pallet positions in bay 4 get direct sun from a roof light after 3 pm.",
+   "by": "model"
+  }
+ ],
+ "links": [
+  {
+   "id": "x-823fd17ebe",
+   "source": "ceat:E-03-U003",
+   "target": "entity:ceat:e-03-u003-action-794f79c2",
+   "type": "HAS_ACTION",
+   "evidence": "Fit a shade under the roof light of bay 4 and keep the two pallet positions blocked until it is fitted",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the shade action for bay 4 roof light; deadline is only in the target.",
+    "by": "model",
+    "at": "2026-11-16T14:17:53+00:00"
+   }
+  },
+  {
+   "id": "x-e1e8df3250",
+   "source": "ceat:E-03-U003",
+   "target": "entity:ceat:e-03-u003-action-cb8b9297",
+   "type": "HAS_ACTION",
+   "evidence": "Correct the 3 lot cards and add a location check to the weekly stock count",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to correct lot cards and add location check is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:17:53+00:00"
+   }
+  },
+  {
+   "id": "x-0ae4017fc6",
+   "source": "ceat:E-03-U003",
+   "target": "entity:ceat:e-03-u003-action-c80a1fa1",
+   "type": "HAS_ACTION",
+   "evidence": "Change the double-deep rows of bay 2 so that the older lot stands in front",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to change bay 2 rows so older lot is in front.",
+    "by": "model",
+    "at": "2026-11-16T14:17:53+00:00"
+   }
+  },
+  {
+   "id": "x-70f85006f8",
+   "source": "ceat:E-03-U003",
+   "target": "entity:ceat:e-03-u003-risk-dc72adc4",
+   "type": "HAS_RISK",
+   "evidence": "Two pallet positions in bay 4 get direct sun from a roof light after 3 pm.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Risk of direct sun on two bay 4 positions is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:17:53+00:00"
+   }
+  }
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 6,
+  "entities_kept": 0,
+  "links_proposed": 3,
+  "links_kept": 0,
+  "statements_proposed": 4,
+  "statements_kept": 4
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2610,
+    "tokens_out": 599
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2029,
+    "tokens_out": 481
+   }
+  }
+ }
 }

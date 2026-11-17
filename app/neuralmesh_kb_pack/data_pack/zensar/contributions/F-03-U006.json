@@ -34,7 +34,7 @@
       "concept": "concept:employee-onboarding",
       "verdict": "not_supported",
       "reason": "Onboarding here is customer department onboarding, not employee onboarding.",
-      "sentence": "Benjamin Clark: Benjamin Clark: The current picture is weekly active usage is improving, though two departments have not completed onboarding.",
+      "sentence": "The current picture is weekly active usage is improving, though two departments have not completed onboarding.",
       "by": "model",
       "at": "2026-11-13T12:23:16+00:00"
     },
@@ -42,7 +42,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' is used in a generic phrase; the topic is a customer export issue, not materials handling.",
-      "sentence": "Chloe Nguyen: Chloe Nguyen: Before we call this ready, how are we handling the customer may interpret the unresolved export issue as a commitment to a custom feature, especially while whether the export request is a blocker for renewal or a usability improvement?",
+      "sentence": "Before we call this ready, how are we handling the customer may interpret the unresolved export issue as a commitment to a custom feature, especially while whether the export request is a blocker for renewal or a usability improvement?",
       "by": "model",
       "at": "2026-11-13T12:23:16+00:00"
     },
@@ -50,7 +50,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "The sentence is about customer onboarding and export workflow, not labour or payment terms.",
-      "sentence": "Isabella Moore: Isabella Moore: Let's capture that as a working agreement, not a claim that the risk is gone: focus the next customer session on department onboarding and the existing export workflow.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: focus the next customer session on department onboarding and the existing export workflow.",
       "by": "model",
       "at": "2026-11-13T12:23:16+00:00"
     }

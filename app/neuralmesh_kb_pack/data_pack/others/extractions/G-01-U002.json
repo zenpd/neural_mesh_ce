@@ -1,6 +1,6 @@
 {
  "document": "others:G-01-U002",
- "made": "2026-11-13T12:24:49+00:00",
+ "made": "2026-11-16T14:24:05+00:00",
  "model": "made",
  "entities": [
   {
@@ -75,5 +75,42 @@
     "at": "2026-11-13T12:52:49+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 6,
+  "entities_kept": 2,
+  "links_proposed": 3,
+  "links_kept": 1,
+  "statements_proposed": 0,
+  "statements_kept": 0
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2028,
+    "tokens_out": 319
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 726,
+    "tokens_out": 107
+   }
+  }
+ }
 }

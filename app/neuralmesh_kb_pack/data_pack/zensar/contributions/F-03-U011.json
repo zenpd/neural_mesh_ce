@@ -34,7 +34,7 @@
       "concept": "concept:acquisition-integration",
       "verdict": "not_supported",
       "reason": "'integration story' is a sprint story, not acquisition integration.",
-      "sentence": "Marcus Reed: Marcus Reed: We can reserve a half-day for environment checks and keep the integration story out of the committed total until it passes.",
+      "sentence": "We can reserve a half-day for environment checks and keep the integration story out of the committed total until it passes.",
       "by": "model",
       "at": "2026-11-13T12:23:49+00:00"
     },
@@ -42,7 +42,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' matched by chance; sentence concerns test environment stability.",
-      "sentence": "Olivia Chen: Olivia Chen: Before we call this ready, how are we handling the identity-provider test environment has been unstable, especially while whether the integration test tenant will be available this week?",
+      "sentence": "Before we call this ready, how are we handling the identity-provider test environment has been unstable, especially while whether the integration test tenant will be available this week?",
       "by": "model",
       "at": "2026-11-13T12:23:49+00:00"
     },
@@ -50,7 +50,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "Sentence is about sprint scope, not labour, contract or payment terms.",
-      "sentence": "Nina Patel: Nina Patel: Let's capture that as a working agreement, not a claim that the risk is gone: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
       "by": "model",
       "at": "2026-11-13T12:23:49+00:00"
     }

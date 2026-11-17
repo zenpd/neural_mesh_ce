@@ -1,6 +1,6 @@
 {
  "document": "zensar:F-03-U002",
- "made": "2026-11-13T12:22:41+00:00",
+ "made": "2026-11-16T14:20:24+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
@@ -22,15 +22,29 @@
    "by": "model"
   },
   {
+   "id": "entity:zensar:rollback-rehearsal",
+   "type": "Test",
+   "name": "rollback rehearsal",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:address-mapping",
    "type": "Process",
    "name": "address mapping",
    "by": "model"
   },
   {
-   "id": "entity:zensar:rollback-rehearsal",
-   "type": "Test",
-   "name": "rollback rehearsal",
+   "id": "entity:zensar:f-03-u002-decision-831f8819",
+   "type": "Decision",
+   "name": "Do not schedule production cutover until mapping and rollback rehearsal",
+   "sentence": "For the record, do not schedule production cutover until the address mapping and rollback rehearsal pass.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u002-action-6861e01c",
+   "type": "Action",
+   "name": "Sample regional exceptions and document tested rollback sequence before next",
+   "sentence": "A participant will sample the regional exceptions and document a tested rollback sequence before the next cutover review; whether blank legacy region codes should remain blank or use a reviewed mapping remains unresolved.",
    "by": "model"
   },
   {
@@ -38,7 +52,35 @@
    "type": "Risk",
    "name": "Cutover before reconciliation could create duplicate or incomplete customer profiles",
    "sentence": "My concern is a cutover before reconciliation could create duplicate or incomplete customer profiles.",
-   "by": "code"
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u002-action-1609a25c",
+   "type": "Action",
+   "name": "A participant to sample regional exceptions and document tested rollback",
+   "sentence": "A participant will sample the regional exceptions and document a tested rollback sequence before the next cutover review.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u002-risk-6eb7a72f",
+   "type": "Risk",
+   "name": "Blank legacy region code handling remains unresolved",
+   "sentence": "We can quarantine ambiguous rows and reconcile counts before switching reads to the new store. The remaining question is whether blank legacy region codes should remain blank or use a reviewed mapping.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u002-decision-e12f3ce0",
+   "type": "Decision",
+   "name": "Do not schedule production cutover until mapping and rollback pass",
+   "sentence": "We will proceed on this basis: do not schedule production cutover until the address mapping and rollback rehearsal pass.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u002-risk-57769853",
+   "type": "Risk",
+   "name": "Blank legacy region code handling remains unresolved",
+   "sentence": "whether blank legacy region codes should remain blank or use a reviewed mapping remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u002-action-a62ca08f",
@@ -46,64 +88,39 @@
    "name": "Preserve the original value in an audit field while mapping ...",
    "sentence": "A practical next step is to preserve the original value in an audit field while mapping only validated cases.",
    "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u002-action-af740ae9",
-   "type": "Action",
-   "name": "Sample the regional exceptions and document a tested rollback sequence ...",
-   "sentence": "The follow-up is to sample the regional exceptions and document a tested rollback sequence before the next cutover review, with the data governance team must approve the normalized address format still tracked.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u002-decision-eed3ba03",
-   "type": "Decision",
-   "name": "Not a claim that the risk is gone: do not ...",
-   "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: do not schedule production cutover until the address mapping and rollback rehearsal pass.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u002-risk-018fdc6b",
-   "type": "Risk",
-   "name": "Data governance team must approve the normalized address format",
-   "sentence": "The dependency is the data governance team must approve the normalized address format.",
-   "by": "code"
   }
  ],
  "links": [
   {
-   "id": "x-abb4ae3557",
-   "source": "concept:overseas-mobilisation-terms",
-   "target": "concept:process-ownership-before-cut-over",
-   "type": "RELATED_TO",
-   "evidence": "Camila Torres: Camila Torres: Let's capture that as a working agreement, not a claim that the risk is gone: do not schedule production cutover until the address mapping and rollback rehearsal pass.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-f5ed127630",
+   "source": "zensar:F-03-U002",
+   "target": "entity:zensar:f-03-u002-decision-831f8819",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, do not schedule production cutover until the address mapping and rollback rehearsal pass.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Labour/contract terms topic unrelated to the cutover sentence.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision on cutover scheduling.",
     "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
+    "at": "2026-11-16T14:20:27+00:00"
    }
   },
   {
-   "id": "x-5d650acf75",
-   "source": "concept:materials-handling",
-   "target": "concept:process-ownership-before-cut-over",
-   "type": "RELATED_TO",
-   "evidence": "Anika Desai: Anika Desai: Before we call this ready, how are we handling a cutover before reconciliation could create duplicate or incomplete customer profiles, especially while whether blank legacy region codes should remain blank or use a reviewed mapping?",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-6b71840b0e",
+   "source": "zensar:F-03-U002",
+   "target": "entity:zensar:f-03-u002-action-6861e01c",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will sample the regional exceptions and document a tested rollback sequence before the next cutover review; whether blank legacy region codes should remain blank or use a reviewed mapping remains unresolved.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "'handling' matched by chance; not Materials handling.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated; sentence also mentions unresolved question.",
     "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
+    "at": "2026-11-16T14:20:27+00:00"
    }
   },
   {
@@ -112,8 +129,7 @@
    "target": "entity:zensar:f-03-u002-risk-3a98b7d1",
    "type": "HAS_RISK",
    "evidence": "My concern is a cutover before reconciliation could create duplicate or incomplete customer profiles.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -124,20 +140,67 @@
    }
   },
   {
-   "id": "x-3c19566077",
-   "source": "entity:zensar:f-03-u002-risk-3a98b7d1",
-   "target": "concept:process-ownership-before-cut-over",
-   "type": "ABOUT",
-   "evidence": "My concern is a cutover before reconciliation could create duplicate or incomplete customer profiles.",
-   "by": "code",
-   "sentences": 1,
+   "id": "x-baaa31fe11",
+   "source": "zensar:F-03-U002",
+   "target": "entity:zensar:f-03-u002-action-1609a25c",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will sample the regional exceptions and document a tested rollback sequence before the next cutover review.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Risk concerns cutover, but the topic link is loose.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action explicitly stated in the sentence.",
     "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
+    "at": "2026-11-16T14:20:27+00:00"
+   }
+  },
+  {
+   "id": "x-1ca7dd89f6",
+   "source": "zensar:F-03-U002",
+   "target": "entity:zensar:f-03-u002-risk-6eb7a72f",
+   "type": "HAS_RISK",
+   "evidence": "We can quarantine ambiguous rows and reconcile counts before switching reads to the new store. The remaining question is whether blank legacy region codes should remain blank or use a reviewed mapping.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Open question on blank region codes is the stated risk.",
+    "by": "model",
+    "at": "2026-11-16T14:20:27+00:00"
+   }
+  },
+  {
+   "id": "x-bd4042cf5f",
+   "source": "zensar:F-03-U002",
+   "target": "entity:zensar:f-03-u002-decision-e12f3ce0",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: do not schedule production cutover until the address mapping and rollback rehearsal pass.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision explicitly stated as the basis to proceed.",
+    "by": "model",
+    "at": "2026-11-16T14:20:27+00:00"
+   }
+  },
+  {
+   "id": "x-ffa8c75b4c",
+   "source": "zensar:F-03-U002",
+   "target": "entity:zensar:f-03-u002-risk-57769853",
+   "type": "HAS_RISK",
+   "evidence": "whether blank legacy region codes should remain blank or use a reviewed mapping remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Unresolved blank region code handling is explicitly stated.",
+    "by": "model",
+    "at": "2026-11-16T14:20:27+00:00"
    }
   },
   {
@@ -153,108 +216,6 @@
     "verdict": "supported",
     "keep": true,
     "reason": "Sentence states this as a next step action.",
-    "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
-   }
-  },
-  {
-   "id": "x-c0388f9ea1",
-   "source": "zensar:F-03-U002",
-   "target": "entity:zensar:f-03-u002-action-af740ae9",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to sample the regional exceptions and document a tested rollback sequence before the next cutover review, with the data governance team must approve the normalized address format still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Follow-up action stated in the sentence.",
-    "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
-   }
-  },
-  {
-   "id": "x-f5e179fef4",
-   "source": "entity:zensar:f-03-u002-action-af740ae9",
-   "target": "concept:process-ownership-before-cut-over",
-   "type": "ABOUT",
-   "evidence": "The follow-up is to sample the regional exceptions and document a tested rollback sequence before the next cutover review, with the data governance team must approve the normalized address format still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Action concerns cutover review; topic name is a loose fit.",
-    "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
-   }
-  },
-  {
-   "id": "x-f2385794fb",
-   "source": "zensar:F-03-U002",
-   "target": "entity:zensar:f-03-u002-decision-eed3ba03",
-   "type": "HAS_DECISION",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: do not schedule production cutover until the address mapping and rollback rehearsal pass.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Working agreement is the decision stated.",
-    "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
-   }
-  },
-  {
-   "id": "x-44fae18cb2",
-   "source": "entity:zensar:f-03-u002-decision-eed3ba03",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: do not schedule production cutover until the address mapping and rollback rehearsal pass.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Labour terms unrelated to the decision.",
-    "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
-   }
-  },
-  {
-   "id": "x-2b0e3b2068",
-   "source": "entity:zensar:f-03-u002-decision-eed3ba03",
-   "target": "concept:process-ownership-before-cut-over",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: do not schedule production cutover until the address mapping and rollback rehearsal pass.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Decision is about cutover, but topic name is a loose fit.",
-    "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
-   }
-  },
-  {
-   "id": "x-e8ef757670",
-   "source": "zensar:F-03-U002",
-   "target": "entity:zensar:f-03-u002-risk-018fdc6b",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is the data governance team must approve the normalized address format.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Dependency on governance approval is stated as the risk.",
     "by": "model",
     "at": "2026-11-13T12:51:12+00:00"
    }
@@ -276,36 +237,74 @@
    }
   },
   {
-   "id": "x-613c0c00fa",
-   "source": "entity:zensar:production-cutover",
-   "target": "entity:zensar:address-mapping",
-   "type": "REQUIRES",
-   "evidence": "do not schedule production cutover until the address mapping and rollback rehearsal pass",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Cutover must wait for address mapping to pass.",
-    "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
-   }
-  },
-  {
    "id": "x-0f35042746",
    "source": "entity:zensar:production-cutover",
    "target": "entity:zensar:rollback-rehearsal",
    "type": "REQUIRES",
-   "evidence": "do not schedule production cutover until the address mapping and rollback rehearsal pass",
+   "evidence": "For the record, do not schedule production cutover until the address mapping and rollback rehearsal pass.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Cutover must wait for rollback rehearsal to pass.",
+    "reason": "Cutover must wait until rollback rehearsal passes; a prerequisite.",
     "by": "model",
-    "at": "2026-11-13T12:51:12+00:00"
+    "at": "2026-11-16T06:58:58+00:00"
+   }
+  },
+  {
+   "id": "x-613c0c00fa",
+   "source": "entity:zensar:production-cutover",
+   "target": "entity:zensar:address-mapping",
+   "type": "REQUIRES",
+   "evidence": "For the record, do not schedule production cutover until the address mapping and rollback rehearsal pass.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Cutover must wait until address mapping passes; a prerequisite.",
+    "by": "model",
+    "at": "2026-11-16T06:58:58+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 13,
+  "entities_kept": 5,
+  "links_proposed": 6,
+  "links_kept": 3,
+  "statements_proposed": 11,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9910,
+    "tokens_out": 1891
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1288,
+    "tokens_out": 314
+   }
+  }
+ }
 }

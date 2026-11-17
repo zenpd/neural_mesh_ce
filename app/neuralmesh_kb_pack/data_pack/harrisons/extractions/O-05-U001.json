@@ -1,6 +1,6 @@
 {
  "document": "harrisons:O-05-U001",
- "made": "2026-11-13T12:24:26+00:00",
+ "made": "2026-11-16T14:23:20+00:00",
  "model": "made",
  "entities": [],
  "links": [
@@ -15,11 +15,49 @@
    "full_names": 0,
    "status": "proposed",
    "check": {
-    "verdict": "supported",
-    "reason": "Header row pairs collection-to-factory time with pre-coagulation share of spoilage, so both appear together.",
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Only a CSV header listing columns; implies loose association, not a stated relation.",
     "by": "model",
-    "at": "2026-11-13T12:24:28+00:00"
+    "at": "2026-11-16T14:23:22+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 0,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 0,
+  "statements_kept": 0
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2980,
+    "tokens_out": 25
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1534,
+    "tokens_out": 187
+   }
+  }
+ }
 }

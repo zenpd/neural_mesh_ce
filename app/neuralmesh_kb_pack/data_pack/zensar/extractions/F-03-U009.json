@@ -1,53 +1,117 @@
 {
  "document": "zensar:F-03-U009",
- "made": "2026-11-13T12:23:33+00:00",
+ "made": "2026-11-16T14:21:47+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
+   "id": "entity:zensar:operation-rota",
+   "type": "Form",
+   "name": "operations rota",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:release-readiness-check",
+   "type": "Process",
+   "name": "release readiness check",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u009-decision-161e8d60",
+   "type": "Decision",
+   "name": "Keep release window only if backup escalation owner confirmed",
+   "sentence": "For the record, keep the release window only if a backup escalation owner is confirmed.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u009-action-d84ece8c",
+   "type": "Action",
+   "name": "Confirm backup owner and update the operations rota before readiness",
+   "sentence": "A participant will confirm the backup owner and update the operations rota before the release readiness check; whether the backup can cover the full maintenance window remains unresolved.",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:f-03-u009-risk-d0484996",
    "type": "Risk",
-   "name": "Release issue could wait too long for a response during ...",
+   "name": "Release issue could wait too long during uncovered slot",
    "sentence": "My concern is a release issue could wait too long for a response during the uncovered slot.",
-   "by": "code"
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u009-action-192bdb42",
    "type": "Action",
-   "name": "Move the optional change to the following maintenance window",
+   "name": "Move optional change to following maintenance window",
    "sentence": "A practical next step is to move the optional change to the following maintenance window.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u009-action-5b438448",
+   "id": "entity:zensar:f-03-u009-decision-131aa94a",
+   "type": "Decision",
+   "name": "Keep release window only if backup escalation owner confirmed",
+   "sentence": "We will proceed on this basis: keep the release window only if a backup escalation owner is confirmed.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u009-action-08760db3",
    "type": "Action",
-   "name": "Confirm the backup owner and update the operations rota before ...",
-   "sentence": "The follow-up is to confirm the backup owner and update the operations rota before the release readiness check, with the service lead must confirm who is available for escalation still tracked.",
-   "by": "code"
+   "name": "Confirm backup owner and update operations rota before readiness check",
+   "sentence": "A participant will confirm the backup owner and update the operations rota before the release readiness check.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u009-risk-75bd8981",
+   "type": "Risk",
+   "name": "Backup coverage of full maintenance window unresolved",
+   "sentence": "The remaining question is whether the backup can cover the full maintenance window.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u009-decision-eee8515a",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: keep the ...",
+   "name": "Keep the release window only if a backup escalation owner ...",
    "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the release window only if a backup escalation owner is confirmed.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u009-risk-45cb4aed",
-   "type": "Risk",
-   "name": "Service lead must confirm who is available for escalation",
-   "sentence": "The dependency is the service lead must confirm who is available for escalation.",
    "by": "code"
   }
  ],
  "links": [
+  {
+   "id": "x-37d3ee7647",
+   "source": "zensar:F-03-U009",
+   "target": "entity:zensar:f-03-u009-decision-161e8d60",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, keep the release window only if a backup escalation owner is confirmed.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision conditioning the release window on a backup owner.",
+    "by": "model",
+    "at": "2026-11-16T14:21:50+00:00"
+   }
+  },
+  {
+   "id": "x-f0d3a2fd2e",
+   "source": "zensar:F-03-U009",
+   "target": "entity:zensar:f-03-u009-action-d84ece8c",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will confirm the backup owner and update the operations rota before the release readiness check; whether the backup can cover the full maintenance window remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to confirm backup owner and update rota before readiness is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:21:50+00:00"
+   }
+  },
   {
    "id": "x-94762a1970",
    "source": "zensar:F-03-U009",
    "target": "entity:zensar:f-03-u009-risk-d0484996",
    "type": "HAS_RISK",
    "evidence": "My concern is a release issue could wait too long for a response during the uncovered slot.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -63,8 +127,7 @@
    "target": "entity:zensar:f-03-u009-action-192bdb42",
    "type": "HAS_ACTION",
    "evidence": "A practical next step is to move the optional change to the following maintenance window.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -75,20 +138,51 @@
    }
   },
   {
-   "id": "x-a5f0abd49c",
+   "id": "x-75ab6e0dc0",
    "source": "zensar:F-03-U009",
-   "target": "entity:zensar:f-03-u009-action-5b438448",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to confirm the backup owner and update the operations rota before the release readiness check, with the service lead must confirm who is available for escalation still tracked.",
-   "by": "code",
-   "sentences": 1,
+   "target": "entity:zensar:f-03-u009-decision-131aa94a",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: keep the release window only if a backup escalation owner is confirmed.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Follow-up action to confirm backup owner and update rota is stated.",
+    "reason": "Decision stated explicitly; duplicate of another link but accurate.",
     "by": "model",
-    "at": "2026-11-13T12:51:44+00:00"
+    "at": "2026-11-16T14:21:50+00:00"
+   }
+  },
+  {
+   "id": "x-901a5eb646",
+   "source": "zensar:F-03-U009",
+   "target": "entity:zensar:f-03-u009-action-08760db3",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will confirm the backup owner and update the operations rota before the release readiness check.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated directly in the sentence.",
+    "by": "model",
+    "at": "2026-11-16T14:21:50+00:00"
+   }
+  },
+  {
+   "id": "x-f7840aa64f",
+   "source": "zensar:F-03-U009",
+   "target": "entity:zensar:f-03-u009-risk-75bd8981",
+   "type": "HAS_RISK",
+   "evidence": "The remaining question is whether the backup can cover the full maintenance window.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Unresolved coverage question is a stated open risk.",
+    "by": "model",
+    "at": "2026-11-16T14:21:50+00:00"
    }
   },
   {
@@ -109,38 +203,58 @@
    }
   },
   {
-   "id": "x-4af9b93cb4",
-   "source": "entity:zensar:f-03-u009-decision-eee8515a",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the release window only if a backup escalation owner is confirmed.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Sentence says nothing about labour, contract or payment terms.",
-    "by": "model",
-    "at": "2026-11-13T12:51:44+00:00"
-   }
-  },
-  {
-   "id": "x-14007ba140",
-   "source": "zensar:F-03-U009",
-   "target": "entity:zensar:f-03-u009-risk-45cb4aed",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is the service lead must confirm who is available for escalation.",
-   "by": "code",
-   "sentences": 1,
+   "id": "x-900b7c5a2e",
+   "source": "entity:zensar:operation-rota",
+   "target": "entity:zensar:release-readiness-check",
+   "type": "PRECEDES",
+   "evidence": "A participant will confirm the backup owner and update the operations rota before the release readiness check; whether the backup can cover the full maintenance window remains unresolved.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "unsure",
-    "keep": true,
-    "reason": "Described as a dependency, which loosely fits a risk.",
+    "keep": false,
+    "reason": "Rota update precedes readiness check, but it is a sequencing detail of an action.",
     "by": "model",
-    "at": "2026-11-13T12:51:44+00:00"
+    "at": "2026-11-16T14:21:50+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 4,
+  "entities_kept": 2,
+  "links_proposed": 1,
+  "links_kept": 1,
+  "statements_proposed": 9,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9565,
+    "tokens_out": 993
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1180,
+    "tokens_out": 342
+   }
+  }
+ }
 }

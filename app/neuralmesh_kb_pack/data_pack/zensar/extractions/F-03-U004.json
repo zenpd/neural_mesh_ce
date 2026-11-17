@@ -1,6 +1,6 @@
 {
  "document": "zensar:F-03-U004",
- "made": "2026-11-13T12:22:55+00:00",
+ "made": "2026-11-16T14:20:44+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
@@ -10,30 +10,52 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:release-candidate",
-   "type": "Asset",
-   "name": "release candidate",
-   "by": "model"
-  },
-  {
    "id": "entity:zensar:accessibility-pass",
    "type": "Test",
    "name": "accessibility pass",
    "by": "model"
   },
   {
-   "id": "entity:zensar:readiness-review",
-   "type": "Process",
-   "name": "readiness review",
-   "by": "model",
-   "existing": true
+   "id": "entity:zensar:f-03-u004-decision-971c15bd",
+   "type": "Decision",
+   "name": "Keep release candidate in readiness review; no launch date",
+   "sentence": "For the record, keep the release candidate in readiness review and do not announce a launch date yet.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u004-action-82f6fde1",
+   "type": "Action",
+   "name": "Finish accessibility pass and attach retest evidence before Friday",
+   "sentence": "A participant will finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go; whether the remaining keyboard issue is a release blocker or a follow-up remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u004-risk-8810286f",
    "type": "Risk",
-   "name": "Launching before the accessibility findings are triaged could block key ...",
+   "name": "Launching before accessibility findings are triaged could block users",
    "sentence": "My concern is launching before the accessibility findings are triaged could block key users.",
-   "by": "code"
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u004-decision-a0a5a343",
+   "type": "Decision",
+   "name": "Keep release candidate in readiness review; no launch date",
+   "sentence": "We will proceed on this basis: keep the release candidate in readiness review and do not announce a launch date yet.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u004-action-2316e03f",
+   "type": "Action",
+   "name": "Finish accessibility pass and attach retest evidence before Friday",
+   "sentence": "A participant will finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u004-risk-130e0454",
+   "type": "Risk",
+   "name": "Keyboard issue blocker status remains unresolved",
+   "sentence": "whether the remaining keyboard issue is a release blocker or a follow-up remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u004-action-81774d8d",
@@ -43,44 +65,44 @@
    "by": "code"
   },
   {
-   "id": "entity:zensar:f-03-u004-action-3d812348",
-   "type": "Action",
-   "name": "Finish the accessibility pass and attach retest evidence to the ...",
-   "sentence": "The follow-up is to finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go, with the accessibility reviewer must return the annotated report still tracked.",
-   "by": "code"
-  },
-  {
    "id": "entity:zensar:f-03-u004-decision-0380c442",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: keep the ...",
+   "name": "Keep the release candidate in readiness review and do not ...",
    "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the release candidate in readiness review and do not announce a launch date yet.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u004-risk-9a91fa70",
-   "type": "Risk",
-   "name": "Accessibility reviewer must return the annotated report",
-   "sentence": "The dependency is the accessibility reviewer must return the annotated report.",
    "by": "code"
   }
  ],
  "links": [
   {
-   "id": "x-0267975b77",
-   "source": "concept:failure-pattern",
-   "target": "concept:integration-checklist",
-   "type": "RELATED_TO",
-   "evidence": "We have the release checklist has 41 of 45 checks complete and no open severity-one defects, and the signal I am watching is the unresolved checks are keyboard navigation, support handoff, and two browser combinations.",
-   "by": "code",
-   "sentences": 11,
-   "full_names": 0,
+   "id": "x-82ace95015",
+   "source": "zensar:F-03-U004",
+   "target": "entity:zensar:f-03-u004-decision-971c15bd",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, keep the release candidate in readiness review and do not announce a launch date yet.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Failure pattern is vague; release checklist matched to Integration checklist loosely.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision to keep RC in review, no date.",
     "by": "model",
-    "at": "2026-11-13T12:51:21+00:00"
+    "at": "2026-11-16T14:20:47+00:00"
+   }
+  },
+  {
+   "id": "x-41cc86a0de",
+   "source": "zensar:F-03-U004",
+   "target": "entity:zensar:f-03-u004-action-82f6fde1",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go; whether the remaining keyboard issue is a release blocker or a follow-up remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated: finish accessibility pass and attach retest evidence before Friday.",
+    "by": "model",
+    "at": "2026-11-16T14:20:47+00:00"
    }
   },
   {
@@ -89,8 +111,7 @@
    "target": "entity:zensar:f-03-u004-risk-8810286f",
    "type": "HAS_RISK",
    "evidence": "My concern is launching before the accessibility findings are triaged could block key users.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -98,6 +119,54 @@
     "reason": "Meeting states the risk of launching before accessibility triage.",
     "by": "model",
     "at": "2026-11-13T12:51:21+00:00"
+   }
+  },
+  {
+   "id": "x-458558d03e",
+   "source": "zensar:F-03-U004",
+   "target": "entity:zensar:f-03-u004-decision-a0a5a343",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: keep the release candidate in readiness review and do not announce a launch date yet.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the same decision explicitly.",
+    "by": "model",
+    "at": "2026-11-16T14:20:47+00:00"
+   }
+  },
+  {
+   "id": "x-6cf40cef2c",
+   "source": "zensar:F-03-U004",
+   "target": "entity:zensar:f-03-u004-action-2316e03f",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated directly in sentence.",
+    "by": "model",
+    "at": "2026-11-16T14:20:47+00:00"
+   }
+  },
+  {
+   "id": "x-c80ced51ca",
+   "source": "zensar:F-03-U004",
+   "target": "entity:zensar:f-03-u004-risk-130e0454",
+   "type": "HAS_RISK",
+   "evidence": "whether the remaining keyboard issue is a release blocker or a follow-up remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Unresolved blocker status of keyboard issue is a stated risk.",
+    "by": "model",
+    "at": "2026-11-16T14:20:47+00:00"
    }
   },
   {
@@ -113,40 +182,6 @@
     "verdict": "supported",
     "keep": true,
     "reason": "Sentence states the preview action.",
-    "by": "model",
-    "at": "2026-11-13T12:51:21+00:00"
-   }
-  },
-  {
-   "id": "x-b5380554a2",
-   "source": "zensar:F-03-U004",
-   "target": "entity:zensar:f-03-u004-action-3d812348",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go, with the accessibility reviewer must return the annotated report still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Follow-up action stated in the sentence.",
-    "by": "model",
-    "at": "2026-11-13T12:51:21+00:00"
-   }
-  },
-  {
-   "id": "x-2193d85408",
-   "source": "entity:zensar:f-03-u004-action-3d812348",
-   "target": "concept:integration-checklist",
-   "type": "ABOUT",
-   "evidence": "The follow-up is to finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go, with the accessibility reviewer must return the annotated report still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Release checklist plausibly equals Integration checklist, but name differs.",
     "by": "model",
     "at": "2026-11-13T12:51:21+00:00"
    }
@@ -169,70 +204,58 @@
    }
   },
   {
-   "id": "x-71db9f6fa2",
-   "source": "entity:zensar:f-03-u004-decision-0380c442",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the release candidate in readiness review and do not announce a launch date yet.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Labour, contract and payment terms unrelated to the decision.",
-    "by": "model",
-    "at": "2026-11-13T12:51:21+00:00"
-   }
-  },
-  {
-   "id": "x-35eef06887",
-   "source": "zensar:F-03-U004",
-   "target": "entity:zensar:f-03-u004-risk-9a91fa70",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is the accessibility reviewer must return the annotated report.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Dependency on the reviewer's report is stated.",
-    "by": "model",
-    "at": "2026-11-13T12:51:21+00:00"
-   }
-  },
-  {
-   "id": "x-d3d73dc7f5",
-   "source": "entity:zensar:release-candidate",
-   "target": "entity:zensar:readiness-review",
-   "type": "RAISED_ON",
-   "evidence": "We will proceed on this basis: keep the release candidate in readiness review and do not announce a launch date yet.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Candidate is kept in review, not raised on it.",
-    "by": "model",
-    "at": "2026-11-13T12:51:21+00:00"
-   }
-  },
-  {
-   "id": "x-e0a9302a58",
+   "id": "x-560b6d7b29",
    "source": "entity:zensar:accessibility-pass",
    "target": "entity:zensar:release-checklist",
-   "type": "PRECEDES",
-   "evidence": "Lucas Martin will finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go.",
+   "type": "PART_OF",
+   "evidence": "A participant will finish the accessibility pass and attach retest evidence to the release checklist before the Friday go-or-no-go;",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Accessibility pass finishes before checklist evidence and go-or-no-go.",
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Evidence is attached to checklist, not the pass being part of it.",
     "by": "model",
-    "at": "2026-11-13T12:51:21+00:00"
+    "at": "2026-11-16T14:20:47+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 10,
+  "entities_kept": 2,
+  "links_proposed": 3,
+  "links_kept": 1,
+  "statements_proposed": 10,
+  "statements_kept": 6
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 10075,
+    "tokens_out": 1432
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1225,
+    "tokens_out": 327
+   }
+  }
+ }
 }

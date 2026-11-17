@@ -1,36 +1,24 @@
 {
  "document": "zensar:F-02-U003",
- "made": "2026-11-13T12:22:14+00:00",
+ "made": "2026-11-16T14:19:58+00:00",
  "model": "made, 17 of 17 parts read",
  "entities": [
   {
-   "id": "entity:zensar:zensar-internship-program",
-   "type": "Programme",
-   "name": "Zensar Internship Program",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:zensar-fresher-engineer-hiring-program",
-   "type": "Programme",
-   "name": "Zensar Fresher Engineers Hiring Program",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:campu-talent-acquisition-portal",
-   "type": "System",
-   "name": "Campus Talent Acquisition portal",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:zensar-internship-offer-letter",
+   "id": "entity:zensar:no-objection-certificate",
    "type": "Form",
-   "name": "Zensar Internship Offer Letter",
+   "name": "No Objection Certificate",
    "by": "model"
   },
   {
    "id": "entity:zensar:technical-mentor",
    "type": "Role",
    "name": "Technical Mentor",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:campu-talent-acquisition",
+   "type": "Team",
+   "name": "Campus Talent Acquisition",
    "by": "model"
   },
   {
@@ -46,12 +34,6 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:academic-leave-request",
-   "type": "Form",
-   "name": "Academic Leave request",
-   "by": "model"
-  },
-  {
    "id": "entity:zensar:mid-term-performance-review",
    "type": "Process",
    "name": "Mid-term Performance Review",
@@ -64,6 +46,18 @@
    "by": "model"
   },
   {
+   "id": "entity:zensar:bonafide-letter",
+   "type": "Form",
+   "name": "Bonafide Letter",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:college-dean-tpo",
+   "type": "Role",
+   "name": "College Dean/TPO",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:access-request",
    "type": "Form",
    "name": "Access Request",
@@ -71,16 +65,16 @@
    "existing": true
   },
   {
-   "id": "entity:zensar:adselfservice",
-   "type": "System",
-   "name": "ADSelfService",
+   "id": "entity:zensar:attendance-regularization",
+   "type": "Process",
+   "name": "Attendance Regularization",
    "by": "model",
    "existing": true
   },
   {
-   "id": "entity:zensar:attendance-regularization",
+   "id": "entity:zensar:bank-updation",
    "type": "Process",
-   "name": "Attendance Regularization",
+   "name": "Bank Updation",
    "by": "model",
    "existing": true
   },
@@ -106,6 +100,13 @@
    "existing": true
   },
   {
+   "id": "entity:zensar:leave-application",
+   "type": "Form",
+   "name": "Leave application",
+   "by": "model",
+   "existing": true
+  },
+  {
    "id": "entity:zensar:onerpg",
    "type": "System",
    "name": "OneRPG",
@@ -116,6 +117,13 @@
    "id": "entity:zensar:reporting-manager",
    "type": "Role",
    "name": "Reporting Manager",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:tim",
+   "type": "Team",
+   "name": "TIMS",
    "by": "model",
    "existing": true
   },
@@ -134,6 +142,13 @@
    "existing": true
   },
   {
+   "id": "entity:zensar:vpn",
+   "type": "System",
+   "name": "VPN",
+   "by": "model",
+   "existing": true
+  },
+  {
    "id": "entity:zensar:zenfusion",
    "type": "System",
    "name": "ZenFusion",
@@ -141,283 +156,205 @@
    "existing": true
   },
   {
-   "id": "entity:zensar:f-02-u003-action-2fb5d4bb",
-   "type": "Action",
-   "name": "| Responsible Owner | Target Completion",
-   "sentence": "Milestone Stage | Action Item | Responsible Owner | Target Completion",
-   "by": "code"
+   "id": "entity:zensar:f-02-u003-decision-f382809d",
+   "type": "Decision",
+   "name": "Internship extensions need Delivery Unit Head, Campus TA and institution",
+   "sentence": "Any extension or adjustment to the approved internship duration requires formal approval from the Delivery Unit Head, the Campus Talent Acquisition Team, and the intern's academic institution (via an updated No Objection Certificate).",
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-02-u003-decision-56d9142c",
+   "id": "entity:zensar:f-02-u003-risk-f987cba6",
+   "type": "Risk",
+   "name": "Incomplete documents delay laptop provisioning and stipend processing",
+   "sentence": "Incomplete documentation or discrepancies between submitted copies and original credentials will delay laptop provisioning and stipend processing.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u003-action-f72029fb",
+   "type": "Action",
+   "name": "Escalate setup impediments via IS Service Desk ticket under TIMS",
+   "sentence": "Any setup impediments, such as locked domain accounts, VPN access failures, or missing software licenses, must be promptly escalated by raising a ticket on the IS Service Desk (`https://servicedesk.zensar.com`) under the TIMS category.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u003-risk-55b24960",
+   "type": "Risk",
+   "name": "Plagiarism in assignments leads to disciplinary escalation",
+   "sentence": "Late submissions are penalized, and plagiarism—whether copying from external websites or peer repositories—is detected using automated code-similarity scanners and results in formal disciplinary escalation.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u003-risk-99f3a373",
+   "type": "Risk",
+   "name": "Timesheets unsubmitted within 10 days get locked, delaying stipend",
+   "sentence": "Timesheets not submitted within this window are locked by the enterprise ERP, requiring special managerial escalation and HR approval to unlock, which causes delays in monthly stipend processing.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u003-action-4db5a2c2",
+   "type": "Action",
+   "name": "HR Operations flags frequent regularizations for supervisory review",
+   "sentence": "Frequent attendance regularizations (more than 3 per month) are flagged by HR Operations for supervisory review.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u003-decision-ba9f9492",
    "type": "Decision",
-   "name": "And code is merged",
-   "sentence": "It is done only when unit tests pass (>80% coverage), PR is approved, and code is merged.",
-   "by": "code"
+   "name": "Pull requests need senior engineer and Technical Mentor approval",
+   "sentence": "A PR cannot be merged into the main development branch without receiving formal approval from at least one senior engineer and the Technical Mentor.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u003-action-f8162dc6",
+   "type": "Action",
+   "name": "Place interns scoring below 75% on targeted mentoring",
+   "sentence": "Interns with scores below 75% are placed on targeted mentoring.",
+   "by": "model"
   }
  ],
  "links": [
   {
-   "id": "x-3cc6892b8f",
-   "source": "concept:employee-onboarding",
-   "target": "concept:integration-checklist",
-   "type": "RELATED_TO",
-   "evidence": "2.6 Onboarding Checklist",
-   "by": "code",
-   "sentences": 4,
-   "full_names": 0,
+   "id": "x-c81eb2fe4d",
+   "source": "zensar:F-02-U003",
+   "target": "entity:zensar:f-02-u003-decision-f382809d",
+   "type": "HAS_DECISION",
+   "evidence": "Any extension or adjustment to the approved internship duration requires formal approval from the Delivery Unit Head, the Campus Talent Acquisition Team, and the intern's academic institution (via an updated No Objection Certificate).",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
-    "keep": false,
-    "reason": "Only restates a heading; checklist name match.",
+    "keep": true,
+    "reason": "Sentence states extension needs approval from these three parties.",
     "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
-   "id": "x-df4735d0ec",
-   "source": "concept:acquisition-integration",
-   "target": "concept:employee-onboarding",
-   "type": "RELATED_TO",
-   "evidence": "The onboarding journey initiates with the formal issuance of the Zensar Internship Offer Letter via the official Campus Talent Acquisition portal or designated corporate email.",
-   "by": "code",
-   "sentences": 3,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Acquisition integration is unrelated to intern offer letter.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-2a19a0ca35",
-   "source": "concept:employee-onboarding",
-   "target": "concept:knowledge-transfer",
-   "type": "RELATED_TO",
-   "evidence": "To ensure a seamless transition into Zensar, interns must systematically complete the Onboarding Checklist covering all pre-joining, Day 1, and First-Week milestones.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Knowledge transfer not about intern onboarding checklist.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-858d8c5cab",
-   "source": "concept:integration-checklist",
-   "target": "concept:knowledge-transfer",
-   "type": "RELATED_TO",
-   "evidence": "To ensure a seamless transition into Zensar, interns must systematically complete the Onboarding Checklist covering all pre-joining, Day 1, and First-Week milestones.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Knowledge transfer and handover not mentioned in sentence.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-f1543e4d3c",
-   "source": "concept:client-service-desk",
-   "target": "concept:failure-pattern",
-   "type": "RELATED_TO",
-   "evidence": "Any setup impediments, such as locked domain accounts, VPN access failures, or missing software licenses, must be promptly escalated by raising a ticket on the IS Service Desk (`https://servicedesk.zensar.com`) under the TIMS category.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Failure pattern and client service desk not in sentence.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-fcc1c0aa79",
-   "source": "concept:acquisition-integration",
-   "target": "concept:knowledge-transfer",
-   "type": "RELATED_TO",
-   "evidence": "As interns transition into project pods, work assignments transition into real user stories, such as developing microservice endpoints, creating responsive React web pages, writing automated integration tests, implementing data transformation pipelines, or building proof-of-concept AI agents.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Acquisition integration unrelated to user story assignments.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-6d185f713c",
-   "source": "concept:ai-assisted-delivery",
-   "target": "concept:client-status-update",
-   "type": "RELATED_TO",
-   "evidence": "Third, interns submit a comprehensive Weekly Status Report (WSR) to their mentor and manager every Friday, detailing completed tasks, code review links, upcoming sprint commitments, and any dependencies requiring management intervention.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Weekly status report is internal, not client status update.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-37cf2d92d5",
-   "source": "concept:knowledge-transfer",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "RELATED_TO",
-   "evidence": "The clearance workflow requires electronic departmental approvals: (1) Project / Practice Clearance: confirmation of code handover and timesheet sign-offs; (2) IT Asset Clearance: physical return and inspection of laptop, power brick, security tokens, and peripherals to the TIMS IT counter; (3) Secu",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Clearance workflow unrelated to local labour payment terms.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-b112333e9b",
-   "source": "concept:ai-assisted-delivery",
-   "target": "concept:knowledge-transfer",
-   "type": "RELATED_TO",
-   "evidence": "Phase 3: Project Shadowing | Weeks 11–20 | Live project user stories, code reviews, sprint ceremonies | Mid-term Performance Review by Delivery Lead.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Project shadowing phase isn't AI-assisted delivery or handover.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-8dace56328",
-   "source": "concept:client-service-desk",
-   "target": "concept:knowledge-transfer",
-   "type": "RELATED_TO",
-   "evidence": "02:00 – 04:30 | IT Asset Handover & Network Setup | IS Service Desk (TIMS) | Laptop issuance, password creation, and MFA setup.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Asset handover at onboarding is not knowledge transfer.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-f912f389e1",
-   "source": "concept:ai-assisted-delivery",
-   "target": "concept:project-delay-pattern",
-   "type": "RELATED_TO",
-   "evidence": "Level 1 (Informal) | Technical Mentor / Buddy | Technical blockers, code review delays, lab setup issues | Within 24 Hours",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Escalation row has nothing on AI-assisted delivery or project delay pattern.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-c014463450",
+   "id": "x-eb2b917e0d",
    "source": "zensar:F-02-U003",
-   "target": "entity:zensar:f-02-u003-action-2fb5d4bb",
+   "target": "entity:zensar:f-02-u003-risk-f987cba6",
+   "type": "HAS_RISK",
+   "evidence": "Incomplete documentation or discrepancies between submitted copies and original credentials will delay laptop provisioning and stipend processing.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Directly states the delay risk from incomplete documentation.",
+    "by": "model",
+    "at": "2026-11-16T14:20:04+00:00"
+   }
+  },
+  {
+   "id": "x-53ddc6fe28",
+   "source": "zensar:F-02-U003",
+   "target": "entity:zensar:f-02-u003-action-f72029fb",
    "type": "HAS_ACTION",
-   "evidence": "Milestone Stage | Action Item | Responsible Owner | Target Completion",
-   "by": "code",
-   "sentences": 1,
+   "evidence": "Any setup impediments, such as locked domain accounts, VPN access failures, or missing software licenses, must be promptly escalated by raising a ticket on the IS Service Desk (`https://servicedesk.zensar.com`) under the TIMS category.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Table header, not an action.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Escalation via IS Service Desk under TIMS is stated.",
     "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
-   "id": "x-b0d957db99",
+   "id": "x-d2ec395028",
    "source": "zensar:F-02-U003",
-   "target": "entity:zensar:f-02-u003-decision-56d9142c",
+   "target": "entity:zensar:f-02-u003-risk-55b24960",
+   "type": "HAS_RISK",
+   "evidence": "Late submissions are penalized, and plagiarism—whether copying from external websites or peer repositories—is detected using automated code-similarity scanners and results in formal disciplinary escalation.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Plagiarism results in formal disciplinary escalation.",
+    "by": "model",
+    "at": "2026-11-16T14:20:04+00:00"
+   }
+  },
+  {
+   "id": "x-656c75c748",
+   "source": "zensar:F-02-U003",
+   "target": "entity:zensar:f-02-u003-risk-99f3a373",
+   "type": "HAS_RISK",
+   "evidence": "Timesheets not submitted within this window are locked by the enterprise ERP, requiring special managerial escalation and HR approval to unlock, which causes delays in monthly stipend processing.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Locked timesheets causing stipend delays stated.",
+    "by": "model",
+    "at": "2026-11-16T14:20:04+00:00"
+   }
+  },
+  {
+   "id": "x-87b64ed090",
+   "source": "zensar:F-02-U003",
+   "target": "entity:zensar:f-02-u003-action-4db5a2c2",
+   "type": "HAS_ACTION",
+   "evidence": "Frequent attendance regularizations (more than 3 per month) are flagged by HR Operations for supervisory review.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "HR Operations flags frequent regularizations for review.",
+    "by": "model",
+    "at": "2026-11-16T14:20:04+00:00"
+   }
+  },
+  {
+   "id": "x-964ad4e0dd",
+   "source": "zensar:F-02-U003",
+   "target": "entity:zensar:f-02-u003-decision-ba9f9492",
    "type": "HAS_DECISION",
-   "evidence": "It is done only when unit tests pass (>80% coverage), PR is approved, and code is merged.",
-   "by": "code",
-   "sentences": 1,
+   "evidence": "A PR cannot be merged into the main development branch without receiving formal approval from at least one senior engineer and the Technical Mentor.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "PR merge approval requirement stated.",
+    "by": "model",
+    "at": "2026-11-16T14:20:04+00:00"
+   }
+  },
+  {
+   "id": "x-46e8020890",
+   "source": "zensar:F-02-U003",
+   "target": "entity:zensar:f-02-u003-action-f8162dc6",
+   "type": "HAS_ACTION",
+   "evidence": "Interns with scores below 75% are placed on targeted mentoring.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Below 75% placed on targeted mentoring.",
+    "by": "model",
+    "at": "2026-11-16T14:20:04+00:00"
+   }
+  },
+  {
+   "id": "x-281af1d116",
+   "source": "entity:zensar:vpn",
+   "target": "entity:zensar:is-service-desk",
+   "type": "RAISED_ON",
+   "evidence": "Any setup impediments, such as locked domain accounts, VPN access failures, or missing software licenses, must be promptly escalated by raising a ticket on the IS Service Desk (`https://servicedesk.zensar.com`) under the TIMS category.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "unsure",
     "keep": false,
-    "reason": "Definition of done criterion, fragment target.",
+    "reason": "VPN failures are issues ticketed there; VPN itself isn't raised.",
     "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-95370d9f2b",
-   "source": "entity:zensar:zensar-internship-program",
-   "target": "entity:zensar:zensar-fresher-engineer-hiring-program",
-   "type": "PART_OF",
-   "evidence": "The Zensar Internship Program, operated in alignment with the Zensar Fresher Engineers Hiring Program, is an enterprise early-career talent development initiative designed to transition top-tier academic engineering talent into high-performing digital technology professionals.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Program operated in alignment with hiring program; loosely part of.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
-   }
-  },
-  {
-   "id": "x-643d7a3cc9",
-   "source": "entity:zensar:zensar-internship-offer-letter",
-   "target": "entity:zensar:campu-talent-acquisition-portal",
-   "type": "RAISED_ON",
-   "evidence": "The onboarding journey initiates with the formal issuance of the Zensar Internship Offer Letter via the official Campus Talent Acquisition portal or designated corporate email.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Offer letter issued via the portal.",
-    "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
@@ -437,6 +374,22 @@
    }
   },
   {
+   "id": "x-f527b15eba",
+   "source": "entity:zensar:reporting-manager",
+   "target": "entity:zensar:campu-talent-acquisition",
+   "type": "REPORTS_TO",
+   "evidence": "The Reporting Manager is responsible for: approving weekly timesheets on the Zensar Timesheet Portal; managing leave requests and attendance approvals; allocating project work assignments; conducting mid-term and final performance evaluations; and submitting the formal PPO conversion recommendation ",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Sentence lists manager duties, no reporting line to Campus TA.",
+    "by": "model",
+    "at": "2026-11-16T14:20:04+00:00"
+   }
+  },
+  {
    "id": "x-b3fddfd9b1",
    "source": "entity:zensar:timesheet",
    "target": "entity:zensar:timesheet-portal",
@@ -445,15 +398,15 @@
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Timesheets are logged on the Timesheet Portal.",
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Timesheet is logged on the portal, not raised there.",
     "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
-   "id": "x-75a7a79ab5",
+   "id": "x-74ff318ab8",
    "source": "entity:zensar:timesheet-portal",
    "target": "entity:zensar:onerpg",
    "type": "ACCESSED_VIA",
@@ -463,9 +416,9 @@
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Portal reachable via OneRPG SSO.",
+    "reason": "Portal accessible via OneRPG SSO.",
     "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
@@ -501,35 +454,51 @@
    }
   },
   {
-   "id": "x-d8b0bfe41e",
+   "id": "x-1ad3b3f6fc",
    "source": "entity:zensar:attendance-regularization",
    "target": "entity:zensar:onerpg",
-   "type": "RAISED_ON",
+   "type": "ACCESSED_VIA",
    "evidence": "Attendance regularizations must be submitted via ZenFusion or the Attendance Management module on OneRPG within 3 business days of the incident.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Regularizations submitted via OneRPG module.",
+    "reason": "Regularization submitted via OneRPG module.",
     "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
-   "id": "x-9174499684",
-   "source": "entity:zensar:attendance-regularization",
-   "target": "entity:zensar:hr-operation",
-   "type": "AFFECTS",
-   "evidence": "Frequent attendance regularizations (more than 3 per month) are flagged by HR Operations for supervisory review.",
+   "id": "x-1207ed5dd3",
+   "source": "entity:zensar:leave-application",
+   "target": "entity:zensar:zenfusion",
+   "type": "RAISED_ON",
+   "evidence": "Once a leave application is lodged in ZenFusion, it routes electronically to the intern's Reporting Manager for assessment and approval.",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "HR Operations flags them; AFFECTS is loose.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Leave applications are lodged in ZenFusion.",
     "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
+    "at": "2026-11-16T06:58:36+00:00"
+   }
+  },
+  {
+   "id": "x-605be1018e",
+   "source": "entity:zensar:leave-application",
+   "target": "entity:zensar:reporting-manager",
+   "type": "APPROVED_BY",
+   "evidence": "Once a leave application is lodged in ZenFusion, it routes electronically to the intern's Reporting Manager for assessment and approval.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Routes to Reporting Manager for assessment and approval.",
+    "by": "model",
+    "at": "2026-11-16T06:58:36+00:00"
    }
   },
   {
@@ -549,19 +518,19 @@
    }
   },
   {
-   "id": "x-8238334f32",
-   "source": "entity:zensar:zenfusion",
-   "target": "entity:zensar:reporting-manager",
-   "type": "APPROVED_BY",
-   "evidence": "Once a leave application is lodged in ZenFusion, it routes electronically to the intern's Reporting Manager for assessment and approval.",
+   "id": "x-d038ad980f",
+   "source": "entity:zensar:bank-updation",
+   "target": "entity:zensar:zenfusion",
+   "type": "USES",
+   "evidence": "Step-by-Step Bank Updation on ZenFusion: (1) Navigate to OneRPG and open ZenFusion;",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Leave applications in ZenFusion route to manager for approval.",
+    "reason": "Bank updation performed on ZenFusion.",
     "by": "model",
-    "at": "2026-11-13T12:50:57+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
@@ -591,25 +560,25 @@
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Form is raised on eForms portal, stated directly.",
+    "reason": "Form raised on eForms portal.",
     "by": "model",
-    "at": "2026-11-13T12:51:04+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
-   "id": "x-d332bb16d2",
+   "id": "x-13a724c7c9",
    "source": "entity:zensar:technical-mentor",
    "target": "entity:zensar:project-handover-sign-off-form",
-   "type": "USES",
+   "type": "APPROVED_BY",
    "evidence": "The Technical Mentor must conduct a formal walkthrough of the handover documentation and execute the Project Handover Sign-Off Form confirming that all assets, code, and documentation are properly transitioned.",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Technical Mentor executes the sign-off form at handover.",
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Mentor executes the form; it does not approve the mentor.",
     "by": "model",
-    "at": "2026-11-13T12:51:04+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
@@ -624,38 +593,6 @@
     "verdict": "unsure",
     "keep": false,
     "reason": "HR Operations acts after sign-offs; using the portal is only implied.",
-    "by": "model",
-    "at": "2026-11-13T12:51:04+00:00"
-   }
-  },
-  {
-   "id": "x-900062cd7b",
-   "source": "entity:zensar:academic-leave-request",
-   "target": "entity:zensar:zenfusion",
-   "type": "RAISED_ON",
-   "evidence": "Submit an Academic Leave request on ZenFusion at least 5 business days in advance, attaching the official examination timetable approved by your college Principal or Head of Department.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Academic leave requests are submitted on ZenFusion.",
-    "by": "model",
-    "at": "2026-11-13T12:51:04+00:00"
-   }
-  },
-  {
-   "id": "x-e4008edfbb",
-   "source": "entity:zensar:timesheet",
-   "target": "entity:zensar:timesheet-portal",
-   "type": "ACCESSED_VIA",
-   "evidence": "Review the rejection remarks in the Timesheet Portal, rectify the specific issue (such as incorrect project code or mismatched hours), and resubmit the timesheet before Tuesday 5:00 PM IST.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Timesheet is reviewed and resubmitted in the Timesheet Portal.",
     "by": "model",
     "at": "2026-11-13T12:51:04+00:00"
    }
@@ -677,23 +614,55 @@
    }
   },
   {
-   "id": "x-8885781df1",
-   "source": "entity:zensar:onerpg",
-   "target": "entity:zensar:adselfservice",
-   "type": "REQUIRES",
-   "evidence": "Do NOT attempt to log into Outlook, Teams, or OneRPG until you have completed initial password change and profile enrollment at https://adselfservice.zensar.com.",
+   "id": "x-9c814ac7df",
+   "source": "entity:zensar:no-objection-certificate",
+   "target": "entity:zensar:college-dean-tpo",
+   "type": "APPROVED_BY",
+   "evidence": "Institutional Clearance | No Objection Certificate (NOC) and Bonafide Letter | Signed by College Dean/TPO approving full-time internship.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Must complete ADSelfService enrollment before logging into OneRPG.",
+    "reason": "NOC signed by College Dean/TPO.",
     "by": "model",
-    "at": "2026-11-13T12:51:04+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   },
   {
-   "id": "x-be882d3a44",
+   "id": "x-a9d8657b75",
+   "source": "entity:zensar:bonafide-letter",
+   "target": "entity:zensar:college-dean-tpo",
+   "type": "APPROVED_BY",
+   "evidence": "Institutional Clearance | No Objection Certificate (NOC) and Bonafide Letter | Signed by College Dean/TPO approving full-time internship.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Bonafide Letter signed by College Dean/TPO.",
+    "by": "model",
+    "at": "2026-11-16T14:20:04+00:00"
+   }
+  },
+  {
+   "id": "x-03b3f2c645",
+   "source": "entity:zensar:is-service-desk",
+   "target": "entity:zensar:tim",
+   "type": "PART_OF",
+   "evidence": "02:00 – 04:30 | IT Asset Handover & Network Setup | IS Service Desk (TIMS) | Laptop issuance, password creation, and MFA setup.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "TIMS in parentheses; part-of relation unclear, table row.",
+    "by": "model",
+    "at": "2026-11-16T06:58:36+00:00"
+   }
+  },
+  {
+   "id": "x-e3a4c4f6ec",
    "source": "entity:zensar:timesheet",
    "target": "entity:zensar:is-service-desk",
    "type": "RAISED_ON",
@@ -703,10 +672,47 @@
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Timesheet tickets are raised via IS Service Desk.",
+    "reason": "Service Desk is for ticketing timesheet issues.",
     "by": "model",
-    "at": "2026-11-13T12:51:04+00:00"
+    "at": "2026-11-16T14:20:04+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 17,
+  "parts_read": 17,
+  "entities_proposed": 136,
+  "entities_kept": 23,
+  "links_proposed": 54,
+  "links_kept": 21,
+  "statements_proposed": 24,
+  "statements_kept": 8
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 17,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 75871,
+    "tokens_out": 10726
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 3582,
+    "tokens_out": 1095
+   }
+  }
+ }
 }

@@ -1,50 +1,50 @@
 {
   "asvata.talent": {
-    "at": "2026-11-08T19:22:54+00:00",
+    "at": "2026-11-17T00:34:46+00:00",
     "by": "skillforge",
     "sent_as": "asvata.talent",
-    "sha256": "ef9a24985704162dc13ef6c72465c09f6e6250d103054ef5c01988288976ee0c"
+    "sha256": "9f95d2da044d5c24c8451aad013f73724fabb71b1bb878f774a82d2803e376d9"
   },
   "ceat.talent": {
-    "at": "2026-11-08T19:22:54+00:00",
+    "at": "2026-11-17T00:34:46+00:00",
     "by": "skillforge",
     "sent_as": "ceat.talent",
-    "sha256": "ded62220143deb12028f98a0385f8a681eda74e3284631d4f6ba64a4e7c05b52"
+    "sha256": "daa0ab34287371e8aaca2560b2b6d1ca67a0c76044456e8dff3f090e9bf8f065"
   },
   "group.skills": {
-    "at": "2026-11-08T19:22:54+00:00",
+    "at": "2026-11-17T00:34:46+00:00",
     "by": "skillforge",
     "sent_as": "group.skillforge-skills",
-    "sha256": "22479377764efd511bc94ea8f83b6533981d05d51114f1513c60cd42a8932701"
+    "sha256": "a3e3237b614046ec1cc16eb55eeafc88e2461f49cc2ee535aaf9234fa7a975fc"
   },
   "harrisons.talent": {
-    "at": "2026-11-08T19:22:54+00:00",
+    "at": "2026-11-17T00:34:46+00:00",
     "by": "skillforge",
     "sent_as": "harrisons.talent",
-    "sha256": "3bfeef0fda6c604b8d7dc786d06719663d85ef502549d9b4b37ece917ba97636"
+    "sha256": "324ed6556158bdbf2711da265d2c539f2837d4c35f1dd33a483b4880f2ac55c9"
   },
   "kec.talent": {
-    "at": "2026-11-08T19:22:54+00:00",
+    "at": "2026-11-17T00:34:46+00:00",
     "by": "skillforge",
     "sent_as": "kec.talent",
-    "sha256": "ac359efaf579b2dd71d77ac228ae85509bca77c19cad3f8c5815e803f516bb95"
+    "sha256": "954f5c6e70b3321f271bd04619a18697c5275ba22cb75b2c501fc6628682b23b"
   },
   "raychem.talent": {
-    "at": "2026-11-08T19:22:54+00:00",
+    "at": "2026-11-17T00:34:46+00:00",
     "by": "skillforge",
     "sent_as": "raychem.talent",
-    "sha256": "37370bcb20346c5b54dc9562a0c2a7a43d83f084327b4e3dec0dc071b518a3c8"
+    "sha256": "2d6dad0a41cdef382d543e075d8e0c733b2b93e73519a15bd35188b35ec03481"
   },
   "rpgls.talent": {
-    "at": "2026-11-08T19:22:54+00:00",
+    "at": "2026-11-17T00:34:46+00:00",
     "by": "skillforge",
     "sent_as": "rpgls.talent",
-    "sha256": "6db8552ddd296f57d70d28829af2ece2455a0970ba7e37752414f07433c035d3"
+    "sha256": "7d4da1d052a7daeb0b8bcdcb7f99cc3128e917ca11bcab1d72ba4c19d0ba33ed"
   },
   "zensar.talent": {
-    "at": "2026-11-08T19:22:54+00:00",
+    "at": "2026-11-17T00:34:46+00:00",
     "by": "skillforge",
     "sent_as": "zensar.talent",
-    "sha256": "af72c3919f13a473851c16166c31110bb9839d07154602c2216256c04f3435ba"
+    "sha256": "f21378a05e3df1b6f1e681d23368cbc9f58f49bdfd4d3e9981f473d82b524234"
   }
 }

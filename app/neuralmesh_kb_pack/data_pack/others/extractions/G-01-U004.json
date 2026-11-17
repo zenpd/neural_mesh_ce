@@ -1,8 +1,16 @@
 {
  "document": "others:G-01-U004",
- "made": "2026-11-13T12:25:05+00:00",
+ "made": "2026-11-16T14:24:24+00:00",
  "model": "made",
- "entities": [],
+ "entities": [
+  {
+   "id": "entity:others:g-01-u004-decision-ae72f410",
+   "type": "Decision",
+   "name": "Change truck radial tread compound to new filler blend",
+   "sentence": "change the tread compound of the truck radial range to a new filler blend from the first quarter of 2027.",
+   "by": "model"
+  }
+ ],
  "links": [
   {
    "id": "x-f3208d4eec",
@@ -21,6 +29,76 @@
     "by": "model",
     "at": "2026-11-13T12:53:02+00:00"
    }
+  },
+  {
+   "id": "x-048a94f529",
+   "source": "others:G-01-U004",
+   "target": "entity:others:g-01-u004-decision-ae72f410",
+   "type": "HAS_DECISION",
+   "evidence": "change the tread compound of the truck radial range to a new filler blend from the first quarter of 2027.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "The change request document records the decision to change the tread compound.",
+    "by": "model",
+    "at": "2026-11-16T14:24:26+00:00"
+   }
+  },
+  {
+   "id": "x-4eb6797fcf",
+   "source": "entity:others:g-01-u004-decision-ae72f410",
+   "target": "concept:compound-formulation",
+   "type": "ABOUT",
+   "evidence": "change the tread compound of the truck radial range to a new filler blend from the first quarter of 2027.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "The decision concerns changing the tread compound formulation to a new filler blend.",
+    "by": "model",
+    "at": "2026-11-16T14:24:26+00:00"
+   }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 4,
+  "entities_kept": 0,
+  "links_proposed": 2,
+  "links_kept": 0,
+  "statements_proposed": 1,
+  "statements_kept": 1
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1815,
+    "tokens_out": 315
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1495,
+    "tokens_out": 207
+   }
+  }
+ }
 }

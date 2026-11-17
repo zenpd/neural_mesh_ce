@@ -1,35 +1,56 @@
 {
  "document": "zensar:F-03-U011",
- "made": "2026-11-13T12:23:45+00:00",
+ "made": "2026-11-16T14:22:07+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
+   "id": "entity:zensar:f-03-u011-decision-7e900f5b",
+   "type": "Decision",
+   "name": "Commit to authentication refactor and audit-log groundwork; integration story stretch",
+   "sentence": "We will proceed on this basis: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u011-action-51162fd4",
+   "type": "Action",
+   "name": "Confirm environment and post revised integration story estimate before Wednesday",
+   "sentence": "A participant will confirm the environment and post a revised estimate for the integration story before Wednesday's planning follow-up; whether the integration test tenant will be available this week remains unresolved.",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:f-03-u011-risk-f429c25e",
    "type": "Risk",
-   "name": "Identity-provider test environment has been unstable",
+   "name": "Identity-provider test environment unstable; stable test tenant needed",
    "sentence": "My concern is the identity-provider test environment has been unstable.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u011-action-02818d4b",
+   "id": "entity:zensar:f-03-u011-action-0b35a3eb",
    "type": "Action",
-   "name": "Split the integration story into a testable setup task and ...",
-   "sentence": "A practical next step is to split the integration story into a testable setup task and a later end-to-end task.",
-   "by": "code"
+   "name": "Confirm environment and post revised integration story estimate before Wednesday",
+   "sentence": "A participant will confirm the environment and post a revised estimate for the integration story before Wednesday's planning follow-up.",
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u011-action-2160b261",
+   "id": "entity:zensar:f-03-u011-action-138e5ef3",
    "type": "Action",
-   "name": "Confirm the environment and post a revised estimate for the ...",
-   "sentence": "The follow-up is to confirm the environment and post a revised estimate for the integration story before Wednesday's planning follow-up, with the identity team must provide a stable test tenant still tracked.",
-   "by": "code"
+   "name": "Split integration story into setup task and later end-to-end task",
+   "sentence": "The safe path is to split the integration story into a testable setup task and a later end-to-end task, then bring the result back to this group.",
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u011-decision-ccf1ddd8",
+   "id": "entity:zensar:f-03-u011-decision-ab56912c",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: commit to ...",
-   "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
-   "by": "code"
+   "name": "Commit to authentication refactor and audit-log groundwork; integration story stretch",
+   "sentence": "For the record, commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u011-decision-40e88238",
+   "type": "Decision",
+   "name": "Reserve half-day for environment checks; keep integration story out of",
+   "sentence": "We can reserve a half-day for environment checks and keep the integration story out of the committed total until it passes.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u011-risk-94c68ae4",
@@ -41,37 +62,35 @@
  ],
  "links": [
   {
-   "id": "x-fa0cca6d1a",
-   "source": "concept:acquisition-integration",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "RELATED_TO",
-   "evidence": "Nina Patel: Nina Patel: Let's capture that as a working agreement, not a claim that the risk is gone: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-9e32ffce37",
+   "source": "zensar:F-03-U011",
+   "target": "entity:zensar:f-03-u011-decision-7e900f5b",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "reason": "Sentence concerns scope commitments for authentication refactor; nothing about labour, contract or payment terms.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the commitment and stretch-scope decision.",
     "by": "model",
-    "at": "2026-11-13T12:23:47+00:00"
+    "at": "2026-11-16T14:22:10+00:00"
    }
   },
   {
-   "id": "x-796768888c",
-   "source": "concept:acquisition-integration",
-   "target": "concept:materials-handling",
-   "type": "RELATED_TO",
-   "evidence": "Olivia Chen: Olivia Chen: Before we call this ready, how are we handling the identity-provider test environment has been unstable, especially while whether the integration test tenant will be available this week?",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-9a138010c3",
+   "source": "zensar:F-03-U011",
+   "target": "entity:zensar:f-03-u011-action-51162fd4",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will confirm the environment and post a revised estimate for the integration story before Wednesday's planning follow-up; whether the integration test tenant will be available this week remains unresolved.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "reason": "'handling' is used in a casual sense; the sentence is about test environment, not materials handling.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action to confirm environment and post estimate.",
     "by": "model",
-    "at": "2026-11-13T12:23:47+00:00"
+    "at": "2026-11-16T14:22:10+00:00"
    }
   },
   {
@@ -80,79 +99,79 @@
    "target": "entity:zensar:f-03-u011-risk-f429c25e",
    "type": "HAS_RISK",
    "evidence": "My concern is the identity-provider test environment has been unstable.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Concern stated explicitly as a risk about unstable test environment.",
+    "by": "model",
+    "at": "2026-11-16T06:54:09+00:00"
+   }
   },
   {
-   "id": "x-7ed40f214f",
+   "id": "x-f1ca7e14a5",
    "source": "zensar:F-03-U011",
-   "target": "entity:zensar:f-03-u011-action-02818d4b",
+   "target": "entity:zensar:f-03-u011-action-0b35a3eb",
    "type": "HAS_ACTION",
-   "evidence": "A practical next step is to split the integration story into a testable setup task and a later end-to-end task.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "evidence": "A participant will confirm the environment and post a revised estimate for the integration story before Wednesday's planning follow-up.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action to confirm environment and post estimate.",
+    "by": "model",
+    "at": "2026-11-16T14:22:10+00:00"
+   }
   },
   {
-   "id": "x-eeb61028bd",
-   "source": "entity:zensar:f-03-u011-action-02818d4b",
-   "target": "concept:acquisition-integration",
-   "type": "ABOUT",
-   "evidence": "A practical next step is to split the integration story into a testable setup task and a later end-to-end task.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-6440ee1099",
+   "id": "x-de4385c752",
    "source": "zensar:F-03-U011",
-   "target": "entity:zensar:f-03-u011-action-2160b261",
+   "target": "entity:zensar:f-03-u011-action-138e5ef3",
    "type": "HAS_ACTION",
-   "evidence": "The follow-up is to confirm the environment and post a revised estimate for the integration story before Wednesday's planning follow-up, with the identity team must provide a stable test tenant still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "evidence": "The safe path is to split the integration story into a testable setup task and a later end-to-end task, then bring the result back to this group.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Splitting the story and reporting back is stated as the path forward.",
+    "by": "model",
+    "at": "2026-11-16T14:22:10+00:00"
+   }
   },
   {
-   "id": "x-2c802a2739",
-   "source": "entity:zensar:f-03-u011-action-2160b261",
-   "target": "concept:acquisition-integration",
-   "type": "ABOUT",
-   "evidence": "The follow-up is to confirm the environment and post a revised estimate for the integration story before Wednesday's planning follow-up, with the identity team must provide a stable test tenant still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-0f7e2a6b1c",
+   "id": "x-95e2c5b4e1",
    "source": "zensar:F-03-U011",
-   "target": "entity:zensar:f-03-u011-decision-ccf1ddd8",
+   "target": "entity:zensar:f-03-u011-decision-ab56912c",
    "type": "HAS_DECISION",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "evidence": "For the record, commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the same commit and stretch-scope decision.",
+    "by": "model",
+    "at": "2026-11-16T14:22:10+00:00"
+   }
   },
   {
-   "id": "x-4d84b467eb",
-   "source": "entity:zensar:f-03-u011-decision-ccf1ddd8",
-   "target": "concept:acquisition-integration",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
-  },
-  {
-   "id": "x-00ed6d8627",
-   "source": "entity:zensar:f-03-u011-decision-ccf1ddd8",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: commit to the authentication refactor and audit-log groundwork, but leave the integration story as stretch scope.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed"
+   "id": "x-77dc5ae432",
+   "source": "zensar:F-03-U011",
+   "target": "entity:zensar:f-03-u011-decision-40e88238",
+   "type": "HAS_DECISION",
+   "evidence": "We can reserve a half-day for environment checks and keep the integration story out of the committed total until it passes.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states reserving a half-day and excluding the story from the committed total.",
+    "by": "model",
+    "at": "2026-11-16T14:22:10+00:00"
+   }
   },
   {
    "id": "x-cfa77959a4",
@@ -162,7 +181,52 @@
    "evidence": "The dependency is the identity team must provide a stable test tenant.",
    "by": "code",
    "sentences": 1,
-   "status": "proposed"
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Dependency on identity team's stable tenant, framed as a risk.",
+    "by": "model",
+    "at": "2026-11-16T06:54:09+00:00"
+   }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 0,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 11,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9786,
+    "tokens_out": 1152
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1276,
+    "tokens_out": 336
+   }
+  }
+ }
 }

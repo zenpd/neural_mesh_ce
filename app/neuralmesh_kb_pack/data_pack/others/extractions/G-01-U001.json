@@ -1,18 +1,12 @@
 {
  "document": "others:G-01-U001",
- "made": "2026-11-13T12:24:43+00:00",
+ "made": "2026-11-16T14:23:51+00:00",
  "model": "made",
  "entities": [
   {
-   "id": "entity:others:zensar",
-   "type": "Organisation",
-   "name": "Zensar",
-   "by": "model"
-  },
-  {
-   "id": "entity:others:system-cut-over-runbook",
-   "type": "Form",
-   "name": "Systems cut-over runbook",
+   "id": "entity:others:process-owner",
+   "type": "Role",
+   "name": "Process owner",
    "by": "model"
   },
   {
@@ -22,9 +16,43 @@
    "by": "model"
   },
   {
-   "id": "entity:others:process-owner",
-   "type": "Role",
-   "name": "Process owner",
+   "id": "entity:others:system-cut-over-runbook",
+   "type": "Form",
+   "name": "Systems cut-over runbook",
+   "by": "model"
+  },
+  {
+   "id": "entity:others:zensar",
+   "type": "Organisation",
+   "name": "Zensar",
+   "by": "model"
+  },
+  {
+   "id": "entity:others:g-01-u001-decision-7707cdaa",
+   "type": "Decision",
+   "name": "Require process owner sign-off before system cut-over",
+   "sentence": "From 1 October 2026 every integration in the group follows one rule: a system cut-over starts only after the process owner signs off the target process.",
+   "by": "model"
+  },
+  {
+   "id": "entity:others:g-01-u001-decision-9c433561",
+   "type": "Decision",
+   "name": "Use Zensar runbook as group runbook",
+   "sentence": "The systems cut-over runbook of Zensar is the common runbook of the group.",
+   "by": "model"
+  },
+  {
+   "id": "entity:others:g-01-u001-action-b16880a9",
+   "type": "Action",
+   "name": "Add project sites section to runbook by 31 October 2026",
+   "sentence": "Add the section for project sites to the runbook | Integration lead of KEC International | 31 October 2026",
+   "by": "model"
+  },
+  {
+   "id": "entity:others:g-01-u001-action-fdb86baa",
+   "type": "Action",
+   "name": "Send day 30 review form to integration leads by 15",
+   "sentence": "Send the form for the day 30 review of local labour, contract and payment terms to every integration lead | Head of people operations of the group | 15 October 2026",
    "by": "model"
   }
  ],
@@ -66,6 +94,172 @@
    }
   },
   {
+   "id": "x-23e8c92ba5",
+   "source": "others:G-01-U001",
+   "target": "entity:others:g-01-u001-decision-7707cdaa",
+   "type": "HAS_DECISION",
+   "evidence": "From 1 October 2026 every integration in the group follows one rule: a system cut-over starts only after the process owner signs off the target process.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the rule adopted as a forum decision.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-7dd42c9821",
+   "source": "entity:others:g-01-u001-decision-7707cdaa",
+   "target": "concept:acquisition-integration",
+   "type": "ABOUT",
+   "evidence": "From 1 October 2026 every integration in the group follows one rule: a system cut-over starts only after the process owner signs off the target process.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Integrations are mentioned, but 'Acquisition integration' is not named.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-2e17241082",
+   "source": "entity:others:g-01-u001-decision-7707cdaa",
+   "target": "concept:process-ownership-before-cut-over",
+   "type": "ABOUT",
+   "evidence": "From 1 October 2026 every integration in the group follows one rule: a system cut-over starts only after the process owner signs off the target process.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Rule is about process owner sign-off before cut-over.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-f7bf9b1720",
+   "source": "others:G-01-U001",
+   "target": "entity:others:g-01-u001-decision-9c433561",
+   "type": "HAS_DECISION",
+   "evidence": "The systems cut-over runbook of Zensar is the common runbook of the group.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states Zensar runbook is the group runbook.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-83b2d87e9b",
+   "source": "entity:others:g-01-u001-decision-9c433561",
+   "target": "concept:process-ownership-before-cut-over",
+   "type": "ABOUT",
+   "evidence": "The systems cut-over runbook of Zensar is the common runbook of the group.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Runbook concerns cut-over, but process ownership is not mentioned.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-68b079b668",
+   "source": "others:G-01-U001",
+   "target": "entity:others:g-01-u001-action-b16880a9",
+   "type": "HAS_ACTION",
+   "evidence": "Add the section for project sites to the runbook | Integration lead of KEC International | 31 October 2026",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action with owner and date appears in the sentence.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-fd6081343b",
+   "source": "entity:others:g-01-u001-action-b16880a9",
+   "target": "concept:acquisition-integration",
+   "type": "ABOUT",
+   "evidence": "Add the section for project sites to the runbook | Integration lead of KEC International | 31 October 2026",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Runbook section for project sites; acquisition not stated.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-bf1831b7d8",
+   "source": "others:G-01-U001",
+   "target": "entity:others:g-01-u001-action-fdb86baa",
+   "type": "HAS_ACTION",
+   "evidence": "Send the form for the day 30 review of local labour, contract and payment terms to every integration lead | Head of people operations of the group | 15 October 2026",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action row matches the form, owner and date.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-9afb6d9c3e",
+   "source": "entity:others:g-01-u001-action-fdb86baa",
+   "target": "concept:acquisition-integration",
+   "type": "ABOUT",
+   "evidence": "Send the form for the day 30 review of local labour, contract and payment terms to every integration lead | Head of people operations of the group | 15 October 2026",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Integration leads are mentioned, but acquisition integration is not stated.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
+   "id": "x-8787d10060",
+   "source": "entity:others:g-01-u001-action-fdb86baa",
+   "target": "concept:overseas-mobilisation-terms",
+   "type": "ABOUT",
+   "evidence": "Send the form for the day 30 review of local labour, contract and payment terms to every integration lead | Head of people operations of the group | 15 October 2026",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Form covers the day 30 review of local labour, contract and payment terms.",
+    "by": "model",
+    "at": "2026-11-16T14:23:55+00:00"
+   }
+  },
+  {
    "id": "x-80fc5ed694",
    "source": "entity:others:system-cut-over",
    "target": "entity:others:process-owner",
@@ -97,5 +291,42 @@
     "at": "2026-11-13T12:52:44+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 9,
+  "entities_kept": 4,
+  "links_proposed": 4,
+  "links_kept": 2,
+  "statements_proposed": 4,
+  "statements_kept": 4
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2135,
+    "tokens_out": 817
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2416,
+    "tokens_out": 695
+   }
+  }
+ }
 }

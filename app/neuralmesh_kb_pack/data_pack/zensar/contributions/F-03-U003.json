@@ -42,7 +42,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' is used in an unrelated sense; not about materials handling.",
-      "sentence": "Rina Kapoor: Rina Kapoor: Before we call this ready, how are we handling sending to an outdated segment could contact users who opted out, especially while whether the regional segment should be excluded from the first send?",
+      "sentence": "Before we call this ready, how are we handling sending to an outdated segment could contact users who opted out, especially while whether the regional segment should be excluded from the first send?",
       "by": "model",
       "at": "2026-11-13T12:22:53+00:00"
     },
@@ -50,7 +50,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "Sentence concerns campaign cohort and onboarding completion, not labour or payment terms.",
-      "sentence": "Elena Petrova: Elena Petrova: Let's capture that as a working agreement, not a claim that the risk is gone: run a small opted-in cohort first and judge the campaign on onboarding completion.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: run a small opted-in cohort first and judge the campaign on onboarding completion.",
       "by": "model",
       "at": "2026-11-13T12:22:53+00:00"
     }

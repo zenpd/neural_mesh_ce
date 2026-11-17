@@ -1,6 +1,6 @@
 {
  "document": "zensar:R-02-U001",
- "made": "2026-11-13T12:24:20+00:00",
+ "made": "2026-11-16T14:23:11+00:00",
  "model": "made",
  "entities": [
   {
@@ -13,6 +13,27 @@
    "id": "entity:zensar:code-review",
    "type": "Process",
    "name": "Code review",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:r-02-u001-decision-6b97eee9",
+   "type": "Decision",
+   "name": "Stop the pilot in the mainframe team until tested",
+   "sentence": "Stop in the mainframe team until the assistant is tested on its code base.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:r-02-u001-decision-1971c29f",
+   "type": "Decision",
+   "name": "Continue pilot 12 more weeks in web and data platform",
+   "sentence": "Continue for 12 more weeks in the two web application teams and the data platform team.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:r-02-u001-risk-71688951",
+   "type": "Risk",
+   "name": "Reviewers skipped long comments on generated code after week 3",
+   "sentence": "Comments on generated code were long, and reviewers skipped them after week 3",
    "by": "model"
   }
  ],
@@ -29,9 +50,10 @@
    "status": "proposed",
    "check": {
     "verdict": "supported",
-    "reason": "Title concerns pilot results of AI-assisted code review in delivery teams.",
+    "keep": false,
+    "reason": "Restates the title; topic link is only a heading echo.",
     "by": "model",
-    "at": "2026-11-13T12:24:22+00:00"
+    "at": "2026-11-16T14:23:14+00:00"
    }
   },
   {
@@ -46,9 +68,10 @@
    "status": "proposed",
    "check": {
     "verdict": "supported",
-    "reason": "Sentence covers AI assistant use with gateway and data rules, tying delivery to responsible use.",
+    "keep": true,
+    "reason": "Sentence lists gateway and data rules, which are responsible AI use.",
     "by": "model",
-    "at": "2026-11-13T12:24:22+00:00"
+    "at": "2026-11-16T14:23:14+00:00"
    }
   },
   {
@@ -63,25 +86,112 @@
    "status": "proposed",
    "check": {
     "verdict": "unsure",
-    "reason": "Pilot description includes responsible-use rules, but the link is indirect.",
+    "keep": false,
+    "reason": "Pilot results and responsible AI use both appear, but the link is loose.",
     "by": "model",
-    "at": "2026-11-13T12:24:22+00:00"
+    "at": "2026-11-16T14:23:14+00:00"
    }
   },
   {
-   "id": "x-e7e8e12c8c",
-   "source": "entity:zensar:code-review",
-   "target": "entity:zensar:ai-assistant",
-   "type": "USES",
+   "id": "x-ae06dcce55",
+   "source": "zensar:R-02-U001",
+   "target": "entity:zensar:r-02-u001-decision-6b97eee9",
+   "type": "HAS_DECISION",
+   "evidence": "Stop in the mainframe team until the assistant is tested on its code base.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision to stop in mainframe team is stated directly.",
+    "by": "model",
+    "at": "2026-11-16T14:23:14+00:00"
+   }
+  },
+  {
+   "id": "x-e2b575258f",
+   "source": "zensar:R-02-U001",
+   "target": "entity:zensar:r-02-u001-decision-1971c29f",
+   "type": "HAS_DECISION",
+   "evidence": "Continue for 12 more weeks in the two web application teams and the data platform team.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision to continue 12 weeks in named teams is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:23:14+00:00"
+   }
+  },
+  {
+   "id": "x-e80504811b",
+   "source": "zensar:R-02-U001",
+   "target": "entity:zensar:r-02-u001-risk-71688951",
+   "type": "HAS_RISK",
+   "evidence": "Comments on generated code were long, and reviewers skipped them after week 3",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Risk of reviewers skipping long comments is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:23:14+00:00"
+   }
+  },
+  {
+   "id": "x-41fcad613a",
+   "source": "entity:zensar:ai-assistant",
+   "target": "entity:zensar:code-review",
+   "type": "APPLIES_TO",
    "evidence": "Four delivery teams used an AI assistant for the first pass of every code review for 12 weeks.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
-    "reason": "Teams used an AI assistant for first pass of code review.",
+    "keep": true,
+    "reason": "The assistant was used for first pass of code review.",
     "by": "model",
-    "at": "2026-11-13T12:24:22+00:00"
+    "at": "2026-11-16T14:23:14+00:00"
    }
   }
- ]
+ ],
+ "model_counts": {
+  "parts": 1,
+  "parts_read": 1,
+  "entities_proposed": 7,
+  "entities_kept": 2,
+  "links_proposed": 2,
+  "links_kept": 1,
+  "statements_proposed": 3,
+  "statements_kept": 3
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2569,
+    "tokens_out": 452
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 2218,
+    "tokens_out": 539
+   }
+  }
+ }
 }

@@ -1,12 +1,12 @@
 {
  "document": "zensar:F-03-U007",
- "made": "2026-11-13T12:23:19+00:00",
+ "made": "2026-11-16T14:21:22+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
-   "id": "entity:zensar:api-specification",
-   "type": "Form",
-   "name": "API specification",
+   "id": "entity:zensar:client-owner",
+   "type": "Role",
+   "name": "client owners",
    "by": "model"
   },
   {
@@ -16,58 +16,93 @@
    "by": "model"
   },
   {
+   "id": "entity:zensar:f-03-u007-decision-8d97b12b",
+   "type": "Decision",
+   "name": "Keep idempotency key and distinct retryable/permanent error classes",
+   "sentence": "For the record, keep the idempotency key in the contract and return distinct retryable and permanent error classes.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u007-action-e7a71919",
+   "type": "Action",
+   "name": "Update API specification and review with three client owners",
+   "sentence": "A participant will update the API specification and review it with the three client owners before the implementation ticket is marked ready; how long idempotency keys should remain valid for delayed retries remains unresolved.",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:f-03-u007-risk-a9ccfc86",
    "type": "Risk",
-   "name": "Clients may continue retrying permanent validation failures and create noisy ...",
+   "name": "Clients may keep retrying permanent validation failures",
    "sentence": "My concern is clients may continue retrying permanent validation failures and create noisy traffic.",
-   "by": "code"
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u007-action-9447ed2c",
    "type": "Action",
-   "name": "Start with a 24-hour retention window and revisit using observed ...",
+   "name": "Start with 24-hour key retention and revisit",
    "sentence": "A practical next step is to start with a 24-hour retention window and revisit using observed retry patterns.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u007-action-4c9b62f7",
+   "id": "entity:zensar:f-03-u007-decision-e6fa14bb",
+   "type": "Decision",
+   "name": "Keep idempotency key; return distinct retryable and permanent error classes",
+   "sentence": "We will proceed on this basis: keep the idempotency key in the contract and return distinct retryable and permanent error classes.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u007-action-b41b1508",
    "type": "Action",
-   "name": "Update the API specification and review it with the three ...",
-   "sentence": "The follow-up is to update the API specification and review it with the three client owners before the implementation ticket is marked ready, with client owners need to confirm their current retry behavior still tracked.",
-   "by": "code"
+   "name": "Update API specification and review with client owners before ticket",
+   "sentence": "A participant will update the API specification and review it with the three client owners before the implementation ticket is marked ready.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u007-risk-a76bf708",
+   "type": "Risk",
+   "name": "Idempotency key validity period for delayed retries is unresolved",
+   "sentence": "how long idempotency keys should remain valid for delayed retries remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u007-decision-a0649c36",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: keep the ...",
+   "name": "Keep the idempotency key in the contract and return distinct ...",
    "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the idempotency key in the contract and return distinct retryable and permanent error classes.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u007-risk-ef6932b1",
-   "type": "Risk",
-   "name": "Client owners need to confirm their current retry behavior",
-   "sentence": "The dependency is client owners need to confirm their current retry behavior.",
    "by": "code"
   }
  ],
  "links": [
   {
-   "id": "x-eff01e1c04",
-   "source": "concept:failure-pattern",
-   "target": "concept:materials-handling",
-   "type": "RELATED_TO",
-   "evidence": "Leila Haddad: Leila Haddad: Before we call this ready, how are we handling clients may continue retrying permanent validation failures and create noisy traffic, especially while how long idempotency keys should remain valid for delayed retries?",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-d03030392b",
+   "source": "zensar:F-03-U007",
+   "target": "entity:zensar:f-03-u007-decision-8d97b12b",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, keep the idempotency key in the contract and return distinct retryable and permanent error classes.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "'handling' matched by chance; not materials handling",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states decision to keep idempotency key and distinct error classes.",
     "by": "model",
-    "at": "2026-11-13T12:51:37+00:00"
+    "at": "2026-11-16T14:21:25+00:00"
+   }
+  },
+  {
+   "id": "x-8e0b5ceb3d",
+   "source": "zensar:F-03-U007",
+   "target": "entity:zensar:f-03-u007-action-e7a71919",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will update the API specification and review it with the three client owners before the implementation ticket is marked ready; how long idempotency keys should remain valid for delayed retries remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to update spec and review with client owners is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:21:25+00:00"
    }
   },
   {
@@ -76,8 +111,7 @@
    "target": "entity:zensar:f-03-u007-risk-a9ccfc86",
    "type": "HAS_RISK",
    "evidence": "My concern is clients may continue retrying permanent validation failures and create noisy traffic.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -110,8 +144,7 @@
    "target": "entity:zensar:f-03-u007-action-9447ed2c",
    "type": "HAS_ACTION",
    "evidence": "A practical next step is to start with a 24-hour retention window and revisit using observed retry patterns.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -122,20 +155,51 @@
    }
   },
   {
-   "id": "x-3122a6ebc6",
+   "id": "x-08f15dd8d8",
    "source": "zensar:F-03-U007",
-   "target": "entity:zensar:f-03-u007-action-4c9b62f7",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to update the API specification and review it with the three client owners before the implementation ticket is marked ready, with client owners need to confirm their current retry behavior still tracked.",
-   "by": "code",
-   "sentences": 1,
+   "target": "entity:zensar:f-03-u007-decision-e6fa14bb",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: keep the idempotency key in the contract and return distinct retryable and permanent error classes.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Follow-up action stated in the sentence",
+    "reason": "Decision stated explicitly; duplicates another decision link but valid.",
     "by": "model",
-    "at": "2026-11-13T12:51:37+00:00"
+    "at": "2026-11-16T14:21:25+00:00"
+   }
+  },
+  {
+   "id": "x-62b6a98e8f",
+   "source": "zensar:F-03-U007",
+   "target": "entity:zensar:f-03-u007-action-b41b1508",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will update the API specification and review it with the three client owners before the implementation ticket is marked ready.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action clearly stated in sentence.",
+    "by": "model",
+    "at": "2026-11-16T14:21:25+00:00"
+   }
+  },
+  {
+   "id": "x-1ae896f83f",
+   "source": "zensar:F-03-U007",
+   "target": "entity:zensar:f-03-u007-risk-a76bf708",
+   "type": "HAS_RISK",
+   "evidence": "how long idempotency keys should remain valid for delayed retries remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Unresolved validity period is an open risk.",
+    "by": "model",
+    "at": "2026-11-16T14:21:25+00:00"
    }
   },
   {
@@ -156,70 +220,58 @@
    }
   },
   {
-   "id": "x-38c61ac1b2",
-   "source": "entity:zensar:f-03-u007-decision-a0649c36",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the idempotency key in the contract and return distinct retryable and permanent error classes.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "'contract' matched by chance; unrelated to labour terms",
-    "by": "model",
-    "at": "2026-11-13T12:51:37+00:00"
-   }
-  },
-  {
-   "id": "x-6b8ab5aab6",
-   "source": "zensar:F-03-U007",
-   "target": "entity:zensar:f-03-u007-risk-ef6932b1",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is client owners need to confirm their current retry behavior.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Dependency on client owners confirming retry behavior",
-    "by": "model",
-    "at": "2026-11-13T12:51:37+00:00"
-   }
-  },
-  {
-   "id": "x-1908a1f07d",
+   "id": "x-63da80cf7b",
    "source": "entity:zensar:implementation-ticket",
-   "target": "entity:zensar:api-specification",
+   "target": "entity:zensar:client-owner",
    "type": "REQUIRES",
-   "evidence": "Nathan Brooks will update the API specification and review it with the three client owners before the implementation ticket is marked ready.",
+   "evidence": "A participant will update the API specification and review it with the three client owners before the implementation ticket is marked ready.",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Direction reversed: ticket readiness needs spec, but 'requires' is loose; sentence says spec update before ticket ready",
-    "by": "model",
-    "at": "2026-11-13T12:51:37+00:00"
-   }
-  },
-  {
-   "id": "x-51125677e3",
-   "source": "entity:zensar:api-specification",
-   "target": "entity:zensar:implementation-ticket",
-   "type": "PRECEDES",
-   "evidence": "Nathan Brooks will update the API specification and review it with the three client owners before the implementation ticket is marked ready.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
+    "verdict": "unsure",
     "keep": true,
-    "reason": "Spec update comes before ticket marked ready",
+    "reason": "Review with client owners precedes ticket readiness; 'requires' loosely fits.",
     "by": "model",
-    "at": "2026-11-13T12:51:37+00:00"
+    "at": "2026-11-16T14:21:25+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 4,
+  "entities_kept": 2,
+  "links_proposed": 2,
+  "links_kept": 1,
+  "statements_proposed": 12,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9839,
+    "tokens_out": 1426
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1865,
+    "tokens_out": 392
+   }
+  }
+ }
 }

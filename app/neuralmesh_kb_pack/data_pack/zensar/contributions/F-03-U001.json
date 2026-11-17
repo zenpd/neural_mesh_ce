@@ -34,7 +34,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' is used in a generic sense; the sentence concerns queue pressure and imports, not materials handling.",
-      "sentence": "Sofia Martinez: Sofia Martinez: Before we call this ready, how are we handling the same queue pressure could recur during the next scheduled import, especially while whether a second worker pool is needed for long-running imports?",
+      "sentence": "Before we call this ready, how are we handling the same queue pressure could recur during the next scheduled import, especially while whether a second worker pool is needed for long-running imports?",
       "by": "model",
       "at": "2026-11-13T12:22:38+00:00"
     },
@@ -42,7 +42,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "The sentence concerns queue saturation and database limits, not labour, contract or payment terms.",
-      "sentence": "Mei Tan: Mei Tan: Let's capture that as a working agreement, not a claim that the risk is gone: treat queue saturation as the primary contributing factor and track the database limit as a contributing condition.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: treat queue saturation as the primary contributing factor and track the database limit as a contributing condition.",
       "by": "model",
       "at": "2026-11-13T12:22:38+00:00"
     }

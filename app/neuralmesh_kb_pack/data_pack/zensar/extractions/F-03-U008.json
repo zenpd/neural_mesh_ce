@@ -1,14 +1,56 @@
 {
  "document": "zensar:F-03-U008",
- "made": "2026-11-13T12:23:26+00:00",
+ "made": "2026-11-16T14:21:38+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
+   "id": "entity:zensar:f-03-u008-decision-4b0162e5",
+   "type": "Decision",
+   "name": "Ship offline sync fix independently; hold notification change behind flag",
+   "sentence": "For the record, ship the offline sync fix independently and hold the notification change behind its existing flag.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u008-action-8061f6ad",
+   "type": "Action",
+   "name": "Run notification scenario ten times and attach device logs by",
+   "sentence": "A participant will run the notification scenario ten times and attach logs from the affected device by the next QA checkpoint; whether the intermittent behavior is caused by permission timing or background limits remains unresolved.",
+   "by": "model"
+  },
+  {
    "id": "entity:zensar:f-03-u008-risk-5c974b18",
    "type": "Risk",
-   "name": "Team could close the defect based on a single clean ...",
+   "name": "Defect could be closed on a single clean run without",
    "sentence": "My concern is the team could close the defect based on a single clean run without understanding the trigger.",
-   "by": "code"
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u008-risk-d1e9ad12",
+   "type": "Risk",
+   "name": "Device lab must reserve the older Android handset",
+   "sentence": "One thing I do not want us to miss is the team could close the defect based on a single clean run without understanding the trigger. The dependency is the device lab must reserve the older Android handset.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u008-decision-4759dec4",
+   "type": "Decision",
+   "name": "Ship offline sync fix independently; hold notification change behind flag",
+   "sentence": "We will proceed on this basis: ship the offline sync fix independently and hold the notification change behind its existing flag.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u008-action-b8e2a875",
+   "type": "Action",
+   "name": "Run notification scenario ten times and attach device logs by",
+   "sentence": "A participant will run the notification scenario ten times and attach logs from the affected device by the next QA checkpoint.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u008-risk-aeb2292e",
+   "type": "Risk",
+   "name": "Cause of intermittent notification behavior remains unresolved",
+   "sentence": "whether the intermittent behavior is caused by permission timing or background limits remains unresolved.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u008-action-8dba228b",
@@ -16,46 +58,39 @@
    "name": "Isolate the permission path before changing retry behavior",
    "sentence": "A practical next step is to isolate the permission path before changing retry behavior.",
    "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u008-action-d641eeb0",
-   "type": "Action",
-   "name": "Run the notification scenario ten times and attach logs from ...",
-   "sentence": "The follow-up is to run the notification scenario ten times and attach logs from the affected device by the next QA checkpoint, with the device lab must reserve the older Android handset still tracked.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u008-decision-1c621ed5",
-   "type": "Decision",
-   "name": "Not a claim that the risk is gone: ship the ...",
-   "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: ship the offline sync fix independently and hold the notification change behind its existing flag.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u008-risk-9be3982a",
-   "type": "Risk",
-   "name": "Device lab must reserve the older Android handset",
-   "sentence": "The dependency is the device lab must reserve the older Android handset.",
-   "by": "code"
   }
  ],
  "links": [
   {
-   "id": "x-0eac7ab92a",
-   "source": "concept:failure-pattern",
-   "target": "concept:materials-handling",
-   "type": "RELATED_TO",
-   "evidence": "Avery Johnson: Avery Johnson: Before we call this ready, how are we handling the team could close the defect based on a single clean run without understanding the trigger, especially while whether the intermittent behavior is caused by permission timing or background limits?",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-b19c33c76c",
+   "source": "zensar:F-03-U008",
+   "target": "entity:zensar:f-03-u008-decision-4b0162e5",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, ship the offline sync fix independently and hold the notification change behind its existing flag.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "'handling' matched by chance; not about materials handling",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision directly.",
     "by": "model",
-    "at": "2026-11-13T12:51:40+00:00"
+    "at": "2026-11-16T14:21:41+00:00"
+   }
+  },
+  {
+   "id": "x-385f1b04c4",
+   "source": "zensar:F-03-U008",
+   "target": "entity:zensar:f-03-u008-action-8061f6ad",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will run the notification scenario ten times and attach logs from the affected device by the next QA checkpoint; whether the intermittent behavior is caused by permission timing or background limits remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated with its deadline.",
+    "by": "model",
+    "at": "2026-11-16T14:21:41+00:00"
    }
   },
   {
@@ -64,8 +99,7 @@
    "target": "entity:zensar:f-03-u008-risk-5c974b18",
    "type": "HAS_RISK",
    "evidence": "My concern is the team could close the defect based on a single clean run without understanding the trigger.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -76,20 +110,67 @@
    }
   },
   {
-   "id": "x-5e928d70c3",
-   "source": "entity:zensar:f-03-u008-risk-5c974b18",
-   "target": "concept:failure-pattern",
-   "type": "ABOUT",
-   "evidence": "My concern is the team could close the defect based on a single clean run without understanding the trigger.",
-   "by": "code",
-   "sentences": 1,
+   "id": "x-89c39c597d",
+   "source": "zensar:F-03-U008",
+   "target": "entity:zensar:f-03-u008-risk-d1e9ad12",
+   "type": "HAS_RISK",
+   "evidence": "One thing I do not want us to miss is the team could close the defect based on a single clean run without understanding the trigger. The dependency is the device lab must reserve the older Android handset.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "unsure",
-    "keep": false,
-    "reason": "Failure pattern loosely suggested; not stated, generic target",
+    "keep": true,
+    "reason": "The risk is closing the defect on one clean run; the device reservation is a dependency, not the risk.",
     "by": "model",
-    "at": "2026-11-13T12:51:40+00:00"
+    "at": "2026-11-16T14:21:41+00:00"
+   }
+  },
+  {
+   "id": "x-2835255f5c",
+   "source": "zensar:F-03-U008",
+   "target": "entity:zensar:f-03-u008-decision-4759dec4",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: ship the offline sync fix independently and hold the notification change behind its existing flag.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision restated explicitly.",
+    "by": "model",
+    "at": "2026-11-16T14:21:41+00:00"
+   }
+  },
+  {
+   "id": "x-dedc93dc8e",
+   "source": "zensar:F-03-U008",
+   "target": "entity:zensar:f-03-u008-action-b8e2a875",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will run the notification scenario ten times and attach logs from the affected device by the next QA checkpoint.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action stated explicitly.",
+    "by": "model",
+    "at": "2026-11-16T14:21:41+00:00"
+   }
+  },
+  {
+   "id": "x-f772a1bf3f",
+   "source": "zensar:F-03-U008",
+   "target": "entity:zensar:f-03-u008-risk-aeb2292e",
+   "type": "HAS_RISK",
+   "evidence": "whether the intermittent behavior is caused by permission timing or background limits remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Unresolved cause is stated as an open risk.",
+    "by": "model",
+    "at": "2026-11-16T14:21:41+00:00"
    }
   },
   {
@@ -108,74 +189,44 @@
     "by": "model",
     "at": "2026-11-13T12:51:40+00:00"
    }
-  },
-  {
-   "id": "x-7854b77efb",
-   "source": "zensar:F-03-U008",
-   "target": "entity:zensar:f-03-u008-action-d641eeb0",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to run the notification scenario ten times and attach logs from the affected device by the next QA checkpoint, with the device lab must reserve the older Android handset still tracked.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Follow-up action with deadline stated",
-    "by": "model",
-    "at": "2026-11-13T12:51:40+00:00"
-   }
-  },
-  {
-   "id": "x-001992ee5a",
-   "source": "zensar:F-03-U008",
-   "target": "entity:zensar:f-03-u008-decision-1c621ed5",
-   "type": "HAS_DECISION",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: ship the offline sync fix independently and hold the notification change behind its existing flag.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Working agreement stated as the decision",
-    "by": "model",
-    "at": "2026-11-13T12:51:40+00:00"
-   }
-  },
-  {
-   "id": "x-bbdce44e86",
-   "source": "entity:zensar:f-03-u008-decision-1c621ed5",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: ship the offline sync fix independently and hold the notification change behind its existing flag.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Decision is about shipping and flag, not labour terms",
-    "by": "model",
-    "at": "2026-11-13T12:51:40+00:00"
-   }
-  },
-  {
-   "id": "x-913028808d",
-   "source": "zensar:F-03-U008",
-   "target": "entity:zensar:f-03-u008-risk-9be3982a",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is the device lab must reserve the older Android handset.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Dependency on device lab reservation stated as risk",
-    "by": "model",
-    "at": "2026-11-13T12:51:40+00:00"
+  }
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 0,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 12,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9866,
+    "tokens_out": 1276
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1257,
+    "tokens_out": 296
    }
   }
- ]
+ }
 }

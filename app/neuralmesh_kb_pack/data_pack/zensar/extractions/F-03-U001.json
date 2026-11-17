@@ -1,12 +1,12 @@
 {
  "document": "zensar:F-03-U001",
- "made": "2026-11-13T12:22:34+00:00",
+ "made": "2026-11-16T14:20:13+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
-   "id": "entity:zensar:operation-team",
-   "type": "Team",
-   "name": "operations team",
+   "id": "entity:zensar:queue-depth-alert",
+   "type": "System",
+   "name": "queue-depth alert",
    "by": "model"
   },
   {
@@ -16,23 +16,39 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:alert-threshold",
-   "type": "Form",
-   "name": "alert threshold",
+   "id": "entity:zensar:f-03-u001-decision-335e1b4a",
+   "type": "Decision",
+   "name": "Treat queue saturation as primary contributing factor",
+   "sentence": "For the record, treat queue saturation as the primary contributing factor and track the database limit as a contributing condition.",
    "by": "model"
   },
   {
-   "id": "entity:zensar:high-volume-import-window",
-   "type": "Process",
-   "name": "high-volume import window",
+   "id": "entity:zensar:f-03-u001-action-f7c8723b",
+   "type": "Action",
+   "name": "Add queue-depth alert and run controlled load test",
+   "sentence": "A participant will add a queue-depth alert and run a controlled load test before the next high-volume import window; whether a second worker pool is needed for long-running imports remains unresolved.",
    "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u001-risk-0f093a78",
    "type": "Risk",
-   "name": "Same queue pressure could recur during the next scheduled import",
+   "name": "Same queue pressure could recur during next scheduled import",
    "sentence": "My concern is the same queue pressure could recur during the next scheduled import.",
-   "by": "code"
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u001-risk-90f1764f",
+   "type": "Risk",
+   "name": "Second worker pool need remains unresolved",
+   "sentence": "We can add queue-depth alerts and cap concurrent imports before increasing pool size.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u001-risk-acbdbd0a",
+   "type": "Risk",
+   "name": "Second worker pool need for long-running imports unresolved",
+   "sentence": "The remaining question is whether a second worker pool is needed for long-running imports.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u001-action-8bbb6ff9",
@@ -51,27 +67,51 @@
   {
    "id": "entity:zensar:f-03-u001-decision-d93f43e6",
    "type": "Decision",
-   "name": "Not a claim that the risk is gone: treat queue ...",
+   "name": "Treat queue saturation as the primary contributing factor and track ...",
    "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: treat queue saturation as the primary contributing factor and track the database limit as a contributing condition.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u001-risk-5289c6cd",
-   "type": "Risk",
-   "name": "Operations team needs to approve the alert threshold",
-   "sentence": "The dependency is the operations team needs to approve the alert threshold.",
    "by": "code"
   }
  ],
  "links": [
+  {
+   "id": "x-4e21ba18bd",
+   "source": "zensar:F-03-U001",
+   "target": "entity:zensar:f-03-u001-decision-335e1b4a",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, treat queue saturation as the primary contributing factor and track the database limit as a contributing condition.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the decision to treat queue saturation as primary factor.",
+    "by": "model",
+    "at": "2026-11-16T14:20:16+00:00"
+   }
+  },
+  {
+   "id": "x-64811b9e26",
+   "source": "zensar:F-03-U001",
+   "target": "entity:zensar:f-03-u001-action-f7c8723b",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will add a queue-depth alert and run a controlled load test before the next high-volume import window; whether a second worker pool is needed for long-running imports remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action: add alert and run load test.",
+    "by": "model",
+    "at": "2026-11-16T14:20:16+00:00"
+   }
+  },
   {
    "id": "x-de5bc203da",
    "source": "zensar:F-03-U001",
    "target": "entity:zensar:f-03-u001-risk-0f093a78",
    "type": "HAS_RISK",
    "evidence": "My concern is the same queue pressure could recur during the next scheduled import.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -79,6 +119,38 @@
     "reason": "Sentence states a recurrence risk for the next import.",
     "by": "model",
     "at": "2026-11-13T12:51:07+00:00"
+   }
+  },
+  {
+   "id": "x-253cfc4d03",
+   "source": "zensar:F-03-U001",
+   "target": "entity:zensar:f-03-u001-risk-90f1764f",
+   "type": "HAS_RISK",
+   "evidence": "We can add queue-depth alerts and cap concurrent imports before increasing pool size.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "not_supported",
+    "keep": false,
+    "reason": "Sentence proposes mitigations; doesn't state unresolved second pool risk.",
+    "by": "model",
+    "at": "2026-11-16T14:20:16+00:00"
+   }
+  },
+  {
+   "id": "x-1f3893a627",
+   "source": "zensar:F-03-U001",
+   "target": "entity:zensar:f-03-u001-risk-acbdbd0a",
+   "type": "HAS_RISK",
+   "evidence": "The remaining question is whether a second worker pool is needed for long-running imports.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the open question about a second worker pool.",
+    "by": "model",
+    "at": "2026-11-16T14:20:16+00:00"
    }
   },
   {
@@ -133,70 +205,58 @@
    }
   },
   {
-   "id": "x-8fb0de06ea",
-   "source": "entity:zensar:f-03-u001-decision-d93f43e6",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: treat queue saturation as the primary contributing factor and track the database limit as a contributing condition.",
-   "by": "code",
-   "sentences": 1,
+   "id": "x-b8776c2a43",
+   "source": "entity:zensar:controlled-load-test",
+   "target": "entity:zensar:queue-depth-alert",
+   "type": "PRECEDES",
+   "evidence": "A participant will add a queue-depth alert and run a controlled load test before the next high-volume import window; whether a second worker pool is needed for long-running imports remains unresolved.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "not_supported",
     "keep": false,
-    "reason": "Labour/contract terms topic unrelated to queue saturation sentence.",
+    "reason": "Both precede the import window; no order between them stated, direction unsupported.",
     "by": "model",
-    "at": "2026-11-13T12:51:07+00:00"
-   }
-  },
-  {
-   "id": "x-8a330a8f7a",
-   "source": "zensar:F-03-U001",
-   "target": "entity:zensar:f-03-u001-risk-5289c6cd",
-   "type": "HAS_RISK",
-   "evidence": "The dependency is the operations team needs to approve the alert threshold.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Dependency on operations approval stated as a risk.",
-    "by": "model",
-    "at": "2026-11-13T12:51:07+00:00"
-   }
-  },
-  {
-   "id": "x-0257f9a528",
-   "source": "entity:zensar:alert-threshold",
-   "target": "entity:zensar:operation-team",
-   "type": "APPROVED_BY",
-   "evidence": "If the operations team needs to approve the alert threshold, what do we tell the people relying on this work?",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Operations team approves the alert threshold.",
-    "by": "model",
-    "at": "2026-11-13T12:51:07+00:00"
-   }
-  },
-  {
-   "id": "x-a0565a34c6",
-   "source": "entity:zensar:controlled-load-test",
-   "target": "entity:zensar:high-volume-import-window",
-   "type": "PRECEDES",
-   "evidence": "Andre Lewis will add a queue-depth alert and run a controlled load test before the next high-volume import window; whether a second worker pool is needed for long-running imports remains unresolved.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Load test is to occur before the import window.",
-    "by": "model",
-    "at": "2026-11-13T12:51:07+00:00"
+    "at": "2026-11-16T14:20:16+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 5,
+  "entities_kept": 2,
+  "links_proposed": 3,
+  "links_kept": 1,
+  "statements_proposed": 11,
+  "statements_kept": 5
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9892,
+    "tokens_out": 1451
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1087,
+    "tokens_out": 286
+   }
+  }
+ }
 }

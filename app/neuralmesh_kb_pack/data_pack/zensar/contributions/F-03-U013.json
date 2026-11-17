@@ -34,7 +34,7 @@
       "concept": "concept:acquisition-integration",
       "verdict": "not_supported",
       "reason": "'Integration' here is a scheduled system integration, not an acquisition integration.",
-      "sentence": "Keiko Sato: Keiko Sato: My concern is removing an account before confirming its purpose could interrupt a scheduled integration.",
+      "sentence": "My concern is removing an account before confirming its purpose could interrupt a scheduled integration.",
       "by": "model",
       "at": "2026-11-13T12:24:03+00:00"
     },
@@ -42,7 +42,7 @@
       "concept": "concept:materials-handling",
       "verdict": "not_supported",
       "reason": "'handling' is used in the phrase 'how are we handling'; it is unrelated to materials handling.",
-      "sentence": "Keiko Sato: Keiko Sato: Before we call this ready, how are we handling removing an account before confirming its purpose could interrupt a scheduled integration, especially while whether one legacy account is still required by the reporting integration?",
+      "sentence": "Before we call this ready, how are we handling removing an account before confirming its purpose could interrupt a scheduled integration, especially while whether one legacy account is still required by the reporting integration?",
       "by": "model",
       "at": "2026-11-13T12:24:03+00:00"
     },
@@ -50,7 +50,7 @@
       "concept": "concept:overseas-mobilisation-terms",
       "verdict": "not_supported",
       "reason": "The sentence is about keeping the evidence review open for unowned accounts, with nothing on labour, contract or payment",
-      "sentence": "Fatima Rahman: Fatima Rahman: Let's capture that as a working agreement, not a claim that the risk is gone: keep the evidence review open until the four unowned accounts are resolved.",
+      "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the evidence review open until the four unowned accounts are resolved.",
       "by": "model",
       "at": "2026-11-13T12:24:03+00:00"
     }

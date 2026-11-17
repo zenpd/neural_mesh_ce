@@ -1,6 +1,6 @@
 {
  "document": "zensar:F-02-U002",
- "made": "2026-11-13T12:21:41+00:00",
+ "made": "2026-11-16T14:19:25+00:00",
  "model": "made, 18 of 18 parts read",
  "entities": [
   {
@@ -10,69 +10,21 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:zensar-kharadi-knowledge-park",
-   "type": "Site",
-   "name": "Zensar Kharadi Knowledge Park",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:pune",
-   "type": "Site",
-   "name": "Pune",
-   "by": "model"
-  },
-  {
    "id": "entity:zensar:cio-organization",
    "type": "Team",
    "name": "CIO Organization",
    "by": "model"
   },
   {
-   "id": "entity:zensar:project-manager",
-   "type": "Role",
-   "name": "Project Manager",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:microsoft-intune",
-   "type": "System",
-   "name": "Microsoft Intune",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:microsoft-intune-company-portal",
-   "type": "System",
-   "name": "Microsoft Intune Company Portal",
+   "id": "entity:zensar:pmo",
+   "type": "Team",
+   "name": "PMO",
    "by": "model"
   },
   {
    "id": "entity:zensar:multi-factor-authentication",
    "type": "Process",
    "name": "Multi-Factor Authentication",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:vpn",
-   "type": "System",
-   "name": "VPN",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:microsoft-entra-id",
-   "type": "System",
-   "name": "Microsoft Entra ID",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:cisco-anyconnect-secure-mobility-client",
-   "type": "System",
-   "name": "Cisco AnyConnect Secure Mobility Client",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:cisco-security-service-edge",
-   "type": "System",
-   "name": "Cisco Security Service Edge",
    "by": "model"
   },
   {
@@ -88,39 +40,27 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:project-delivery-head",
-   "type": "Role",
-   "name": "Project Delivery Head",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:tim-fulfillment-team",
-   "type": "Team",
-   "name": "TIMS Fulfillment Team",
-   "by": "model"
-  },
-  {
    "id": "entity:zensar:learning-management-system",
    "type": "System",
    "name": "Learning Management System",
    "by": "model"
   },
   {
-   "id": "entity:zensar:it-information-security",
-   "type": "Team",
-   "name": "IT Information Security",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:myleave",
+   "id": "entity:zensar:oracle-cloud-fusion",
    "type": "System",
-   "name": "MyLeaves",
+   "name": "Oracle Cloud Fusion",
    "by": "model"
   },
   {
-   "id": "entity:zensar:zent-e-support-team",
+   "id": "entity:zensar:corporate-hr",
    "type": "Team",
-   "name": "ZenT&E Support Team",
+   "name": "Corporate HR",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:coo-organization",
+   "type": "Team",
+   "name": "COO Organization",
    "by": "model"
   },
   {
@@ -130,9 +70,9 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:hr-connect-portal",
-   "type": "System",
-   "name": "HR Connect portal",
+   "id": "entity:zensar:learning-development",
+   "type": "Team",
+   "name": "Learning & Development",
    "by": "model"
   },
   {
@@ -142,15 +82,34 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:whistleblower-officer-legal-team",
-   "type": "Team",
-   "name": "Whistleblower Officer / Legal Team",
+   "id": "entity:zensar:whistleblower-officer",
+   "type": "Role",
+   "name": "Whistleblower Officer",
    "by": "model"
   },
   {
-   "id": "entity:zensar:adselfservice",
-   "type": "System",
-   "name": "ADSelfService",
+   "id": "entity:zensar:campu-security-emergency",
+   "type": "Service",
+   "name": "Campus Security Emergency",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:security-control-room",
+   "type": "Team",
+   "name": "Security Control Room",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:access-request",
+   "type": "Form",
+   "name": "Access Request",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:comp-off",
+   "type": "Programme",
+   "name": "Comp-Off",
    "by": "model",
    "existing": true
   },
@@ -162,9 +121,30 @@
    "existing": true
   },
   {
+   "id": "entity:zensar:flexi-leave",
+   "type": "Programme",
+   "name": "Flexi Leave",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:hr-connect-portal",
+   "type": "System",
+   "name": "HR Connect portal",
+   "by": "model",
+   "existing": true
+  },
+  {
    "id": "entity:zensar:is-service-desk",
    "type": "Service",
    "name": "IS Service Desk",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:loss-of-pay",
+   "type": "Policy",
+   "name": "Loss of Pay",
    "by": "model",
    "existing": true
   },
@@ -183,6 +163,13 @@
    "existing": true
   },
   {
+   "id": "entity:zensar:privileged-leave",
+   "type": "Programme",
+   "name": "Privileged Leave",
+   "by": "model",
+   "existing": true
+  },
+  {
    "id": "entity:zensar:reporting-manager",
    "type": "Role",
    "name": "Reporting Manager",
@@ -197,6 +184,13 @@
    "existing": true
   },
   {
+   "id": "entity:zensar:tim",
+   "type": "Team",
+   "name": "TIMS",
+   "by": "model",
+   "existing": true
+  },
+  {
    "id": "entity:zensar:timesheet",
    "type": "Form",
    "name": "Timesheet",
@@ -207,6 +201,20 @@
    "id": "entity:zensar:timesheet-portal",
    "type": "System",
    "name": "Timesheet Portal",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:vpn",
+   "type": "System",
+   "name": "VPN",
+   "by": "model",
+   "existing": true
+  },
+  {
+   "id": "entity:zensar:zendeavor",
+   "type": "System",
+   "name": "ZenDeavor",
    "by": "model",
    "existing": true
   },
@@ -244,61 +252,191 @@
    "name": "ZenTravel",
    "by": "model",
    "existing": true
+  },
+  {
+   "id": "entity:zensar:f-02-u002-decision-a16b1437",
+   "type": "Decision",
+   "name": "Outside business activities require Legal and Compliance written approval",
+   "sentence": "Outside business activities or board appointments require formal written approval from the Legal and Compliance Department.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u002-decision-9cdb873d",
+   "type": "Decision",
+   "name": "Retaliation against good-faith reporters results in immediate termination",
+   "sentence": "Retaliation against any individual reporting in good faith is strictly prohibited and results in immediate termination of employment.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u002-risk-205e2cf8",
+   "type": "Risk",
+   "name": "Official daily working hours need confirmation with HRBP",
+   "sentence": "Requires Verification – Official daily working hours and flexible band parameters should be confirmed with the respective practice HRBP.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u002-risk-b4e6b5cf",
+   "type": "Risk",
+   "name": "Shift allowance and roster details are not found",
+   "sentence": "Information Not Found – Official shift allowance slabs, night shift cab transport eligibility, and rotational shift rosters require confirmation from Practice HR Operations.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u002-risk-947fd94a",
+   "type": "Risk",
+   "name": "Missed timesheets beyond 10 days lead to leave deduction or",
+   "sentence": "If an associate fails to submit timesheets within the authorized 10-day lookback window, the missing period is classified by the system as unauthorized absence.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u002-action-aae64707",
+   "type": "Action",
+   "name": "Report security incidents within 1 hour via IS Service Desk",
+   "sentence": "Contact the IT Helpdesk at IThelpdesk@zensar.com or raise an emergency ticket via the IS Service Desk Portal within 1 hour of identifying the incident.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u002-decision-b6674df8",
+   "type": "Decision",
+   "name": "Associates must not contact IT engineers informally without ticket",
+   "sentence": "Associates are strictly discouraged from contacting IT engineers informally via chat without an open ticket, as formal ticketing ensures accountability and SLA tracking.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-02-u002-action-cf651811",
+   "type": "Action",
+   "name": "Submit ZenExpense claims within 15 days of travel",
+   "sentence": "ZenExpense accelerates reimbursement turnaround by 67%—submit claims within 15 days of travel.",
+   "by": "model"
   }
  ],
  "links": [
   {
-   "id": "x-48b454e306",
-   "source": "concept:client-service-desk",
-   "target": "concept:failure-pattern",
-   "type": "RELATED_TO",
-   "evidence": "The Zensar Information Systems (IS) Service Desk serves as the central point of contact for all technical issues, hardware failures, application access requests, and infrastructure support.",
-   "by": "code",
-   "sentences": 2,
-   "full_names": 0,
+   "id": "x-c1deae3f6f",
+   "source": "zensar:F-02-U002",
+   "target": "entity:zensar:f-02-u002-decision-a16b1437",
+   "type": "HAS_DECISION",
+   "evidence": "Outside business activities or board appointments require formal written approval from the Legal and Compliance Department.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Sentence mentions hardware failures, not a 'Failure pattern' entity.",
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Rule on approval for outside activities stated directly.",
     "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
-   "id": "x-50e9e08f2c",
-   "source": "concept:acquisition-integration",
-   "target": "concept:employee-onboarding",
-   "type": "RELATED_TO",
-   "evidence": "Upon receiving initial temporary credentials from the Talent Acquisition or Onboarding Operations team, associates are required to perform their initial system login through this portal.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
+   "id": "x-a3534bfe39",
+   "source": "zensar:F-02-U002",
+   "target": "entity:zensar:f-02-u002-decision-9cdb873d",
+   "type": "HAS_DECISION",
+   "evidence": "Retaliation against any individual reporting in good faith is strictly prohibited and results in immediate termination of employment.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Retaliation prohibited, results in termination.",
+    "by": "model",
+    "at": "2026-11-16T14:19:32+00:00"
+   }
+  },
+  {
+   "id": "x-c301308da7",
+   "source": "zensar:F-02-U002",
+   "target": "entity:zensar:f-02-u002-risk-205e2cf8",
+   "type": "HAS_RISK",
+   "evidence": "Requires Verification – Official daily working hours and flexible band parameters should be confirmed with the respective practice HRBP.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "unsure",
     "keep": false,
-    "reason": "Sentence about onboarding credentials and portal login; source 'Acquisition integration' unrelated.",
+    "reason": "Verification note, not really a risk; weak link.",
     "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
-   "id": "x-27b39743dd",
-   "source": "concept:client-service-desk",
-   "target": "concept:project-delay-pattern",
-   "type": "RELATED_TO",
-   "evidence": "24-Hour Account Synchronization Delay Notice: For newly onboarded associates and interns, directory identity synchronization between Active Directory and ServiceNow / IS Service Desk requires up to twenty-four (24) hours following network ID creation.",
-   "by": "code",
-   "sentences": 1,
-   "full_names": 0,
+   "id": "x-dc1ea8e45f",
+   "source": "zensar:F-02-U002",
+   "target": "entity:zensar:f-02-u002-risk-b4e6b5cf",
+   "type": "HAS_RISK",
+   "evidence": "Information Not Found – Official shift allowance slabs, night shift cab transport eligibility, and rotational shift rosters require confirmation from Practice HR Operations.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "not_supported",
+    "verdict": "unsure",
     "keep": false,
-    "reason": "Sync delay is not a project delay pattern.",
+    "reason": "Missing information gap, loosely a risk.",
     "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
+   }
+  },
+  {
+   "id": "x-7eab391787",
+   "source": "zensar:F-02-U002",
+   "target": "entity:zensar:f-02-u002-risk-947fd94a",
+   "type": "HAS_RISK",
+   "evidence": "If an associate fails to submit timesheets within the authorized 10-day lookback window, the missing period is classified by the system as unauthorized absence.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Missed timesheets become unauthorized absence; a real risk.",
+    "by": "model",
+    "at": "2026-11-16T14:19:32+00:00"
+   }
+  },
+  {
+   "id": "x-a0a262c630",
+   "source": "zensar:F-02-U002",
+   "target": "entity:zensar:f-02-u002-action-aae64707",
+   "type": "HAS_ACTION",
+   "evidence": "Contact the IT Helpdesk at IThelpdesk@zensar.com or raise an emergency ticket via the IS Service Desk Portal within 1 hour of identifying the incident.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Incident reporting action within 1 hour.",
+    "by": "model",
+    "at": "2026-11-16T14:19:32+00:00"
+   }
+  },
+  {
+   "id": "x-be072020da",
+   "source": "zensar:F-02-U002",
+   "target": "entity:zensar:f-02-u002-decision-b6674df8",
+   "type": "HAS_DECISION",
+   "evidence": "Associates are strictly discouraged from contacting IT engineers informally via chat without an open ticket, as formal ticketing ensures accountability and SLA tracking.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Rule against informal contact without ticket.",
+    "by": "model",
+    "at": "2026-11-16T14:19:32+00:00"
+   }
+  },
+  {
+   "id": "x-c00f30adc1",
+   "source": "zensar:F-02-U002",
+   "target": "entity:zensar:f-02-u002-action-cf651811",
+   "type": "HAS_ACTION",
+   "evidence": "ZenExpense accelerates reimbursement turnaround by 67%—submit claims within 15 days of travel.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Claims should be submitted within 15 days.",
+    "by": "model",
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
@@ -318,23 +456,7 @@
    }
   },
   {
-   "id": "x-378aced7ac",
-   "source": "entity:zensar:zensar-kharadi-knowledge-park",
-   "target": "entity:zensar:pune",
-   "type": "PART_OF",
-   "evidence": "Headquartered at the Zensar Kharadi Knowledge Park in Pune, Maharashtra, India, the company employs over 11,000 skilled associates across more than 30 strategic delivery hubs, innovation labs, and client executive centers worldwide.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Knowledge Park is located in Pune, where HQ sits.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
-   "id": "x-98284cddd8",
+   "id": "x-c02ca55c67",
    "source": "entity:zensar:onerpg",
    "target": "entity:zensar:cio-organization",
    "type": "MANAGED_BY",
@@ -344,13 +466,13 @@
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "CIO Organization governs OneRPG.",
+    "reason": "CIO org governs internal applications including OneRPG.",
     "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
-   "id": "x-4d2d91444c",
+   "id": "x-201fd54c60",
    "source": "entity:zensar:zenfusion",
    "target": "entity:zensar:cio-organization",
    "type": "MANAGED_BY",
@@ -360,9 +482,9 @@
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "CIO Organization governs ZenFusion.",
+    "reason": "CIO org governs ZenFusion.",
     "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
@@ -382,6 +504,38 @@
    }
   },
   {
+   "id": "x-de72ba2aa5",
+   "source": "entity:zensar:comp-off",
+   "target": "entity:zensar:pmo",
+   "type": "APPROVED_BY",
+   "evidence": "In such operational setups, working on a local declared holiday entitles the associate to either compensatory off (Comp-Off) or alternative holiday scheduling, subject to PMO authorization and client contract governance.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Comp-Off is subject to PMO authorization.",
+    "by": "model",
+    "at": "2026-11-16T06:58:06+00:00"
+   }
+  },
+  {
+   "id": "x-243dc2338b",
+   "source": "entity:zensar:timesheet",
+   "target": "entity:zensar:timesheet-portal",
+   "type": "RAISED_ON",
+   "evidence": "Associates submit time records electronically via the enterprise Timesheet Portal, accessible directly at https://timesheet.zensar.com/login or via OneRPG > My Applications > Timesheet Portal.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Timesheet submitted via portal; the 'Timesheet' source is vague and nearly restates the portal name.",
+    "by": "model",
+    "at": "2026-11-16T06:58:06+00:00"
+   }
+  },
+  {
    "id": "x-005075539b",
    "source": "entity:zensar:timesheet",
    "target": "entity:zensar:reporting-manager",
@@ -398,51 +552,19 @@
    }
   },
   {
-   "id": "x-0b82dc1773",
-   "source": "entity:zensar:timesheet",
-   "target": "entity:zensar:project-manager",
-   "type": "APPROVED_BY",
-   "evidence": "Submitted timesheets are automatically routed to the designated Project Manager (PM) or Reporting Manager for electronic review and approval in the portal.",
+   "id": "x-efa5e45685",
+   "source": "entity:zensar:flexi-leave",
+   "target": "entity:zensar:privileged-leave",
+   "type": "PRECEDES",
+   "evidence": "2. Privileged Leave (PL) Deduction: If Flexi Leave is exhausted, missing days are deducted from the accumulated Privileged Leave balance.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Timesheets routed to Project Manager for approval.",
+    "reason": "PL deducted after Flexi Leave exhausted.",
     "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
-   "id": "x-6d0fd800c8",
-   "source": "entity:zensar:onerpg",
-   "target": "entity:zensar:adselfservice",
-   "type": "ACCESSED_VIA",
-   "evidence": "The password configured via ADSelfService operates as a unified Single Sign-On (SSO) credential, controlling access to corporate Exchange webmail, OneRPG SharePoint intranet, Talent@Zensar (T@Z), Zenith ERP, ServiceNow/IS Service Desk, and Windows network domain logon.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "ADSelfService password controls OneRPG access; 'accessed via' is loose.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
-   "id": "x-ffdea6357e",
-   "source": "entity:zensar:is-service-desk",
-   "target": "entity:zensar:adselfservice",
-   "type": "ACCESSED_VIA",
-   "evidence": "The password configured via ADSelfService operates as a unified Single Sign-On (SSO) credential, controlling access to corporate Exchange webmail, OneRPG SharePoint intranet, Talent@Zensar (T@Z), Zenith ERP, ServiceNow/IS Service Desk, and Windows network domain logon.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Password via ADSelfService controls Service Desk login; relation loose.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
@@ -478,83 +600,51 @@
    }
   },
   {
-   "id": "x-be8dff95b1",
-   "source": "entity:zensar:multi-factor-authentication",
-   "target": "entity:zensar:microsoft-entra-id",
-   "type": "PART_OF",
-   "evidence": "Zensar enforces mandatory Multi-Factor Authentication across Microsoft Entra ID (formerly Azure Active Directory) for all enterprise identities.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "MFA enforced across Entra ID; 'part of' is imprecise.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
-   "id": "x-10c2da03a1",
-   "source": "entity:zensar:microsoft-intune",
-   "target": "entity:zensar:microsoft-intune-company-portal",
-   "type": "ACCESSED_VIA",
-   "evidence": "Any associate wishing to access corporate email, calendar, Microsoft Teams, or OneDrive on personal iOS or Android devices must enroll through the Microsoft Intune Company Portal application.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "unsure",
-    "keep": false,
-    "reason": "Enrollment goes through Company Portal app; Intune linked to its own portal.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
-   "id": "x-26116060e8",
-   "source": "entity:zensar:cisco-anyconnect-secure-mobility-client",
-   "target": "entity:zensar:cisco-security-service-edge",
-   "type": "USES",
-   "evidence": "Remote connectivity to Zensar's corporate network and internal applications is established using Cisco AnyConnect Secure Mobility Client connected to cloud-based Cisco Security Service Edge (SSE) infrastructure.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "AnyConnect client connects to Cisco SSE infrastructure.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
    "id": "x-5fb4c6c6d2",
    "source": "entity:zensar:is-service-desk",
    "target": "entity:zensar:onerpg",
    "type": "ACCESSED_VIA",
-   "evidence": "All IT incidents, hardware faults, software requests, and enterprise access requisitions are managed through the centralized Information Services (IS) Service Desk, accessible via OneRPG > My Applications > IS Service Desk (https://servicedesk.zensar.com).",
+   "evidence": "Access Gateways: Navigate to OneRPG > My Applications > IS Service Desk Portal or visit https://servicedesk.zensar.com directly.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Service Desk accessible via OneRPG My Applications.",
+    "reason": "Service Desk accessed through OneRPG.",
     "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
-   "id": "x-d3078fe504",
+   "id": "x-9c597ed0bc",
+   "source": "entity:zensar:access-request",
+   "target": "entity:zensar:is-service-desk",
+   "type": "RAISED_ON",
+   "evidence": "The Zensar Information Systems (IS) Service Desk serves as the central point of contact for all technical issues, hardware failures, application access requests, and infrastructure support.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Access requests are handled via IS Service Desk.",
+    "by": "model",
+    "at": "2026-11-16T14:19:32+00:00"
+   }
+  },
+  {
+   "id": "x-5ad0211065",
    "source": "entity:zensar:active-directory",
    "target": "entity:zensar:servicenow",
-   "type": "PRECEDES",
+   "type": "USES",
    "evidence": "For newly onboarded associates and interns, directory identity synchronization between Active Directory and ServiceNow / IS Service Desk requires up to twenty-four (24) hours following network ID creation.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "not_supported",
     "keep": false,
-    "reason": "Sync between systems; no precedence relation stated.",
+    "reason": "The sentence describes identity synchronization between the two systems, not one using the other.",
     "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
+    "at": "2026-11-16T06:58:06+00:00"
    }
   },
   {
@@ -569,54 +659,6 @@
     "verdict": "supported",
     "keep": true,
     "reason": "eForms accessible via OneRPG My Applications.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
-   "id": "x-e317091035",
-   "source": "entity:zensar:reporting-manager",
-   "target": "entity:zensar:project-delivery-head",
-   "type": "PRECEDES",
-   "evidence": "Once an eForm is submitted, the automated workflow routes through the associate's Reporting Manager -> Project Delivery Head -> IT Information Security (for privilege/software compliance) -> TIMS Fulfillment Team.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Workflow order: Reporting Manager then Project Delivery Head.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
-   "id": "x-60e15b39f9",
-   "source": "entity:zensar:project-delivery-head",
-   "target": "entity:zensar:it-information-security",
-   "type": "PRECEDES",
-   "evidence": "Once an eForm is submitted, the automated workflow routes through the associate's Reporting Manager -> Project Delivery Head -> IT Information Security (for privilege/software compliance) -> TIMS Fulfillment Team.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Workflow order: Delivery Head then IT Information Security.",
-    "by": "model",
-    "at": "2026-11-13T12:50:45+00:00"
-   }
-  },
-  {
-   "id": "x-db80b0c7f4",
-   "source": "entity:zensar:it-information-security",
-   "target": "entity:zensar:tim-fulfillment-team",
-   "type": "PRECEDES",
-   "evidence": "Once an eForm is submitted, the automated workflow routes through the associate's Reporting Manager -> Project Delivery Head -> IT Information Security (for privilege/software compliance) -> TIMS Fulfillment Team.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Workflow order: Information Security then TIMS Fulfillment.",
     "by": "model",
     "at": "2026-11-13T12:50:45+00:00"
    }
@@ -670,19 +712,83 @@
    }
   },
   {
-   "id": "x-f913244be3",
-   "source": "entity:zensar:is-service-desk",
-   "target": "entity:zensar:microsoft-entra-id",
-   "type": "PART_OF",
-   "evidence": "Key platforms include Microsoft Entra ID (Azure AD) for identity governance, Microsoft Intune for mobile device management, Palo Alto / Cisco VPN for remote access, and the IS Service Desk for ticket lifecycle management.",
+   "id": "x-8b84165465",
+   "source": "entity:zensar:oracle-cloud-fusion",
+   "target": "entity:zensar:zenfusion",
+   "type": "REPLACES",
+   "evidence": "HR systems at Zensar are anchored by Oracle Cloud Fusion (ZenFusion), MyLeaves, and Talent@Zensar.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "not_supported",
     "keep": false,
-    "reason": "Both are listed as separate platforms; not part-of.",
+    "reason": "ZenFusion is alias, not a replacement.",
     "by": "model",
-    "at": "2026-11-13T12:50:49+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
+   }
+  },
+  {
+   "id": "x-6b4ba5eb14",
+   "source": "entity:zensar:onerpg",
+   "target": "entity:zensar:corporate-hr",
+   "type": "MANAGED_BY",
+   "evidence": "Official company policies, holiday lists, and organizational guidelines are published on OneRPG > Policies & Guidelines and updated annually by Corporate HR.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "Corporate HR updates the content published on OneRPG, not OneRPG itself.",
+    "by": "model",
+    "at": "2026-11-16T06:58:06+00:00"
+   }
+  },
+  {
+   "id": "x-7d494d9ab9",
+   "source": "entity:zensar:tim",
+   "target": "entity:zensar:is-service-desk",
+   "type": "USES",
+   "evidence": "To provide localized, real-time technical support across campuses, TIMS maintains dedicated regional telephone lines and email helpdesks operating alongside the centralized IS Service Desk ticketing system.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": false,
+    "reason": "TIMS operates alongside the IS Service Desk rather than using it.",
+    "by": "model",
+    "at": "2026-11-16T06:58:06+00:00"
+   }
+  },
+  {
+   "id": "x-a372dd1d58",
+   "source": "entity:zensar:coo-organization",
+   "target": "entity:zensar:zendeavor",
+   "type": "USES",
+   "evidence": "COO Organization | Operations, Quality & Delivery Governance | Resource utilization (ZenDeavor), project margins, delivery quality assurance, bench governance.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "COO org uses ZenDeavor for resource utilization.",
+    "by": "model",
+    "at": "2026-11-16T14:19:32+00:00"
+   }
+  },
+  {
+   "id": "x-eea1f975fb",
+   "source": "entity:zensar:privileged-leave",
+   "target": "entity:zensar:loss-of-pay",
+   "type": "PRECEDES",
+   "evidence": "Automated Deduction Hierarchy: Missing Timesheet -> Flexi Leave -> Privileged Leave -> Loss of Pay (LOP).",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Hierarchy shows PL before LOP.",
+    "by": "model",
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
@@ -718,19 +824,19 @@
    }
   },
   {
-   "id": "x-2de7730c78",
-   "source": "entity:zensar:myleave",
-   "target": "entity:zensar:onerpg",
-   "type": "ACCESSED_VIA",
-   "evidence": "MyLeaves | Leave Management | Leave balance inquiry, annual leave planning, application, and manager approvals. | OneRPG > My Applications > MyLeaves",
+   "id": "x-b7afd4f969",
+   "source": "entity:zensar:pulse-learning-lms",
+   "target": "entity:zensar:learning-development",
+   "type": "OWNED_BY",
+   "evidence": "Pulse Learning (LMS) | Learning & Development | Mandatory compliance courses, technical certifications, upskilling modules. | OneRPG > My Applications > Learning",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Access path given for MyLeaves via OneRPG.",
+    "reason": "Table lists L&D as owner of LMS.",
     "by": "model",
-    "at": "2026-11-13T12:50:49+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
@@ -766,10 +872,10 @@
    }
   },
   {
-   "id": "x-9c808cff3e",
+   "id": "x-834b6e1b8f",
    "source": "entity:zensar:hr-connect-portal",
    "target": "entity:zensar:onerpg",
-   "type": "PART_OF",
+   "type": "ACCESSED_VIA",
    "evidence": "HR Connect: Submit HR policy inquiries, certificate requests, and general questions via the HR Connect portal on OneRPG.",
    "by": "model",
    "status": "proposed",
@@ -778,23 +884,23 @@
     "keep": true,
     "reason": "HR Connect portal is on OneRPG.",
     "by": "model",
-    "at": "2026-11-13T12:50:49+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
-   "id": "x-edd40954fd",
-   "source": "entity:zensar:zent-e-support-team",
-   "target": "entity:zensar:zentravel",
-   "type": "USES",
-   "evidence": "ZenT&E Travel Support | Assistance with business travel, flights, hotels, and expense claims. | ZenT&E Support Team / ZenTravel Portal | Standard Business Hours",
+   "id": "x-65ce33860d",
+   "source": "entity:zensar:ethic-whistleblower-committee",
+   "target": "entity:zensar:whistleblower-officer",
+   "type": "MANAGED_BY",
+   "evidence": "Ethics & Whistleblower Committee | Reporting financial fraud, corruption, severe Code of Conduct violations. | Whistleblower Officer / Legal Team | Anonymous / Protected",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
+    "verdict": "supported",
     "keep": true,
-    "reason": "Support team/ZenTravel Portal listed as channel; use implied loosely.",
+    "reason": "Table gives Whistleblower Officer as handler.",
     "by": "model",
-    "at": "2026-11-13T12:50:49+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   },
   {
@@ -814,20 +920,58 @@
    }
   },
   {
-   "id": "x-ef3bf96c47",
-   "source": "entity:zensar:ethic-whistleblower-committee",
-   "target": "entity:zensar:whistleblower-officer-legal-team",
-   "type": "MANAGED_BY",
-   "evidence": "Ethics & Whistleblower Committee | Reporting financial fraud, corruption, severe Code of Conduct violations. | Whistleblower Officer / Legal Team | Anonymous / Protected",
+   "id": "x-4b98d2b53a",
+   "source": "entity:zensar:campu-security-emergency",
+   "target": "entity:zensar:security-control-room",
+   "type": "PROVIDED_BY",
+   "evidence": "Campus Security Emergency | Immediate physical emergencies, medical distress, fire evacuation. | Security Control Room (Ext: 1111) | Immediate 24/7 Response",
    "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
+    "verdict": "supported",
     "keep": true,
-    "reason": "Table row lists officer/legal team as handler, ownership implied.",
+    "reason": "Security Control Room handles campus emergencies.",
     "by": "model",
-    "at": "2026-11-13T12:50:49+00:00"
+    "at": "2026-11-16T14:19:32+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 3,
+ "model_counts": {
+  "parts": 18,
+  "parts_read": 18,
+  "entities_proposed": 148,
+  "entities_kept": 38,
+  "links_proposed": 61,
+  "links_kept": 31,
+  "statements_proposed": 20,
+  "statements_kept": 8
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 18,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 79911,
+    "tokens_out": 11433
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 3539,
+    "tokens_out": 1136
+   }
+  }
+ }
 }

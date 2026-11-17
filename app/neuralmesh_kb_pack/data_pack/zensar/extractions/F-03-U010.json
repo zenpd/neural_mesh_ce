@@ -1,11 +1,11 @@
 {
  "document": "zensar:F-03-U010",
- "made": "2026-11-13T12:23:39+00:00",
+ "made": "2026-11-16T14:21:57+00:00",
  "model": "made, 3 of 3 parts read",
  "entities": [
   {
    "id": "entity:zensar:reconciliation-job",
-   "type": "System",
+   "type": "Process",
    "name": "reconciliation job",
    "by": "model"
   },
@@ -16,43 +16,53 @@
    "by": "model"
   },
   {
-   "id": "entity:zensar:ledger-team",
-   "type": "Team",
-   "name": "ledger team",
+   "id": "entity:zensar:f-03-u010-decision-b5304ba1",
+   "type": "Decision",
+   "name": "Keep retry change in sprint; move optional reconciliation metadata",
+   "sentence": "For the record, keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
    "by": "model"
   },
   {
-   "id": "entity:zensar:schema-diff",
-   "type": "Form",
-   "name": "schema diff",
+   "id": "entity:zensar:f-03-u010-action-03c4d062",
+   "type": "Action",
+   "name": "Publish schema diff and get ledger team review by 3",
+   "sentence": "A participant will publish the schema diff and get a review from the ledger team by 3 p.m. tomorrow; whether the legacy partner feed needs a temporary compatibility field remains unresolved.",
    "by": "model"
-  },
-  {
-   "id": "entity:zensar:settlement-reference-field",
-   "type": "Form",
-   "name": "settlement-reference field",
-   "by": "model"
-  },
-  {
-   "id": "entity:zensar:f-03-u010-risk-f029eb0e",
-   "type": "Risk",
-   "name": "Reconciliation schema sign-off",
-   "sentence": "We have the staging dashboard shows 96 percent successful retries across the latest test batch, and the signal I am watching is the remaining blocker is the reconciliation schema sign-off.",
-   "by": "code"
   },
   {
    "id": "entity:zensar:f-03-u010-risk-bc0ade17",
    "type": "Risk",
-   "name": "Late schema change could invalidate the migration already prepared",
+   "name": "Late schema change could invalidate the prepared migration",
    "sentence": "My concern is a late schema change could invalidate the migration already prepared.",
-   "by": "code"
+   "by": "model"
   },
   {
-   "id": "entity:zensar:f-03-u010-risk-71f224e8",
+   "id": "entity:zensar:f-03-u010-risk-8f5289bc",
    "type": "Risk",
-   "name": "Reconciliation schema sign-off is still the measure that matters",
-   "sentence": "The latest evidence is the staging dashboard shows 96 percent successful retries across the latest test batch; the remaining blocker is the reconciliation schema sign-off is still the measure that matters.",
-   "by": "code"
+   "name": "Legacy partner feed may need a temporary compatibility field",
+   "sentence": "We can freeze the field names today and keep the optional metadata out of this release.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u010-decision-c3090342",
+   "type": "Decision",
+   "name": "Keep retry change in sprint; defer optional reconciliation metadata",
+   "sentence": "We will proceed on this basis: keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u010-action-e5d4f024",
+   "type": "Action",
+   "name": "Publish schema diff and get ledger team review by 3",
+   "sentence": "A participant will publish the schema diff and get a review from the ledger team by 3 p.m. tomorrow.",
+   "by": "model"
+  },
+  {
+   "id": "entity:zensar:f-03-u010-risk-b76ce0c4",
+   "type": "Risk",
+   "name": "Late schema change could invalidate prepared migration",
+   "sentence": "I want to challenge one assumption: a late schema change could invalidate the migration already prepared.",
+   "by": "model"
   },
   {
    "id": "entity:zensar:f-03-u010-action-dcc456ea",
@@ -60,38 +70,39 @@
    "name": "Ship the stable retry path first and feature-flag the compatibility ...",
    "sentence": "A practical next step is to ship the stable retry path first and feature-flag the compatibility field.",
    "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u010-action-d0c1a25c",
-   "type": "Action",
-   "name": "Publish the schema diff and get a review from the ...",
-   "sentence": "The follow-up is to publish the schema diff and get a review from the ledger team by 3 p.m.",
-   "by": "code"
-  },
-  {
-   "id": "entity:zensar:f-03-u010-decision-fa4058ac",
-   "type": "Decision",
-   "name": "Not a claim that the risk is gone: keep the ...",
-   "sentence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
-   "by": "code"
   }
  ],
  "links": [
   {
-   "id": "x-c73febe1da",
+   "id": "x-823c20b4d0",
    "source": "zensar:F-03-U010",
-   "target": "entity:zensar:f-03-u010-risk-f029eb0e",
-   "type": "HAS_RISK",
-   "evidence": "We have the staging dashboard shows 96 percent successful retries across the latest test batch, and the signal I am watching is the remaining blocker is the reconciliation schema sign-off.",
-   "by": "code",
-   "sentences": 1,
+   "target": "entity:zensar:f-03-u010-decision-b5304ba1",
+   "type": "HAS_DECISION",
+   "evidence": "For the record, keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Sentence names schema sign-off as remaining blocker.",
+    "reason": "Sentence states the decision to keep retry change and move metadata.",
     "by": "model",
-    "at": "2026-11-13T12:51:50+00:00"
+    "at": "2026-11-16T14:22:00+00:00"
+   }
+  },
+  {
+   "id": "x-6003a21bb7",
+   "source": "zensar:F-03-U010",
+   "target": "entity:zensar:f-03-u010-action-03c4d062",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will publish the schema diff and get a review from the ledger team by 3 p.m. tomorrow; whether the legacy partner feed needs a temporary compatibility field remains unresolved.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Action to publish schema diff and get ledger review is stated.",
+    "by": "model",
+    "at": "2026-11-16T14:22:00+00:00"
    }
   },
   {
@@ -100,8 +111,7 @@
    "target": "entity:zensar:f-03-u010-risk-bc0ade17",
    "type": "HAS_RISK",
    "evidence": "My concern is a late schema change could invalidate the migration already prepared.",
-   "by": "code",
-   "sentences": 1,
+   "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
@@ -112,20 +122,67 @@
    }
   },
   {
-   "id": "x-0894cd8bcf",
+   "id": "x-e2a8d7992a",
    "source": "zensar:F-03-U010",
-   "target": "entity:zensar:f-03-u010-risk-71f224e8",
+   "target": "entity:zensar:f-03-u010-risk-8f5289bc",
    "type": "HAS_RISK",
-   "evidence": "The latest evidence is the staging dashboard shows 96 percent successful retries across the latest test batch; the remaining blocker is the reconciliation schema sign-off is still the measure that matters.",
-   "by": "code",
-   "sentences": 1,
+   "evidence": "We can freeze the field names today and keep the optional metadata out of this release.",
+   "by": "model",
    "status": "proposed",
    "check": {
-    "verdict": "unsure",
+    "verdict": "not_supported",
     "keep": false,
-    "reason": "Blocker stated, but target text is garbled phrasing, not a clean risk.",
+    "reason": "Sentence is about freezing field names, not a legacy feed risk.",
     "by": "model",
-    "at": "2026-11-13T12:51:50+00:00"
+    "at": "2026-11-16T14:22:00+00:00"
+   }
+  },
+  {
+   "id": "x-a75a257db2",
+   "source": "zensar:F-03-U010",
+   "target": "entity:zensar:f-03-u010-decision-c3090342",
+   "type": "HAS_DECISION",
+   "evidence": "We will proceed on this basis: keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Decision stated nearly verbatim in the sentence.",
+    "by": "model",
+    "at": "2026-11-16T14:22:00+00:00"
+   }
+  },
+  {
+   "id": "x-1129cd129b",
+   "source": "zensar:F-03-U010",
+   "target": "entity:zensar:f-03-u010-action-e5d4f024",
+   "type": "HAS_ACTION",
+   "evidence": "A participant will publish the schema diff and get a review from the ledger team by 3 p.m. tomorrow.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence states the action and deadline.",
+    "by": "model",
+    "at": "2026-11-16T14:22:00+00:00"
+   }
+  },
+  {
+   "id": "x-5aa9f39c20",
+   "source": "zensar:F-03-U010",
+   "target": "entity:zensar:f-03-u010-risk-b76ce0c4",
+   "type": "HAS_RISK",
+   "evidence": "I want to challenge one assumption: a late schema change could invalidate the migration already prepared.",
+   "by": "model",
+   "status": "proposed",
+   "check": {
+    "verdict": "supported",
+    "keep": true,
+    "reason": "Sentence names the risk of a late schema change invalidating migration.",
+    "by": "model",
+    "at": "2026-11-16T14:22:00+00:00"
    }
   },
   {
@@ -146,103 +203,58 @@
    }
   },
   {
-   "id": "x-95238f11e7",
-   "source": "zensar:F-03-U010",
-   "target": "entity:zensar:f-03-u010-action-d0c1a25c",
-   "type": "HAS_ACTION",
-   "evidence": "The follow-up is to publish the schema diff and get a review from the ledger team by 3 p.m.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Stated follow-up action with deadline.",
-    "by": "model",
-    "at": "2026-11-13T12:51:50+00:00"
-   }
-  },
-  {
-   "id": "x-08c384c590",
-   "source": "zensar:F-03-U010",
-   "target": "entity:zensar:f-03-u010-decision-fa4058ac",
-   "type": "HAS_DECISION",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Working agreement captured as decision.",
-    "by": "model",
-    "at": "2026-11-13T12:51:50+00:00"
-   }
-  },
-  {
-   "id": "x-e6843e783e",
-   "source": "entity:zensar:f-03-u010-decision-fa4058ac",
-   "target": "concept:overseas-mobilisation-terms",
-   "type": "ABOUT",
-   "evidence": "Let's capture that as a working agreement, not a claim that the risk is gone: keep the retry change in the current sprint and move optional reconciliation metadata to the next sprint.",
-   "by": "code",
-   "sentences": 1,
-   "status": "proposed",
-   "check": {
-    "verdict": "not_supported",
-    "keep": false,
-    "reason": "Sentence has nothing about labour or payment terms.",
-    "by": "model",
-    "at": "2026-11-13T12:51:50+00:00"
-   }
-  },
-  {
    "id": "x-5fd570adba",
    "source": "entity:zensar:reconciliation-job",
    "target": "entity:zensar:data-contract-review",
    "type": "REQUIRES",
-   "evidence": "Noah Williams: The current picture is the retry change is merged, but the reconciliation job is waiting on a data contract review.",
+   "evidence": "The current picture is the retry change is merged, but the reconciliation job is waiting on a data contract review.",
    "by": "model",
    "status": "proposed",
    "check": {
     "verdict": "supported",
     "keep": true,
-    "reason": "Job is waiting on data contract review.",
+    "reason": "Job is explicitly waiting on a data contract review.",
     "by": "model",
-    "at": "2026-11-13T12:51:50+00:00"
-   }
-  },
-  {
-   "id": "x-eb9c37f26c",
-   "source": "entity:zensar:schema-diff",
-   "target": "entity:zensar:ledger-team",
-   "type": "APPROVED_BY",
-   "evidence": "Noah Williams will publish the schema diff and get a review from the ledger team by 3 p.m. tomorrow; whether the legacy partner feed needs a temporary compatibility field remains unresolved.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Schema diff to be reviewed by ledger team.",
-    "by": "model",
-    "at": "2026-11-13T12:51:50+00:00"
-   }
-  },
-  {
-   "id": "x-b9e555bfe7",
-   "source": "entity:zensar:settlement-reference-field",
-   "target": "entity:zensar:ledger-team",
-   "type": "APPROVED_BY",
-   "evidence": "The dependency is the ledger team must confirm the settlement-reference field.",
-   "by": "model",
-   "status": "proposed",
-   "check": {
-    "verdict": "supported",
-    "keep": true,
-    "reason": "Ledger team must confirm the field.",
-    "by": "model",
-    "at": "2026-11-13T12:51:50+00:00"
+    "at": "2026-11-16T06:54:01+00:00"
    }
   }
- ]
+ ],
+ "names_replaced": 12,
+ "model_counts": {
+  "parts": 3,
+  "parts_read": 3,
+  "entities_proposed": 3,
+  "entities_kept": 2,
+  "links_proposed": 1,
+  "links_kept": 1,
+  "statements_proposed": 11,
+  "statements_kept": 7
+ },
+ "made_by": {
+  "policy": "model_policy.dev-llm.json",
+  "steps": {
+   "extract": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_extract_v5",
+    "made": 3,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 9871,
+    "tokens_out": 1284
+   },
+   "verify": {
+    "model": "claude-sonnet-5-5",
+    "tier": "cloud",
+    "prompt": "mesh_verify_v2",
+    "made": 1,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1244,
+    "tokens_out": 322
+   }
+  }
+ }
 }
