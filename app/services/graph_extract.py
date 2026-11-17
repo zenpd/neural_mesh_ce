@@ -404,7 +404,7 @@ def topic_sentence(rt: Any, text: str, concept_id: str) -> str | None:
     return None
 
 
-def check_topics(rt: Any, record: dict[str, Any], call_model: Callable) -> dict[str, dict[str, str]]:
+def check_topics(rt: Any, record: dict[str, Any], call_model: Callable, people: dict[str, str] | None = None) -> dict[str, dict[str, str]]:
     # a topic the person tagged is theirs: it is never judged, so never taken off
     """Whether the document is about each topic it was linked to at upload. A topic whose name stands in no sentence was
     matched only by words that stand apart in the text, and is not supported. The others are judged by the model from
@@ -419,6 +419,7 @@ def check_topics(rt: Any, record: dict[str, Any], call_model: Callable) -> dict[
         if cid not in g or matches.get(cid) == "tag":
             continue
         sentence = topic_sentence(rt, doc.get("body") or "", cid)
+        sentence = without_speaker(sentence, people or {}) if sentence else sentence  # kept in the record, so with roles for names
         if sentence is None:
             out[cid] = {"verdict": "not_supported", "reason": "the name of the topic stands in no sentence", "by": "code", "at": _now()}
         else:
@@ -506,7 +507,7 @@ def _parse(reply: str | None) -> dict[str, Any] | None:
             return data
     except ValueError:
         pass
-    entities, links = [], []
+    entities, links, people, stated = [], [], [], []
     for piece in re.findall(r"\{[^{}]*\}", cleaned):
         try:
             item = json.loads(piece)
@@ -514,9 +515,13 @@ def _parse(reply: str | None) -> dict[str, Any] | None:
             continue
         if isinstance(item, dict) and "source" in item and "target" in item:
             links.append(item)
+        elif isinstance(item, dict) and "kind" in item and "sentence" in item:
+            stated.append(item)
+        elif isinstance(item, dict) and "name" in item and "role" in item and "type" not in item:
+            people.append(item)
         elif isinstance(item, dict) and "name" in item:
             entities.append(item)
-    return {"entities": entities, "links": links} if entities or links else None
+    return {"entities": entities, "links": links, "people": people, "statements": stated} if entities or links or people or stated else None
 
 
 def _words(text: str) -> str:
@@ -535,6 +540,156 @@ def entity_type(kind: str) -> str:
     return RESERVED_TYPES.get(kind.casefold(), kind[:1].upper() + kind[1:])
 
 
+
+# People named in a text. Their names are replaced before an evidence sentence or a statement is kept, so that a graph,
+# its download and its API carry roles, never names (the review of 13 November, finding 10)
+PERSON_WORDS_MAX = 4
+PARTICIPANT = "a participant"
+TRANSCRIPT_SHARE = 0.4  # lines with a name in front, of all lines, from which a text is read as a transcript
+# words that stand in front of a colon at the start of a line and are labels, not speakers
+_LABELS = frozenset("""note notes ans faq action actions decision decisions risk risks summary agenda date time subject attendees
+owner owners status question answer q a example step title topic next outcome context background item items update
+updates comment comments issue issues follow followup up minutes meeting call purpose goal goals result results
+location venue duration chair facilitator host speaker speakers participants present absent from to cc re fwd
+reference ref version tip warning important caution source sources input output response request prompt user
+assistant system name role team email phone mobile policy scope objective objectives""".split())
+
+
+def speakers(text: str) -> set[str]:
+    """The names written in front of the lines of a transcript ("Asha Rao: we agreed ..."), each one that stands there at
+    least twice. A text is read as a transcript only when at least TRANSCRIPT_SHARE of its lines start so, which leaves
+    out the headings and the "Q1:" of a manual. A label such as "Note:" or "Action:", or a word with a digit, is not a
+    speaker."""
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    count: Counter[str] = Counter()
+    spoken = 0
+    for line in lines:
+        m = _SPEAKER.match(line)
+        if not m:
+            continue
+        spoken += 1
+        for name in re.findall(r"([A-Z][\w.'-]+(?: [A-Z][\w.'-]+){0,3}):\s+", m.group(0)):
+            words = name.split()
+            if (len(words) <= PERSON_WORDS_MAX and not any(c.isdigit() for c in name)
+                    and not any(w.casefold().strip(".") in _LABELS for w in words)):
+                count[name] += 1
+    if not lines or spoken < TRANSCRIPT_SHARE * len(lines):
+        return set()
+    return {name for name, n in count.items() if n >= 2}
+
+
+def people_map(text: str, listed: list[dict[str, Any]] = (), not_people: set[str] = frozenset()) -> dict[str, str]:
+    """{name as the text writes it: what stands in its place}: the role the text states for the person, or "a
+    participant". From the people the model lists (kept only when the name is in the text and is not a known role word)
+    and the speakers of a transcript. ``not_people`` are the names of the things and topics of the document, in small
+    letters: a name among them is never taken for a person. The first and the last word of a full name stand in alone too, unless the text
+    also uses that word in small letters, which makes it an ordinary word ("Will", "Grace")."""
+    flat = _words(text)
+    lower = set(re.findall(r"\b[a-z][\w'-]*\b", text or ""))
+    out: dict[str, str] = {}
+    spoken = speakers(text)
+    for item in listed:
+        name = _line(item.get("name") or "")
+        role = _line(item.get("role") or "")
+        words = name.split()
+        if not 1 <= len(words) <= PERSON_WORDS_MAX or not name[:1].isupper() or _words(name) not in flat:
+            continue
+        if role and (len(role.split()) > 6 or _words(role) not in flat or _words(name) in _words(role)):
+            role = ""
+        if len(words) == 1 and name.casefold() in lower:
+            continue  # a word the text also uses as an ordinary word
+        if name.casefold() in not_people and not role and name not in spoken:
+            continue  # the model listed it as a thing too, and neither a stated role nor a line it speaks shows a person
+        out.setdefault(name, f"the {role}" if role and not role.lower().startswith(("the ", "a ", "an ")) else (role or PARTICIPANT))
+    for name in spoken:
+        out.setdefault(name, PARTICIPANT)
+    for name, stand in list(out.items()):
+        words = name.split()
+        if len(words) > 1:
+            for word in (words[0], words[-1]):
+                if len(word) >= 3 and word.casefold() not in lower and word.casefold() not in _LABELS:
+                    out.setdefault(word, stand)
+    return out
+
+
+def hide_people(text: str, people: dict[str, str]) -> str:
+    """The text with every name of ``people`` replaced by its role or "a participant", the longest name first, and a
+    capital letter where the name began a sentence."""
+    if not text or not people:
+        return text
+    pattern = re.compile(r"(?<![\w])(" + "|".join(re.escape(n) for n in sorted(people, key=len, reverse=True)) + r")(?![\w])")
+
+    def put(m: re.Match[str]) -> str:
+        stand = people[m.group(1)]
+        before = text[:m.start()].rstrip()
+        return stand[:1].upper() + stand[1:] if not before or before[-1] in ".!?:\n" else stand
+    return pattern.sub(put, text)
+
+
+def without_speaker(text: str, people: dict[str, str]) -> str:
+    """The sentence without the name of the person who said it in front ("Asha Rao: we agreed ..." gives "we agreed
+    ..."), then with every other name replaced (hide_people)."""
+    if not text or not people:
+        return text
+    lead = re.compile(r"^(?:(?:" + "|".join(re.escape(n) for n in sorted(people, key=len, reverse=True)) + r"):\s+)+")
+    return hide_people(lead.sub("", text), people)
+
+
+def names_person(text: str, people: dict[str, str]) -> bool:
+    return bool(people) and hide_people(text, people) != text
+
+
+_HEADING = re.compile(r"^(?:#{1,4}\s+\S.{1,90}|\d+(?:\.\d+){0,3}\.?\s+[A-Z].{1,80}|[A-Z][A-Z0-9 ,&/'-]{5,70})$")
+HEADING_LOOK_BACK = 20_000  # characters before a part searched for its heading
+
+
+def heading_before(text: str, start: int) -> str | None:
+    """The last heading before a position of the text: a Markdown heading, a numbered heading ("4.2 Leave policy") or a
+    line in capitals. None for the first part and for a text with no such line."""
+    for line in reversed(text[max(0, start - HEADING_LOOK_BACK):start].splitlines()):
+        line = line.strip()
+        if _HEADING.match(line) and not line.endswith((".", ",", ":", "?")):
+            return _line(line.lstrip("# "))[:90]
+    return None
+
+
+STATEMENT_KINDS = {"decision": ("Decision", "HAS_DECISION"), "action": ("Action", "HAS_ACTION"), "risk": ("Risk", "HAS_RISK")}
+MODEL_STATEMENT_CHARS = (25, 320)
+
+
+def model_statements(rt: Any, node: str, doc_id: str, text: str, concept_ids: list[str], listed: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(entities, links) for the decisions, actions and risks the model lists, however they are worded. Code keeps one
+    only when its kind is one of the three, its sentence is in the text word for word and is no question, and its name
+    is short. The same caps as code_statements: STATEMENTS_EACH of a kind and STATEMENTS_MAX for a document. The id comes
+    from the sentence as in code_statements, so a statement found both ways is one entity."""
+    names = _names(rt, concept_ids)
+    flat = _words(text)
+    local = doc_id.split(":", 1)[1]
+    entities: list[dict[str, Any]] = []
+    links: list[dict[str, Any]] = []
+    kept: dict[str, int] = {}
+    seen: set[str] = set()
+    for item in listed:
+        kind = STATEMENT_KINDS.get(str(item.get("kind") or "").strip().casefold())
+        sentence = _SPEAKER.sub("", _line(item.get("sentence") or "")).strip()
+        name = " ".join(_line(item.get("name") or "").rstrip(".").split()[:STATEMENT_WORDS])
+        said = _words(sentence)
+        if (kind is None or not name or sentence.endswith("?") or not MODEL_STATEMENT_CHARS[0] <= len(sentence) <= MODEL_STATEMENT_CHARS[1]
+                or len(said) <= 2 or said not in flat or sentence.casefold() in seen or kept.get(kind[0], 0) >= STATEMENTS_EACH):
+            continue
+        seen.add(sentence.casefold())
+        kept[kind[0]] = kept.get(kind[0], 0) + 1
+        eid = f"entity:{node}:{_slug(local)}-{kind[0].lower()}-{hashlib.sha256(sentence.casefold().encode()).hexdigest()[:8]}"
+        entities.append({"id": eid, "type": kind[0], "name": name[:1].upper() + name[1:], "sentence": sentence, "by": "model"})
+        links.append({"source": doc_id, "target": eid, "type": kind[1], "evidence": sentence[:EVIDENCE_MAX], "by": "model"})
+        tokens = norm_tokens(sentence)
+        about = [cid for cid, phrases in sorted(names.items()) if any(_phrase_in(p, tokens) for p in phrases)][:STATEMENT_TOPICS]
+        links += [{"source": eid, "target": cid, "type": "ABOUT", "evidence": sentence[:EVIDENCE_MAX], "by": "code", "sentences": 1} for cid in about]
+        if len(entities) >= STATEMENTS_MAX:
+            break
+    return entities, links
+
+
 def _parts(text: str) -> list[str]:
     """The whole text as the model reads it: one part when it fits one call, otherwise parts of up to MODEL_TEXT_CHARS
     that follow each other without a gap, each ended at a line break or, where there is none, at the end of a sentence,
@@ -551,7 +706,8 @@ def _parts(text: str) -> list[str]:
 
 
 def model_part(rt: Any, node: str, text: str, concept_ids: list[str], call_model: Callable | None,
-               existing: list[tuple[str, str]] = ()) -> tuple[list[dict], list[dict], str]:
+               existing: list[tuple[str, str]] = (), people: list[dict[str, str]] | None = None,
+               counts: dict[str, int] | None = None, title: str = "", stated: list[dict[str, Any]] | None = None) -> tuple[list[dict], list[dict], str]:
     """(entities, links, note). The model proposes, code keeps only what the text holds. A text longer than one call is
     read in parts (_parts), and what the parts give is put together under the same checks. ``existing`` are the things
     already in the graph as (name, type): the model is asked to write their names the same way, and a thing it names so
@@ -573,20 +729,29 @@ def model_part(rt: Any, node: str, text: str, concept_ids: list[str], call_model
     if shown:
         head += "\n\nThings already in the graph:\n" + "\n".join(f"- {name} ({kind})" for name, kind in shown)
 
-    def read(part: str) -> dict[str, Any] | None:
-        user = f"{head}\n\nText:\n{part}"
+    starts = [sum(len(x) for x in parts[:i]) for i in range(len(parts))]
+
+    def read(i: int) -> dict[str, Any] | None:
+        # each part is read by itself, so it is told the document it belongs to and the heading it stands under
+        under = heading_before(text, starts[i])
+        where = f"Document: {title or 'untitled'}. Part {i + 1} of {len(parts)}." + (f" Under the heading: {under}." if under else "")
+        user = f"{head}\n\n{where}\n\nText:\n{parts[i]}"
         return _parse(call_model("extract", prompt.text, user, prompt.version))
 
     if len(parts) == 1:
-        answers = [read(parts[0])]
+        answers = [read(0)]
     else:  # the parts are read side by side and put together in the order of the text
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=MODEL_WORKERS) as pool:
-            answers = list(pool.map(read, parts))
+            answers = list(pool.map(read, range(len(parts))))
     replies = [data for data in answers if data is not None]
     if not replies:
         return [], [], "the model was not asked or gave no usable reply"
     flat = _words(text)
+    if stated is not None:  # the decisions, actions and risks the model lists, checked in model_statements
+        stated += [x for data in replies for x in data.get("statements") or [] if isinstance(x, dict)]
+    if people is not None:  # the people the model names, for hide_people. Kept only when the name is in the text
+        people += [p for data in replies for p in data.get("people") or [] if isinstance(p, dict)]
     by_name: dict[str, str] = {label.casefold(): cid for cid, label in known.items()}
     old_ids = {thing_id(node, name) for name, _ in shown}
     for name, kind in shown:
@@ -638,6 +803,11 @@ def model_part(rt: Any, node: str, text: str, concept_ids: list[str], call_model
     used = {x for link in links for x in (link["source"], link["target"])}
     reused = [{"id": eid, "type": old_kind[eid], "name": next(n for n, _ in shown if thing_id(node, n) == eid), "by": "model", "existing": True}
               for eid in sorted(used & old_ids)]
+    if counts is not None:  # what the model proposed against what the checks kept, so a drop in quality can be traced
+        kept_things = [e for e in entities.values() if e["id"] in used]
+        counts.update(parts=len(parts), parts_read=len(replies),
+                      entities_proposed=sum(len(data.get("entities") or []) for data in replies), entities_kept=len(kept_things) + len(used & old_ids),
+                      links_proposed=sum(len(data.get("links") or []) for data in replies), links_kept=len(links))
     note = "made" if len(parts) == 1 else f"made, {len(replies)} of {len(parts)} parts read" + ("" if sum(len(p) for p in parts) >= len(text) else f", the text after {MODEL_PARTS * MODEL_TEXT_CHARS:,} characters not read")
     return [e for e in entities.values() if e["id"] in used] + reused, links, note
 
@@ -649,15 +819,44 @@ def extract(rt: Any, node: str, record: dict[str, Any], call_model: Callable | N
     document = record["document"]
     text = document.get("body") or ""
     concepts = list(document.get("concepts") or [])
-    entities, model_links, note = model_part(rt, node, text, concepts, call_model, existing)
-    statements, statement_links = code_statements(rt, node, document["id"], text, concepts)
+    listed: list[dict[str, str]] = []
+    counts: dict[str, int] = {}
+    stated: list[dict[str, Any]] = []
+    entities, model_links, note = model_part(rt, node, text, concepts, call_model, existing, listed, counts, title=str(document.get("title") or ""), stated=stated)
+    # the decisions, actions and risks: the ones the model lists first, then the ones in the set wordings, which are all
+    # there is when no model read the text. One sentence is one statement, and the caps hold for both together
+    statements, statement_links = model_statements(rt, node, document["id"], text, concepts, stated)
+    by_code, code_links_of = code_statements(rt, node, document["id"], text, concepts)
+    have = {e["id"] for e in statements}
+    per_kind = Counter(e["type"] for e in statements)
+    for e in by_code:
+        if e["id"] in have or per_kind[e["type"]] >= STATEMENTS_EACH or len(statements) >= STATEMENTS_MAX:
+            continue
+        per_kind[e["type"]] += 1
+        statements.append(e)
+        statement_links += [link for link in code_links_of if e["id"] in (link["source"], link["target"])]
+    if counts:
+        counts.update(statements_proposed=len(stated), statements_kept=sum(1 for e in statements if e["by"] == "model"))
+    g = rt.mesh.graph
+    things = {e["name"].casefold() for e in entities} | {str(g.nodes[c].get("label") or "").casefold() for c in concepts if c in g}
+    people = people_map(text, listed, things)
+    # a thing the model named after a person is left out, with its links. Every sentence kept says the role instead of the name
+    gone = {e["id"] for e in entities if names_person(e["name"], people)}
+    entities = [e for e in entities if e["id"] not in gone]
+    model_links = [link for link in model_links if link["source"] not in gone and link["target"] not in gone]
+    for e in statements:
+        e["sentence"] = hide_people(e["sentence"], people)
+        e["name"] = hide_people(e["name"], people) if e["by"] == "model" else (statement_name(e["sentence"]) or hide_people(e["name"], people))
     entities = [*entities, *statements]
     found = [*code_links(rt, text, concepts), *statement_links, *model_links]
+    for link in found:
+        link["evidence"] = without_speaker(link["evidence"], people)[:EVIDENCE_MAX]
     with _FILES:  # the decisions are read when the file is written, so one a person made meanwhile is kept
         earlier = (read(document["id"]) or {}).get("links", [])
-        out = {"document": document["id"], "made": _now(), "model": note, "entities": entities, "links": _carry(found, earlier)}
+        out = {"document": document["id"], "made": _now(), "model": note, "entities": entities, "links": _carry(found, earlier),
+               **({"names_replaced": len(people)} if people else {}), **({"model_counts": counts} if counts else {})}
         _write(document["id"], out)
-    return out
+    return {**out, "_people": people}
 
 
 def _carry(found: list[dict[str, Any]], earlier: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -676,9 +875,33 @@ def _carry(found: list[dict[str, Any]], earlier: list[dict[str, Any]]) -> list[d
 
 def read(doc_id: str) -> dict[str, Any] | None:
     try:
-        return json.loads(_path(doc_id).read_text(encoding="utf-8"))
+        return packgen.cached_json(_path(doc_id))
     except (OSError, ValueError, IndexError):
         return None
+
+
+def stamp(doc_id: str, calls: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Write into the extraction file which model and which prompt made it, for each step, with the calls made, blocked
+    by the policy, skipped for size and failed, and the tokens used. The name of the policy file stands beside them.
+    From the audit events of the caller, so the file says the same as the central audit."""
+    steps: dict[str, dict[str, Any]] = {}
+    for event in calls:
+        step = steps.setdefault(event["step"], {"model": event.get("model"), "tier": event.get("tier"), "prompt": event.get("prompt_version"),
+                                                "made": 0, "blocked": 0, "skipped": 0, "failed": 0, "tokens_in": 0, "tokens_out": 0})
+        key = {"made": "made", "blocked_by_policy": "blocked", "skipped_by_budget": "skipped"}.get(event.get("decision"), "failed")
+        step[key] += 1
+        step["tokens_in"] += int(event.get("tokens_in") or 0)
+        step["tokens_out"] += int(event.get("tokens_out") or 0)
+    if not steps:
+        return None
+    made_by = {"policy": Path(os.getenv("NEURALMESH_MODEL_POLICY") or "config/model_policy.json").name, "steps": steps}
+    with _FILES:
+        data = read(doc_id)
+        if data is None:
+            return None
+        data["made_by"] = made_by
+        _write(doc_id, data)
+    return made_by
 
 
 def summary(extraction: dict[str, Any] | None) -> dict[str, Any] | None:

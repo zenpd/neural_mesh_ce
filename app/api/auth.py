@@ -16,7 +16,7 @@ POC_TOKEN_ALGORITHM = "HS256"
 _bearer = HTTPBearer(auto_error=True)
 
 
-def issue_poc_token(claims: dict, *, audience: str = API_AUDIENCE, hours: int = 12) -> str:
+def issue_poc_token(claims: dict, *, audience: str = API_AUDIENCE, hours: float = 12) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         **claims,

@@ -17,7 +17,7 @@ FILES = {
     "classify": "mesh_classify_v1.txt",
     "kind": "mesh_kind_v1.txt",
     "map": "mesh_map_v2.txt",
-    "extract": "mesh_extract_v3.txt",
+    "extract": "mesh_extract_v5.txt",
     "describe": "mesh_describe_v1.txt",
     "verify": "mesh_verify_v2.txt",
     "choose": "mesh_choose_v2.txt",

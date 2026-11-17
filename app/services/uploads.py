@@ -320,11 +320,14 @@ def _extract_caller(rt: Any, sensitivity: str | None, synthetic: bool):
     if backend is None:
         return None
     from services.context.llm import make_caller
-    return make_caller(backend, app_env=getattr(orchestrator, "app_env", "development"), trace_id=f"extract-{uuid.uuid4().hex[:8]}",
-                       sensitivities={sensitivity} if sensitivity else set(), all_synthetic=bool(synthetic), calls=[])
+    calls: list[dict] = []
+    call = make_caller(backend, app_env=getattr(orchestrator, "app_env", "development"), trace_id=f"extract-{uuid.uuid4().hex[:8]}",
+                       sensitivities={sensitivity} if sensitivity else set(), all_synthetic=bool(synthetic), calls=calls)
+    call.calls = calls  # read by extract_record, which writes the model and the prompt of each step into the extraction file
+    return call
 
 
-def set_topics_aside(rt: Any, node: str, record: dict, call, dp: dict) -> int:
+def set_topics_aside(rt: Any, node: str, record: dict, call, dp: dict, people: dict[str, str] | None = None) -> int:
     """Take off the document the topics the check finds it is not about (graph_extract.check_topics), so that the central
     graph, the routing of Ask, the links between inputs and the description no longer rest on them. Two kinds go: one
     the model judged the document is not about, and one matched only by its words standing apart in the text, with no
@@ -333,7 +336,7 @@ def set_topics_aside(rt: Any, node: str, record: dict, call, dp: dict) -> int:
     rebuilt. Nothing is taken off when the model gave no verdict. The number of topics taken off."""
     if call is None or not record["document"].get("concepts"):
         return 0
-    checks = graph_extract.check_topics(rt, record, call)
+    checks = graph_extract.check_topics(rt, record, call, people)
     if not any(v.get("by") == "model" for v in checks.values()):
         return 0  # the model gave no verdict: nothing is taken off by code alone
     gone = {cid: v for cid, v in checks.items() if v["verdict"] == "not_supported" and cid not in (record.get("topics_kept") or [])}
@@ -349,7 +352,8 @@ def set_topics_aside(rt: Any, node: str, record: dict, call, dp: dict) -> int:
         current["concept_matches"] = {c: m for c, m in (current.get("concept_matches") or {}).items() if c not in gone}
         gone_tags = {c.split(":", 1)[1] for c in gone}
         doc["tags"] = [t for t in doc.get("tags") or [] if t not in gone_tags]
-        current["topics_set_aside"] = [*(current.get("topics_set_aside") or []), *({"concept": c, **v} for c, v in gone.items())]
+        earlier = [{**x, "sentence": graph_extract.without_speaker(x["sentence"], people or {})} if x.get("sentence") else x for x in current.get("topics_set_aside") or []]
+        current["topics_set_aside"] = [*earlier, *({"concept": c, **v} for c, v in gone.items())]
         if not doc["concepts"]:
             doc.pop("concepts")
         _write_atomic(_folder(node) / f"{doc_id.split(':', 1)[1]}.json", current)
@@ -378,10 +382,11 @@ def extract_record(rt: Any, node: str, record: dict) -> dict[str, Any] | None:
     try:
         dp = datapoints_of(node).get(record["document"]["datapoint"].split(":", 1)[1], {})
         call = _extract_caller(rt, dp.get("sensitivity"), record.get("synthetic") is True)
-        graph_extract.extract(rt, node, record, call, existing=things_of_graph(node, graph_ref(record)["id"], record["document"]["id"]))
+        made = graph_extract.extract(rt, node, record, call, existing=things_of_graph(node, graph_ref(record)["id"], record["document"]["id"]))
         graph_extract.verify(rt, record["document"]["id"], call)  # the model checks every link it or code proposed against its sentence
+        removed = set_topics_aside(rt, node, record, call, dp, made.get("_people"))
+        graph_extract.stamp(record["document"]["id"], getattr(call, "calls", None) or [])
         out = graph_extract.summary(graph_extract.read(record["document"]["id"])) or {}
-        removed = set_topics_aside(rt, node, record, call, dp)
         return {**out, **({"topics_set_aside": removed} if removed else {})}
     except Exception as exc:  # noqa: BLE001 - reported with the upload
         return {"failed": type(exc).__name__}
@@ -415,11 +420,23 @@ def _kind_caller(rt: Any, sensitivity: str | None, synthetic: bool = False):
                        sensitivities={sensitivity} if sensitivity else set(), all_synthetic=bool(synthetic), calls=[])
 
 
-@_one_at_a_time
 def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str, filename: str, data: bytes,
                tags: str | list[str] | None = None, version: str | None = None, build_vectors: bool = True,
                graph_id: str | None = None, graph_name: str | None = None, kind_label: str | None = None,
                new_item_title: str | None = None, new_item_area: str | None = None, synthetic: bool = False) -> dict[str, Any]:
+    """Keep one uploaded file (_keep_upload, one change of the records at a time), then have its extraction made after
+    the write lock is released, so that a long file read by the model does not hold up another upload, a removal or a
+    drop. The answer waits for the extraction and carries its counts. A failed extraction never undoes the upload."""
+    record, out = _keep_upload(rt, user, node, code, kind, title, filename, data, tags, version, build_vectors, graph_id,
+                               graph_name, kind_label, new_item_title, new_item_area, synthetic)
+    return {**out, "extraction": extract_record(rt, node, record)}
+
+
+@_one_at_a_time
+def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str, filename: str, data: bytes,
+                 tags: str | list[str] | None, version: str | None, build_vectors: bool, graph_id: str | None,
+                 graph_name: str | None, kind_label: str | None, new_item_title: str | None, new_item_area: str | None,
+                 synthetic: bool) -> tuple[dict, dict[str, Any]]:
     """Keep one uploaded file as a document of ``node``'s item ``code`` in a context graph, and rebuild the pack of its
     domain. Returns the record without the body, with the rebuild counts. Raises UploadRefused with the reason when
     nothing was kept. ``synthetic`` says the file is invented data. The record keeps it, and a file sent without it is
@@ -485,7 +502,7 @@ def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str,
             item_file.unlink(missing_ok=True)
         _rebuild_without(node, dp["domain"], doc_id)
         raise
-    return {**public(record, node), "rebuild": built, "extraction": extract_record(rt, node, record), **({"new_item": {"code": code, "title": dp["title"], "domain": dp["domain"]}} if item_file else {})}
+    return record, {**public(record, node), "rebuild": built, **({"new_item": {"code": code, "title": dp["title"], "domain": dp["domain"]}} if item_file else {})}
 
 
 def _rebuild_without(node: str, domain: str, doc_id: str) -> None:
@@ -695,7 +712,7 @@ def _with_extractions(rt: Any, view: dict[str, Any], records: list[tuple[str, di
                 if end not in ids:
                     e = entities[end]
                     kind = graph_extract.entity_type(e["type"])  # also for an entity kept before the reserved types were renamed
-                    name = (graph_extract.statement_name(e["sentence"]) if e.get("sentence") else None) or e["name"]  # a statement named the way code names it now
+                    name = (graph_extract.statement_name(e["sentence"]) if e.get("sentence") and e.get("by") != "model" else None) or e["name"]  # a statement named the way code names it now
                     view["nodes"].append({"id": end, "type": kind, "label": name, "subsidiary": node})
                     view["counts"][kind] = view["counts"].get(kind, 0) + 1
                     ids.add(end)

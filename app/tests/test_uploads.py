@@ -808,3 +808,40 @@ def test_a_dropped_graph_is_taken_off_the_list_and_its_records_stay_on_disk(mesh
     kept = json.loads((DATA / "ceat" / "contributions" / f"{doc.split(':')[1]}.json").read_text())
     assert kept["status"] == "removed" and kept["cleared"]["by_role"] == "Mesh admin"  # the record is still on disk
     assert client.post(f"/api/v1/mesh/uploads/graphs/{gid}/clear", headers=ADMIN).status_code == 404
+
+
+def test_the_model_reads_an_upload_after_the_write_lock_is_released(mesh, monkeypatch):
+    """A long file read by the model must not hold up another upload, a removal or a drop."""
+    import threading
+    from services import uploads
+    free = []
+
+    def extraction(rt, node, record):
+        got = []
+        t = threading.Thread(target=lambda: got.append(uploads._WRITES.acquire(timeout=2) and (uploads._WRITES.release() or True)))
+        t.start()
+        t.join()
+        free.append(got == [True])
+        return {"links": 0}
+
+    monkeypatch.setattr(uploads, "extract_record", extraction)
+    up = _upload(TestClient(app), "The receipt check of every batch is written in the store log and signed each shift by the store lead.",
+                 graph_name="Lock check", datapoint="E-02")
+    assert up.status_code == 201, up.text
+    assert free == [True] and up.json()["extraction"] == {"links": 0}
+
+
+def test_a_record_file_is_parsed_once_until_it_changes_and_each_caller_gets_its_own_copy(tmp_path, monkeypatch):
+    from knowledge import packgen
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps({"status": "accepted", "document": {"tags": ["a"]}}), encoding="utf-8")
+    reads = []
+    real = json.loads
+    monkeypatch.setattr(packgen.json, "loads", lambda text, *a, **k: reads.append(1) or real(text, *a, **k))
+    first = packgen.cached_json(path)
+    first["document"]["tags"].append("changed by the caller")
+    assert packgen.cached_json(path)["document"]["tags"] == ["a"] and len(reads) == 1  # a copy each time, one read
+    tmp = tmp_path / ".r.tmp"
+    tmp.write_text(json.dumps({"status": "removed", "document": {"tags": ["a"]}}), encoding="utf-8")
+    os.replace(tmp, path)  # the way every record is written
+    assert packgen.cached_json(path)["status"] == "removed" and len(reads) == 2

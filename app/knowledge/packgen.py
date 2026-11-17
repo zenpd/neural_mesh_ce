@@ -9,11 +9,13 @@ The packs are validated together with the group packs (group/*.pack.json). Any e
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
 import sqlite3
 import sys
+import threading
 from pathlib import Path
 
 import yaml
@@ -191,6 +193,31 @@ def merge_talent_import(node: str, pack: dict, folder: Path | None = None, incom
     return pack
 
 
+_JSON_CACHE: dict[str, tuple[tuple[int, int, int], object]] = {}
+_JSON_CACHE_MAX = 5000
+_JSON_CACHE_LOCK = threading.Lock()
+
+
+def cached_json(path: Path):
+    """The parsed JSON of a file, read from disk only when the file changed (its change time, size and inode, which an
+    atomic replace always changes). Every caller gets its own copy, so a change to the answer never reaches another
+    caller. OSError and ValueError as for a plain read. A question reads every upload record and extraction file, and
+    this keeps that to one read per changed file."""
+    stat = path.stat()
+    key, mark = str(path), (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+    with _JSON_CACHE_LOCK:
+        hit = _JSON_CACHE.get(key)
+    if hit is None or hit[0] != mark:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        with _JSON_CACHE_LOCK:
+            if len(_JSON_CACHE) >= _JSON_CACHE_MAX:
+                _JSON_CACHE.clear()
+            _JSON_CACHE[key] = (mark, data)
+    else:
+        data = hit[1]
+    return copy.deepcopy(data)
+
+
 def contributions_of(node: str, status: str = "accepted") -> list[dict]:
     """The uploaded documents of a node with this status, oldest first. Each file holds the document fields of the
     pack schema plus ``upload`` (who, when, the file name) and ``status``."""
@@ -200,7 +227,7 @@ def contributions_of(node: str, status: str = "accepted") -> list[dict]:
     out = []
     for path in sorted(folder.glob("*.json")):
         try:
-            record = json.loads(path.read_text(encoding="utf-8"))
+            record = cached_json(path)
         except (OSError, ValueError):
             continue
         if record.get("status") == status:

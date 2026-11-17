@@ -48,6 +48,9 @@ def _refused(trace_id: str, tool: str, result: ToolResult) -> tuple[int, dict[st
     return 200, answer.model_dump(mode="json")
 
 
+IMPORT_ROLE = "talent_exporter"
+
+
 async def dispatch(claims: dict[str, Any], path_tool: str, body: Any, rt: Any) -> tuple[int, dict[str, Any]]:
     """(HTTP status, body) for one call. claims are the verified service token's claims."""
     started = time.perf_counter()
@@ -70,6 +73,9 @@ async def dispatch(claims: dict[str, Any], path_tool: str, body: Any, rt: Any) -
         return _http("unknown_tool", f"There is no tool {req.tool}.", allowed={"tools": list(app.tools)})
     if req.tool not in app.tools:
         return _http("not_allowed", f"{app.name} may not call {req.tool}.", allowed={"tools": list(app.tools)})
+    if req.tool == "import" and IMPORT_ROLE not in (claims.get("roles") or []):
+        # the right to send packs rests on two things: the registry entry and this role in the service token
+        return _http("not_allowed", f"The service token of {app.name} does not carry the role {IMPORT_ROLE}, which sending packs needs.")
     if req.purpose not in app.purposes:
         return _http("not_allowed", f"{app.name} may not use the purpose {req.purpose}.", allowed={"purposes": list(app.purposes)})
     service_call = req.caller.subsidiary == applications.GROUP_CALLER

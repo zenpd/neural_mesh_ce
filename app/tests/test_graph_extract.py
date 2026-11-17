@@ -87,7 +87,7 @@ def test_the_model_part_keeps_only_what_the_text_holds(mesh):
     calls = []
     record = {"document": {"id": "ceat:E-03-U900", "body": text, "concepts": [next(n for n, d in mesh.mesh.graph.nodes(data=True) if d.get("label") == a)]}}
     out = graph_extract.extract(mesh, "ceat", record, lambda *args: calls.append(args) or json.dumps(reply))
-    assert calls and calls[0][0] == "extract" and calls[0][3] == "mesh_extract_v3"
+    assert calls and calls[0][0] == "extract" and calls[0][3] == "mesh_extract_v5"
     names = {e["name"]: e for e in out["entities"]}
     assert set(names) == {"RS-200", "Mixer M-01"} and names["RS-200"]["type"] == "Part" and names["Mixer M-01"]["type"] == "Asset" and names["RS-200"]["id"] == "entity:ceat:rs-200"
     kinds = {(link["type"], link["by"]) for link in out["links"]}
@@ -151,3 +151,113 @@ def test_the_model_reads_the_whole_of_a_long_text_in_parts_that_cut_no_sentence(
     assert len(seen) == 4 and out["model"] == "made, 4 of 4 parts read"
     assert [(link["type"], link["by"]) for link in out["links"] if link["by"] == "model"] == [("USES", "model")]  # the same link from four parts is kept once
     assert len(graph_extract._parts("x" * (graph_extract.MODEL_PARTS * graph_extract.MODEL_TEXT_CHARS + 5))) == graph_extract.MODEL_PARTS
+
+
+def test_names_of_people_are_replaced_by_roles_before_anything_is_kept(mesh):
+    _clean()
+    a = _concepts(mesh, 1)[0]
+    cid = next(n for n, d in mesh.mesh.graph.nodes(data=True) if d.get("label") == a)
+    text = (f"Asha Rao: Asha Rao, the Practice Head, approves the access to {a} for every new joiner.\n"
+            f"Vikram Iyer: The next step is that Vikram prepares the rollout readiness checklist for {a} by Friday.\n"
+            "Asha Rao: Thanks, that works.\nVikram Iyer: I will share it.\n"
+            "Note: the next call is on Monday.\nNote: the minutes go to the team.\n"
+            "Access to ZenFusion is approved by the Practice Head.")
+    reply = {"entities": [{"name": "ZenFusion", "type": "System"}, {"name": "Practice Head", "type": "Role"}, {"name": "Asha Rao", "type": "Role"}],
+             "links": [{"source": "ZenFusion", "relation": "APPROVED_BY", "target": "Practice Head", "evidence": "Access to ZenFusion is approved by the Practice Head."},
+                       {"source": a, "relation": "APPROVED_BY", "target": "Asha Rao", "evidence": f"Asha Rao, the Practice Head, approves the access to {a} for every new joiner."}],
+             "people": [{"name": "Asha Rao", "role": "Practice Head"}, {"name": "Vikram Iyer", "role": "CTO of Mars"}]}
+    record = {"document": {"id": "ceat:E-03-U901", "body": text, "concepts": [cid]}}
+    out = graph_extract.extract(mesh, "ceat", record, lambda *args: json.dumps(reply))
+    kept = graph_extract.read("ceat:E-03-U901")
+    written = json.dumps(kept)
+    for name in ("Asha", "Rao", "Vikram", "Iyer"):
+        assert name not in written  # not in evidence, statement names, statement sentences or entities
+    assert "Asha Rao" in out["_people"] and "_people" not in kept and kept["names_replaced"] >= 2
+    assert out["_people"]["Asha Rao"] == "the Practice Head"  # the role the text states
+    assert out["_people"]["Vikram Iyer"] == graph_extract.PARTICIPANT  # a role the text does not state is not taken
+    assert "Note" not in out["_people"]  # a label in front of a line is not a speaker
+    assert not any(e["name"] == "Asha Rao" for e in kept["entities"])  # a thing named after a person is left out, with its links
+    action = next(e for e in kept["entities"] if e.get("type") == "Action")
+    assert not any(link["evidence"].startswith(("A participant:", "The Practice Head:")) for link in kept["links"])  # the speaker is dropped, not named by role
+    assert "that a participant prepares the rollout readiness checklist" in action["sentence"] and "participant" in action["name"].lower()
+
+
+def test_a_name_that_is_also_an_ordinary_word_stays_as_the_word():
+    people = graph_extract.people_map("Will Smith: we will start.\nWill Smith: the plan holds.", [])
+    assert people["Will Smith"] == graph_extract.PARTICIPANT and "Smith" in people and "Will" not in people
+    assert graph_extract.hide_people("Smith said we will start.", people) == "A participant said we will start."
+
+
+def test_the_numbered_questions_and_headings_of_a_manual_are_not_speakers():
+    manual = "\n".join(["Operational Guidance: read this first.", "Q1: How is leave applied?", "Ans: Through the portal.",
+                         *[f"Line {i} of the manual says what a joiner does on day {i}." for i in range(40)],
+                         "Operational Guidance: ask the manager.", "Q1: again", "Ans: again"])
+    assert graph_extract.speakers(manual) == set()
+
+
+def test_the_extraction_file_says_which_model_and_prompt_made_it(mesh):
+    _clean()
+    text = "Mixer M-01 uses the rotor seal RS-200. Nothing else is stated here about the plant."
+    reply = {"entities": [{"name": "RS-200", "type": "Part"}, {"name": "Mixer M-01", "type": "Asset"}, {"name": "Turbine T-9", "type": "Asset"}],
+             "links": [{"source": "Mixer M-01", "relation": "USES", "target": "RS-200", "evidence": "Mixer M-01 uses the rotor seal RS-200."},
+                       {"source": "Turbine T-9", "relation": "USES", "target": "RS-200", "evidence": "Turbine T-9 uses RS-200."}]}
+    record = {"document": {"id": "ceat:E-03-U902", "body": text, "concepts": []}}
+    out = graph_extract.extract(mesh, "ceat", record, lambda *args: json.dumps(reply))
+    assert out["model_counts"] == {"parts": 1, "parts_read": 1, "entities_proposed": 3, "entities_kept": 2, "links_proposed": 2, "links_kept": 1, "statements_proposed": 0, "statements_kept": 0}
+    events = [{"step": "extract", "model": "m-1", "tier": "cloud", "prompt_version": "mesh_extract_v5", "decision": "made", "tokens_in": 100, "tokens_out": 40},
+              {"step": "extract", "model": "m-1", "tier": "cloud", "prompt_version": "mesh_extract_v5", "decision": "failed"},
+              {"step": "verify", "model": "m-1", "tier": "cloud", "prompt_version": "mesh_verify_v2", "decision": "blocked_by_policy"}]
+    made_by = graph_extract.stamp("ceat:E-03-U902", events)
+    kept = graph_extract.read("ceat:E-03-U902")
+    assert kept["made_by"] == made_by and made_by["policy"].endswith(".json")
+    assert made_by["steps"]["extract"] == {"model": "m-1", "tier": "cloud", "prompt": "mesh_extract_v5", "made": 1, "blocked": 0, "skipped": 0, "failed": 1, "tokens_in": 100, "tokens_out": 40}
+    assert made_by["steps"]["verify"]["blocked"] == 1
+    assert graph_extract.stamp("ceat:E-03-U902", []) is None  # no model call: nothing is written
+
+
+def test_the_model_lists_decisions_actions_and_risks_however_they_are_worded(mesh):
+    _clean()
+    a = _concepts(mesh, 1)[0]
+    cid = next(n for n, d in mesh.mesh.graph.nodes(data=True) if d.get("label") == a)
+    text = (f"# Release review\n\nThe team will not ship the {a} change before the rollback rehearsal has passed twice.\n"
+            "Finance owes the revised estimate to the steering group on 14 March.\n"
+            "Nobody has rehearsed the address mapping, which could delay the cutover by a week.\n"
+            "We agreed to move the review to Monday so that the plant lead can join it.\n"
+            "Is the test tenant stable enough for this?\n")
+    reply = {"entities": [], "links": [], "people": [], "statements": [
+        {"kind": "decision", "name": "No release before two passed rollback rehearsals", "sentence": f"The team will not ship the {a} change before the rollback rehearsal has passed twice."},
+        {"kind": "action", "name": "Finance sends the revised estimate by 14 March", "sentence": "Finance owes the revised estimate to the steering group on 14 March."},
+        {"kind": "risk", "name": "Address mapping is not yet rehearsed", "sentence": "Nobody has rehearsed the address mapping, which could delay the cutover by a week."},
+        {"kind": "risk", "name": "Invented", "sentence": "The vendor may withdraw support for the old tenant next year."},
+        {"kind": "question", "name": "Tenant", "sentence": "Is the test tenant stable enough for this?"},
+        {"kind": "decision", "name": "Move the review to Monday", "sentence": "We agreed to move the review to Monday so that the plant lead can join it."}]}
+    seen = []
+    record = {"document": {"id": "ceat:E-03-U903", "title": "Release review notes", "body": text, "concepts": [cid]}}
+    out = graph_extract.extract(mesh, "ceat", record, lambda step, system, user, version: seen.append(user) or json.dumps(reply))
+    assert "Document: Release review notes. Part 1 of 1." in seen[0]  # the part is told the document it belongs to
+    stated = {e["name"]: e for e in out["entities"] if e["type"] in ("Decision", "Action", "Risk")}
+    assert set(stated) == {"No release before two passed rollback rehearsals", "Finance sends the revised estimate by 14 March",
+                           "Address mapping is not yet rehearsed", "Move the review to Monday"}  # not in the text, or a question: left out
+    assert all(e["by"] == "model" for e in stated.values())  # the sentence in a set wording is the same statement, kept once
+    assert out["model_counts"]["statements_proposed"] == 6 and out["model_counts"]["statements_kept"] == 4
+    first = stated["No release before two passed rollback rehearsals"]
+    kinds = {(link["type"], link["by"]) for link in out["links"] if first["id"] in (link["source"], link["target"])}
+    assert kinds == {("HAS_DECISION", "model"), ("ABOUT", "code")}
+    # with no model the set wordings still give the one they know
+    plain = graph_extract.extract(mesh, "ceat", record, None)
+    assert [e["name"] for e in plain["entities"] if e["type"] == "Decision"] == ["Move the review to Monday so that the plant lead ..."]
+
+
+def test_a_part_is_told_the_heading_it_stands_under():
+    text = "# Handbook\n\nIntro line.\n\n4.2 Leave policy\n\nLeave is applied for on the portal.\n\nMore text here."
+    assert graph_extract.heading_before(text, text.index("More text")) == "4.2 Leave policy"
+    assert graph_extract.heading_before(text, text.index("Intro")) == "Handbook"
+    assert graph_extract.heading_before(text, 0) is None
+
+
+def test_a_thing_the_model_also_lists_as_a_person_is_not_replaced():
+    text = "Finance approves the estimate. Maya Chen, the Delivery Lead, signs it. May is the month of the review and it may slip."
+    listed = [{"name": "Finance", "role": ""}, {"name": "Maya Chen", "role": "Delivery Lead"}, {"name": "May", "role": ""}]
+    people = graph_extract.people_map(text, listed, {"finance"})
+    assert "Finance" not in people and "May" not in people and people["Maya Chen"] == "the Delivery Lead"
+    assert graph_extract.hide_people("Finance approves what Maya Chen signs.", people) == "Finance approves what the Delivery Lead signs."

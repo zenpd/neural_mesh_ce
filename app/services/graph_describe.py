@@ -287,7 +287,7 @@ def _uploaded(rt: Any, company: str, roles: list[str]) -> list[dict[str, Any]]:
                 for e in (graph_extract.read(r["document"]["id"]) or {}).get("entities", []):
                     if e.get("type") not in ("Decision", "Action", "Risk") and len(e["name"]) >= 4:
                         things.setdefault(e["name"], norm_tokens(e["name"]))
-        out.append({"id": graph_id, "name": uploads.graph_ref(records[0][1])["name"], "kind": "uploaded", "description": text,
+        out.append({"id": graph_id, "name": uploads.graph_ref(records[0][1])["name"], "kind": "uploaded", "description": text, "held": list(things)[:HELD_SHOWN],
                     "nodes": sorted({node for node, _ in records}), "things": things,
                     "concepts": {c for _, r in records for c in r["document"].get("concepts") or []},
                     "words": _content(f'{uploads.graph_ref(records[0][1])["name"]} {text} {" ".join(r["document"]["title"] for _, r in records)} {" ".join(things)}')})
@@ -301,7 +301,9 @@ def _ingested(company: str, roles: list[str]) -> list[dict[str, Any]]:
         if not ingested.may_see(r, company, roles) or r.get("corrects"):
             continue  # a corrected drawing belongs to its uploaded graph, which is matched by its inputs
         names = " ".join(n["name"] for n in r["nodes"][:400])
-        out.append({"id": r["id"], "name": r["name"], "kind": "ingested", "description": r.get("description") or "", "nodes": [r["company"]],
+        degree = Counter(end for e in r["edges"] for end in (e["source"], e["target"]))
+        held = [n["name"] for n in sorted(r["nodes"], key=lambda n: -degree[n["id"]])][:HELD_SHOWN]
+        out.append({"id": r["id"], "name": r["name"], "kind": "ingested", "description": r.get("description") or "", "nodes": [r["company"]], "held": held,
                     "things": {n["name"]: norm_tokens(n["name"]) for n in r["nodes"][:2000] if len(n["name"]) >= 4},
                     "concepts": set(), "words": _content(f'{r["name"]} {r.get("description") or ""} {names}')})
     return out
@@ -362,7 +364,8 @@ def match(rt: Any, question: str, concept_ids: set[str] | list[str], company: st
 
 # ── the graph a question is about, chosen by the model ──────────────────────────────────────────────────────────────
 
-LISTED_MAX = 30  # graphs the model reads for one question. Beyond this, the ones code finds closest are listed first
+LISTED_MAX = 30
+HELD_SHOWN = 20  # names of the things a graph holds, shown to the model that routes a question  # graphs the model reads for one question. Beyond this, the ones code finds closest are listed first
 DESCRIPTION_CHARS = 600
 TITLES_SHOWN = 15
 INTENTS = ("clear", "unclear", "off_topic", "greeting")
@@ -421,13 +424,18 @@ def choose(rt: Any, question: str, concept_ids: set[str] | list[str], company: s
     user = f"Question: {question[:500]}\n\n" + "\n\n".join(
         f"G{i}: {g['name']}\n{_line(g.get('description'), DESCRIPTION_CHARS)}"
         + (f"\nInputs: {' | '.join(titles[g['id']][:TITLES_SHOWN])}" if titles.get(g["id"]) else "")
+        + (f"\nHolds: {' | '.join(g['held'])}" if g.get("held") else "")
         for i, g in enumerate(listed, 1))
     prompt = prompts.load("choose")
-    reply = call_model("choose", prompt.text, user, prompt.version)
-    try:
-        data = json.loads(reply[reply.find("{"): reply.rfind("}") + 1]) if reply else None
-    except ValueError:
-        data = None
+    data = None
+    for _ in range(2):  # a reply that cannot be read, or a failed call, is asked once more
+        reply = call_model("choose", prompt.text, user, prompt.version)
+        try:
+            data = json.loads(reply[reply.find("{"): reply.rfind("}") + 1]) if reply else None
+        except ValueError:
+            data = None
+        if isinstance(data, dict):
+            break
     if not isinstance(data, dict):
         return {**nothing, "reason": "the model gave no usable reply"}
 

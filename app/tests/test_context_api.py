@@ -510,3 +510,44 @@ def test_two_imports_at_the_same_time_run_one_after_the_other(client):
     assert set(log) == {"group.skills", "ceat.talent"}
     kept = json.loads((context_api.TALENT_IMPORT / "ceat.talent.pack.json").read_text())
     assert kept["entities"][0]["label"].endswith(" second")
+
+
+def test_an_application_gets_a_short_service_token_for_its_client_secret(client, monkeypatch):
+    secret = "s" * 32
+    url = "/api/v1/context/token"
+    # no secret configured: no token, whatever is sent
+    monkeypatch.delenv("NEURALMESH_CLIENT_SECRET_SKILLFORGE", raising=False)
+    assert client.http.post(url, json={"client_id": "skillforge", "client_secret": secret}).status_code == 404
+    monkeypatch.setenv("NEURALMESH_CLIENT_SECRET_SKILLFORGE", "short")  # a secret under 24 characters counts as not set
+    assert client.http.post(url, json={"client_id": "skillforge", "client_secret": "short"}).status_code == 404
+    monkeypatch.setenv("NEURALMESH_CLIENT_SECRET_SKILLFORGE", secret)
+    wrong = client.http.post(url, json={"client_id": "skillforge", "client_secret": "x" * 32})
+    unknown = client.http.post(url, json={"client_id": "nobody", "client_secret": secret})
+    assert wrong.status_code == unknown.status_code == 401 and wrong.json()["detail"] == unknown.json()["detail"]
+    assert client.http.post(url, content=b"[1]").status_code == 400
+    made = client.http.post(url, json={"client_id": "skillforge", "client_secret": secret})
+    assert made.status_code == 200 and made.json()["token_type"] == "bearer" and made.json()["expires_in"] == 900
+    assert made.headers["cache-control"] == "no-store"
+    # the token is the application's identity with the roles of its registry file, and it calls a tool
+    import jwt
+    claims = jwt.decode(made.json()["access_token"], options={"verify_signature": False})
+    assert claims["sub"] == "svc:skillforge" and set(claims["roles"]) == {"context_client", "talent_exporter"} and claims["exp"] - claims["iat"] == 900
+    called = client.http.post("/api/v1/context/vocabulary_export", json=envelope("vocabulary_export", purpose="career_mobility", caller=SERVICE),
+                              headers={"Authorization": f"Bearer {made.json()['access_token']}"})
+    assert called.status_code == 200, called.text
+
+
+def test_sending_packs_needs_the_exporter_role_in_the_token(client):
+    skills, talent = _skillforge_packs()
+    reader = issue_poc_token({"sub": "svc:skillforge", "company": "group", "roles": ["context_client"]})
+    refused = client.http.post("/api/v1/context/import", json=envelope("import", {"packs": [skills, talent]}, purpose="career_mobility", caller=SERVICE),
+                               headers={"Authorization": f"Bearer {reader}"})
+    assert refused.status_code == 403 and refused.json()["code"] == "not_allowed" and "talent_exporter" in refused.json()["detail"]
+    assert not list((context_api.TALENT_IMPORT).glob("*.pack.json")) if context_api.TALENT_IMPORT.exists() else True
+
+
+def test_the_shared_inputs_node_is_no_company_to_ask():
+    from services.context_catalogue import connected_choices
+    _, _, mesh = build_mesh()
+    ids = {c.id for c in connected_choices(SimpleNamespace(mesh=mesh))}
+    assert "others" not in ids and "ceat" in ids

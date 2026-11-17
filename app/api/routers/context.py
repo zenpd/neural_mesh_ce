@@ -2,6 +2,7 @@
 
     POST /api/v1/context/<tool>     one request envelope, one answer or a refusal that says what is needed
     GET  /api/v1/context/contract   the published bundle: every schema of the contract and its SHA-256 hash
+    POST /api/v1/context/token      a short-lived service token for an application that sends its client secret
 
 The caller is a registered application's service identity (role context_client, config/applications/<app>.yaml).
 Each request names the end user (an opaque reference, the company and the roles in the application) and the purpose,
@@ -10,7 +11,9 @@ so every node applies its policy to the real user. The checks and the tools are 
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
+import os
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
@@ -18,7 +21,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import jwt
 from jwt import PyJWTError as JWTError
 
-from api.auth import API_AUDIENCE, POC_ISSUER
+from api.auth import API_AUDIENCE, POC_ISSUER, issue_poc_token
 from contracts.context import http_status_of, problem
 from services.context_catalogue import bundle
 from services.context_dispatch import dispatch
@@ -62,6 +65,46 @@ def require_context_client(creds: HTTPAuthorizationCredentials | None = Depends(
 async def contract(client: dict = Depends(require_context_client)) -> dict:
     """The published contract. An application compares its sha256 with the one of its pinned copy."""
     return bundle()
+
+
+TOKEN_SECONDS = 900  # a service token lives 15 minutes. The application asks again before it ends
+TOKEN_BODY_BYTES = 4_000
+SECRET_MIN = 24  # characters of a client secret. A shorter one is treated as not set
+
+
+def client_secret_of(app_id: str) -> str | None:
+    """The client secret of a registered application, from NEURALMESH_CLIENT_SECRET_<ID>. None when it is not set or
+    too short, and then the application gets no token here."""
+    secret = os.environ.get(f"NEURALMESH_CLIENT_SECRET_{app_id.upper()}", "")
+    return secret if len(secret) >= SECRET_MIN else None
+
+
+@router.post("/token")
+async def token(request: Request) -> JSONResponse:
+    """The OAuth 2.0 client credentials exchange for a registered application: {"client_id": "skillforge",
+    "client_secret": "..."} gives a service token of TOKEN_SECONDS with the identity and roles of its registry file.
+    No bearer token is needed, the secret is the proof. 401 for an unknown application or a wrong secret, with the same
+    words for both, and 404 when the application has no secret configured."""
+    from services.applications import applications
+    declared = request.headers.get("content-length", "")
+    if not declared.isdigit() or int(declared) > TOKEN_BODY_BYTES:  # a few hundred bytes are enough, nothing larger is read
+        return problem_response(ProblemError("not_an_envelope", "Send a JSON object with client_id and client_secret."))
+    try:
+        body = json.loads(await request.body() or b"{}")
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        return problem_response(ProblemError("not_an_envelope", "Send a JSON object with client_id and client_secret."))
+    app_id, sent = str(body.get("client_id") or ""), str(body.get("client_secret") or "")
+    app = applications().get(app_id)
+    secret = client_secret_of(app_id) if app is not None else None
+    if app is not None and secret is None:
+        return JSONResponse({"detail": f"No client secret is configured for {app_id}."}, status_code=404)
+    if app is None or not hmac.compare_digest(sent.encode(), (secret or "").encode()):
+        return problem_response(ProblemError("unauthenticated", "The client id or the client secret is not right."))
+    made = issue_poc_token({"sub": app.identity, "company": "group", "roles": list(app.token_roles), "scope": "neuralmesh.context"},
+                           hours=TOKEN_SECONDS / 3600)
+    return JSONResponse({"access_token": made, "token_type": "bearer", "expires_in": TOKEN_SECONDS}, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/{tool}")

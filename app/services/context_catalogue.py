@@ -385,7 +385,9 @@ def not_found(ctx: CallContext, wanted: str, kind: str | None) -> ToolResult:
 
 def connected_choices(rt: Any) -> list[Choice]:
     g = rt.mesh.graph
-    return [Choice(id=n, label=(g.nodes.get(f"org:{n}", {}).get("label") or n)) for n in node_ids()]
+    from shared.registry import is_shared
+    # the node of the shared inputs is no company: nobody signs up for it and no question names it
+    return [Choice(id=n, label=(g.nodes.get(f"org:{n}", {}).get("label") or n)) for n in node_ids() if not is_shared(n)]
 
 
 # ── status from what was released and what was withheld ─────────────────────

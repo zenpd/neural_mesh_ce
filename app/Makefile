@@ -1,4 +1,4 @@
-.PHONY: help install dev test seed-demo samples-load samples-remove compose-up compose-down packs nodes gateway mesh-stop eval-recall live-check similarity
+.PHONY: help install dev test seed-demo samples-load samples-remove compose-up compose-down packs nodes gateway mesh-stop mesh-status eval-recall live-check similarity
 
 help:
 	@echo "install       Create venv and install requirements"
@@ -44,15 +44,18 @@ compose-down:
 packs:
 	cd neuralmesh_kb_pack && python kbgen.py
 
+# every node of config/nodes.yaml, with the stand-in model, the API, the gateway and the UI (scripts/dev_stack.sh)
 nodes:
-	mkdir -p .neuralmesh/logs
-	for n in ceat kec zensar harrisons; do nohup python -m mcp_nodes.$$n > .neuralmesh/logs/$$n.log 2>&1 & done
+	bash scripts/dev_stack.sh start
 
 gateway:
 	python -m mcp_gateway.server
 
 mesh-stop:
-	-for p in 8000 8100 8101 8102 8103 8104; do lsof -nP -iTCP:$$p -sTCP:LISTEN -t | xargs kill 2>/dev/null; done
+	bash scripts/dev_stack.sh stop
+
+mesh-status:
+	bash scripts/dev_stack.sh status
 
 eval-recall:
 	python -m evaluations.reworded_recall

@@ -209,7 +209,7 @@ def test_a_person_of_a_company_without_a_node_is_told_so(mesh):
     ventures = {**PERSON, "subsidiary": "ventures"}
     body = mesh.call("ask", {"question": "How is cable jointing checked?"}, purpose="problem_solving", caller=ventures).json()
     assert body["status"] == "refused" and body["problem"]["code"] == "company_not_connected"
-    assert {c["id"] for c in body["problem"]["choices"]} == set(node_ids())
+    assert {c["id"] for c in body["problem"]["choices"]} == set(node_ids()) - {"others"}  # the shared inputs node is no company to ask
     assert mesh.call("role_context", {"role": "ceat:role/quality-engineer"}, caller=ventures).json()["status"] == "ok"
 
 
@@ -220,7 +220,7 @@ def test_a_question_that_matches_no_company_asks_for_a_choice(mesh, monkeypatch)
     monkeypatch.setattr(mesh_query, "run_query", no_route)
     body = mesh.call("ask", {"question": "What should I do next?"}, purpose="problem_solving").json()
     assert body["status"] == "needs_input" and body["problem"]["code"] == "needs_choice"
-    assert {c["id"] for c in body["problem"]["choices"]} == set(node_ids())
+    assert {c["id"] for c in body["problem"]["choices"]} == set(node_ids()) - {"others"}
 
 
 def test_every_answer_validates_against_the_published_schemas(mesh):
