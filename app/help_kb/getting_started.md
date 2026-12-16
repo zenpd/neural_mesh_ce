@@ -11,8 +11,10 @@ A first visit usually follows the menu in this order:
 1. **Dashboard:** check that the company nodes are online and see recent activity.
 2. **Ask NeuralMesh:** ask your question in your own words and choose a purpose.
 3. **Expert Finder:** find people who have solved the same problem.
-4. **Governance:** for data owners, approve or deny requests for their company's information.
+4. **Governance:** for data owners, approve or deny requests for their company's information. You see the requests and decision-log entries your company is part of: the ones its node holds and the ones its people made of other companies. A mesh admin sees every company's.
 5. **Mesh Nodes** and **Applications:** see which companies and applications are connected and what each shares.
+
+The **Admin** page (node addresses, the model of each step, the guardrails) is shown to mesh admins only. An operator grants the mesh admin role on the server. Signing up never gives it.
 
 Use **Scope** in the top bar to choose which companies your questions go to. The help chat (this chat) answers questions about using the app at any time.
 

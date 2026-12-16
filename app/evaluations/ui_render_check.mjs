@@ -1,4 +1,5 @@
-// Browser check of the NeuralMesh UI against the running stack (Vite on 5173, API on 8000, stand-in model on 11435).
+// Browser check of the NeuralMesh UI against the running stack (Vite on 5173, or the next free port when another project
+// holds 5173, API on 8000, stand-in model on 11435). Set UI_URL to the address scripts/dev_stack.sh status prints.
 //
 //   mkdir -p /tmp/pw && cd /tmp/pw && npm init -y && npm install playwright@1.64.1 && npx playwright install chromium
 //   cp <app>/evaluations/ui_render_check.mjs /tmp/pw/ && cd /tmp/pw && node ui_render_check.mjs /tmp/pw/shots
@@ -22,6 +23,8 @@ page.on('pageerror', (e) => pageErrors.push(String(e)))
 try {
   // Sign in with a demo account
   await page.goto(`${BASE}/auth`, { waitUntil: 'networkidle' })
+  const title = await page.title()
+  if (title !== 'RPG NeuralMesh') throw new Error(`${BASE} serves another application (page title "${title}"). Set UI_URL to the NeuralMesh pages.`)
   await page.fill('input[type=email]', 'presenter@neuralmesh.local')
   await page.fill('input[type=password]', 'MeshPilot!2026')
   await page.click('button[type=submit]')

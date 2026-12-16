@@ -8,6 +8,11 @@ from pathlib import Path
 
 # Test runs never write into app/.neuralmesh: the central graph store and the central audit go to a temp folder.
 _STATE = Path(tempfile.mkdtemp(prefix="neuralmesh-tests-"))
+# Nor do they read app/.env (a developer's secrets and model policy) or use the account database and the signing key
+# of app/.neuralmesh: the settings file is switched off, and the tests sign with a key of their own.
+os.environ["NEURALMESH_ENV_FILE"] = ""
+os.environ["APP_SECRET_KEY"] = "tests-only-signing-key-" + "k" * 32
+os.environ["NEURALMESH_DATABASE_PATH"] = str(_STATE / "accounts.db")
 os.environ.setdefault("NEURALMESH_GRAPH_DB", str(_STATE / "mesh_graph.db"))
 os.environ.setdefault("NEURALMESH_CENTRAL_AUDIT", str(_STATE / "central_audit.jsonl"))
 os.environ.setdefault("NEURALMESH_CONTEXT_GRAPHS", str(_STATE / "context_graphs"))

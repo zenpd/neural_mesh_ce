@@ -13,6 +13,13 @@ experts into the directory, and creates one pending KEC content request plus
 one CEAT expert-introduction request. Re-running resets only those demo
 passwords and does not create duplicate pending requests.
 
+Sign-up refuses every address at `neuralmesh.local`, so only this script makes
+these accounts. It also grants `presenter@neuralmesh.local` the mesh admin role,
+which is kept in the account database, and it keeps any role granted by hand.
+Any other account gets the role from an operator on the server:
+`python -m scripts.grant_role <email> mesh_admin` (`--revoke` takes it back,
+`--list` shows who holds it). A granted role counts from the next sign-in.
+
 All accounts use the shared presentation password `MeshPilot!2026`:
 
 | Email | Subsidiary | Profile |

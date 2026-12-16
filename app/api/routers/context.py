@@ -21,16 +21,16 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import jwt
 from jwt import PyJWTError as JWTError
 
-from api.auth import API_AUDIENCE, POC_ISSUER, issue_poc_token
+from api.auth import API_AUDIENCE, APPLICATION_ROLE, POC_ISSUER, issue_poc_token
 from contracts.context import http_status_of, problem
 from services.context_catalogue import bundle
 from services.context_dispatch import dispatch
 from services.mesh_runtime import runtime
-from shared.config import get_settings
+from shared.config import signing_key
 
 router = APIRouter()
 _bearer = HTTPBearer(auto_error=False)
-CONTEXT_CLIENT_ROLE = "context_client"
+CONTEXT_CLIENT_ROLE = APPLICATION_ROLE
 BODY_BYTES = 8_000_000
 
 
@@ -52,7 +52,7 @@ def require_context_client(creds: HTTPAuthorizationCredentials | None = Depends(
     if creds is None:
         raise ProblemError("unauthenticated", "Send the application's service token as a Bearer token.")
     try:
-        claims = jwt.decode(creds.credentials, get_settings().app_secret_key, algorithms=["HS256"], issuer=POC_ISSUER,
+        claims = jwt.decode(creds.credentials, signing_key(), algorithms=["HS256"], issuer=POC_ISSUER,
                             audience=API_AUDIENCE, options={"require": ["exp", "sub"]})
     except JWTError as exc:
         raise ProblemError("unauthenticated", "The service token is invalid or expired.") from exc
@@ -73,8 +73,9 @@ SECRET_MIN = 24  # characters of a client secret. A shorter one is treated as no
 
 
 def client_secret_of(app_id: str) -> str | None:
-    """The client secret of a registered application, from NEURALMESH_CLIENT_SECRET_<ID>. None when it is not set or
-    too short, and then the application gets no token here."""
+    """The client secret of a registered application, from NEURALMESH_CLIENT_SECRET_<ID> in the environment or in
+    app/.env (shared/config.py puts the file's values into the environment). None when it is not set or too short, and
+    then the application gets no token here."""
     secret = os.environ.get(f"NEURALMESH_CLIENT_SECRET_{app_id.upper()}", "")
     return secret if len(secret) >= SECRET_MIN else None
 

@@ -21,7 +21,9 @@ class SignUpRequest(BaseModel):
     @classmethod
     def validate_email_shape(cls, value: str) -> str:
         value = value.strip().lower()
-        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+        # the domain is labels of letters, digits and hyphens with a final label of letters: no closing dot, no port,
+        # no invisible character that would make a reserved domain look like another one
+        if not re.fullmatch(r"[^\s@]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", value):
             raise ValueError("Enter a valid email address")
         return value
 

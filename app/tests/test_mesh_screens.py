@@ -20,8 +20,8 @@ class ScreenOrchestratorStub:
         raise AssertionError(f"Unexpected tool: {tool}")
 
 
-def _client():
-    token = issue_poc_token({"sub": "demo-user", "email": "presenter@neuralmesh.local", "company": "zensar", "roles": ["group_user"]})
+def _client(*roles: str):
+    token = issue_poc_token({"sub": "demo-user", "email": "presenter@neuralmesh.local", "company": "zensar", "roles": list(roles or ("group_user",))})
     return TestClient(app), {"Authorization": f"Bearer {token}"}
 
 
@@ -79,7 +79,8 @@ def test_expert_search_lists_evidence_by_title_and_leaves_out_a_never_leave_docu
 
 def test_admin_endpoint_reports_registry_and_the_model_policy(monkeypatch):
     monkeypatch.setattr(mesh, "_orchestrator", lambda: ScreenOrchestratorStub())
-    client, headers = _client()
+    client, headers = _client("group_user", "mesh_admin")
+    assert client.get("/api/v1/mesh/admin", headers=_client()[1]).status_code == 403  # for mesh admins only
 
     response = client.get("/api/v1/mesh/admin", headers=headers)
 

@@ -11,7 +11,7 @@ from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
 
 from mcp_nodes.server_types import NodeAuthConfig
-from shared.config import get_settings
+from shared.config import signing_key
 
 
 @dataclass(frozen=True)
@@ -80,7 +80,7 @@ def load_auth_config(node_id: str, port: int) -> tuple[JwtTokenVerifier, AuthSet
         f"http://127.0.0.1:{port}",
     )
     issuer = os.getenv("NEURALMESH_POC_JWT_ISSUER", "http://rpg-neuralmesh-poc.local")
-    secret = os.getenv("NEURALMESH_POC_JWT_SECRET") or get_settings().app_secret_key
+    secret = os.getenv("NEURALMESH_POC_JWT_SECRET") or signing_key()
     verifier = JwtTokenVerifier(secret, issuer, audience, algorithm="HS256")
     settings = AuthSettings(
         issuer_url=issuer,

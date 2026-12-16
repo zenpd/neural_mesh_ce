@@ -99,7 +99,7 @@ export default function GovernancePage() {
 
   return (
     <div className="mesh-data-page">
-      <header className="mesh-page-heading"><div><div className="mesh-eyebrow">Access and evidence</div><h1>Governance</h1><p>Approve or deny requests for access and for expert introductions, and read the decision log. The log holds no question text and no document text.</p></div><button type="button" className="mesh-outline-action" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh</button></header>
+      <header className="mesh-page-heading"><div><div className="mesh-eyebrow">Access and evidence</div><h1>Governance</h1><p>Approve or deny requests for access and for expert introductions, and read the decision log. The log holds no question text and no document text. {actsForEveryOwner ? 'As a mesh admin you see every company.' : `You see the requests and log entries that ${user?.company_name ?? 'your company'} is part of: the ones its node holds and the ones its people made of other companies.`}</p></div><button type="button" className="mesh-outline-action" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh</button></header>
       <div className="mesh-governance-notice"><ShieldAlert size={16} /><span><strong>Demo review.</strong> A decision made here stands in for the owner at the company and applies to the demo accounts only.</span></div>
       {error && <div role="alert" className="mesh-alert error">{error}</div>}
       <div className="mesh-tabs" role="tablist" aria-label="Governance views">

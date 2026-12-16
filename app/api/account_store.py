@@ -5,6 +5,7 @@ import hashlib
 import json
 import secrets
 import sqlite3
+import unicodedata
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -17,11 +18,20 @@ from shared.registry import company_nodes
 # without the shared node, which keeps the inputs that belong to no one company.
 COMPANIES = {node.node_id: node.display for node in company_nodes()}
 _SCryptN = 1 << 14
+RESERVED_DOMAIN = "neuralmesh.local"  # the local demo accounts, made by scripts/seed_demo_accounts.py only
+GRANTED_ROLES = frozenset({"mesh_admin"})  # roles kept in the account database, never given by a sign-up
+_GRANTED = "(SELECT group_concat(r.role, ' ') FROM account_roles r WHERE r.user_id=u.user_id) AS granted_roles"
+
+
+def is_reserved(email: str) -> bool:
+    """True for an address at the demo domain or under it, which no one can take by signing up. Invisible characters
+    (a zero-width space) and a closing dot do not make another domain of it."""
+    domain = "".join(c for c in email.strip().lower().rsplit("@", 1)[-1] if unicodedata.category(c) != "Cf").rstrip(".")
+    return domain == RESERVED_DOMAIN or domain.endswith("." + RESERVED_DOMAIN)
 
 
 def _admin_emails() -> set[str]:
-    from shared.config import get_settings
-    return {e.strip() for e in get_settings().neuralmesh_admin_emails.split(",") if e.strip()}
+    return {e.strip().lower() for e in get_settings().neuralmesh_admin_emails.split(",") if e.strip()}
 
 
 class AccountStore:
@@ -51,6 +61,28 @@ class AccountStore:
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )"""
             )
+            had_roles = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_roles'"
+            ).fetchone()
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS account_roles (
+                    user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                    role TEXT NOT NULL,
+                    granted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (user_id, role)
+                )"""
+            )
+            if not had_roles and get_settings().app_env == "development":
+                # Once, when the table is made, and in development only: the accounts that had mesh_admin by their email
+                # keep it, so the local demo database keeps its presenter. Outside development nothing is carried over,
+                # because an account at a listed address may have been made by anyone through the old sign-up: an
+                # operator grants the role with scripts/grant_role.py after checking whose account it is. A new database
+                # has no account yet, so after this the role comes only from grant_role and the demo seed.
+                for email in sorted(_admin_emails()):
+                    connection.execute(
+                        "INSERT OR IGNORE INTO account_roles(user_id, role) SELECT user_id, 'mesh_admin' FROM users WHERE email=?",
+                        (email,),
+                    )
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -79,6 +111,8 @@ class AccountStore:
         expert_skills: list[str] | None = None,
     ) -> dict[str, Any]:
         email = email.strip().lower()
+        if is_reserved(email):
+            raise ValueError(f"Addresses at {RESERVED_DOMAIN} are kept for the local demo accounts. Sign up with your work address.")
         if company not in COMPANIES:
             raise ValueError("Select one of the pilot subsidiaries")
         if expert_opt_in and (not expert_title.strip() or not expert_skills):
@@ -109,11 +143,15 @@ class AccountStore:
         company: str,
         expert_title: str | None = None,
         expert_skills: list[str] | None = None,
+        roles: tuple[str, ...] = (),
     ) -> dict[str, Any]:
-        """Idempotently upsert a reserved local-only demo account."""
+        """Idempotently upsert a reserved local-only demo account and grant it the roles given. A role granted to it
+        another way (scripts/grant_role.py) stays."""
         normalized_email = email.strip().lower()
-        if not normalized_email.endswith("@neuralmesh.local"):
-            raise ValueError("Demo accounts must use the reserved @neuralmesh.local domain")
+        if not is_reserved(normalized_email):
+            raise ValueError(f"Demo accounts must use the reserved @{RESERVED_DOMAIN} domain")
+        if set(roles) - GRANTED_ROLES:
+            raise ValueError(f"Unknown role: {', '.join(sorted(set(roles) - GRANTED_ROLES))}")
         if company not in COMPANIES:
             raise ValueError("Select one of the pilot subsidiaries")
 
@@ -146,12 +184,34 @@ class AccountStore:
                 )
             else:
                 connection.execute("DELETE FROM expert_profiles WHERE user_id=?", (user_id,))
+            connection.executemany("INSERT OR IGNORE INTO account_roles(user_id, role) VALUES(?,?)",
+                                   [(user_id, r) for r in sorted(set(roles))])
         return self.get_user(user_id)
+
+    def grant_role(self, email: str, role: str) -> dict[str, Any]:
+        """Give an existing account a role. An operator does this on the server (scripts/grant_role.py)."""
+        return self._set_role(email, role, granted=True)
+
+    def revoke_role(self, email: str, role: str) -> dict[str, Any]:
+        return self._set_role(email, role, granted=False)
+
+    def _set_role(self, email: str, role: str, *, granted: bool) -> dict[str, Any]:
+        if role not in GRANTED_ROLES:
+            raise ValueError(f"Unknown role {role}. Roles kept here: {', '.join(sorted(GRANTED_ROLES))}")
+        with self._connect() as connection:
+            row = connection.execute("SELECT user_id FROM users WHERE email=?", (email.strip().lower(),)).fetchone()
+            if row is None:
+                raise ValueError(f"No account has the address {email.strip().lower()}")
+            if granted:
+                connection.execute("INSERT OR IGNORE INTO account_roles(user_id, role) VALUES(?,?)", (row["user_id"], role))
+            else:
+                connection.execute("DELETE FROM account_roles WHERE user_id=? AND role=?", (row["user_id"], role))
+        return self.get_user(row["user_id"])
 
     def authenticate(self, email: str, password: str) -> dict[str, Any] | None:
         with self._connect() as connection:
             row = connection.execute(
-                """SELECT u.*, e.job_title, e.skills_json, e.consent
+                f"""SELECT u.*, e.job_title, e.skills_json, e.consent, {_GRANTED}
                    FROM users u LEFT JOIN expert_profiles e ON e.user_id=u.user_id
                    WHERE u.email=?""",
                 (email.strip().lower(),),
@@ -169,7 +229,7 @@ class AccountStore:
     def get_user(self, user_id: str) -> dict[str, Any] | None:
         with self._connect() as connection:
             row = connection.execute(
-                """SELECT u.*, e.job_title, e.skills_json, e.consent
+                f"""SELECT u.*, e.job_title, e.skills_json, e.consent, {_GRANTED}
                    FROM users u LEFT JOIN expert_profiles e ON e.user_id=u.user_id
                    WHERE u.user_id=?""",
                 (user_id,),
@@ -179,13 +239,14 @@ class AccountStore:
     @staticmethod
     def _public_user(row: sqlite3.Row) -> dict[str, Any]:  # noqa: C901 - one shape
         opted_in = bool(row["consent"]) if "consent" in row.keys() else False
+        granted = set((row["granted_roles"] or "").split()) if "granted_roles" in row.keys() else set()
         return {
             "user_id": row["user_id"],
             "email": row["email"],
             "display_name": row["display_name"],
             "company": row["company"],
             "company_name": COMPANIES[row["company"]],
-            "roles": ["group_user"] + (["mesh_admin"] if row["email"] in _admin_emails() else []),
+            "roles": ["group_user"] + sorted(granted & GRANTED_ROLES),
             "expert_profile": (
                 {
                     "job_title": row["job_title"],

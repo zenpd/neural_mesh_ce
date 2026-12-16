@@ -80,10 +80,14 @@ async def query_mesh(
 
 @router.get("/routing")
 async def preview_routing(q: str, user: dict = Depends(require_user)) -> dict:
-    """Resolve and route a question on the graph only, without calling any node."""
+    """Resolve and route a question on the graph only, without calling any node. The datapoints and documents follow
+    the rule of the graph view: a never-leave one of another company is left out (mesh admins see all)."""
     mesh = (await asyncio.to_thread(runtime)).mesh
     resolved = await asyncio.to_thread(mesh.resolve, q)
     route = mesh.route(set(resolved["concepts"]), set(resolved["named_subsidiaries"]))
+    company, roles = _person(user)
+    route = {**route, "datapoints": {d for d in route["datapoints"] if mesh.shown_to(d, company, roles)},
+             "docs": {d for d in route["docs"] if mesh.shown_to(d, company, roles)}}
     return {
         "concepts": [{"id": c, "label": mesh.label(c), "matched": m} for c, m in resolved["concepts"].items()],
         "fallback": "none" if (resolved["concepts"] or resolved["named_subsidiaries"]) else "classifier, then the asker's own company, then the asker's own choice",
@@ -389,6 +393,10 @@ async def list_mesh_nodes(
             }
 
     nodes = await asyncio.gather(*(inspect_node(node_id) for node_id in NODE_IDS))
+    if "mesh_admin" not in _person(user)[1]:
+        # a node's address and the raw text of a failure are for mesh admins, as on the Admin page
+        nodes = [{**{k: v for k, v in n.items() if k != "port"}, **({"error": "The node did not answer."} if "error" in n else {})}
+                 for n in nodes]
     return {"nodes": nodes}
 
 
@@ -475,8 +483,17 @@ def _node_stores() -> list[tuple[str, AccessStore]]:
     ]
 
 
+def _concerns(company: str, roles: list[str], node_id: str, requester_company: str | None) -> bool:
+    """Whether a request or a ledger entry is the reader's business: one their company's node holds (they decide it), or
+    one their company made of another node. A mesh admin sees every company's."""
+    return "mesh_admin" in roles or node_id == company or (bool(requester_company) and requester_company == company)
+
+
 @router.get("/governance")
 async def governance_snapshot(user: dict = Depends(require_user)) -> dict:
+    """The pending requests and the latest ledger entries the reader's company is part of: the requests its node holds
+    and the ones it made of other nodes, and the entries of its node and of its own people's calls to other nodes. A
+    mesh admin sees every company's."""
     nodes = []
     recent_audit = []
     company, roles = _person(user)
@@ -490,6 +507,8 @@ async def governance_snapshot(user: dict = Depends(require_user)) -> dict:
                 return None
             return dp.get("title")
         for request in store.pending():
+            if not _concerns(company, roles, node_id, request.get("requester_company")):
+                continue
             datapoint = config.datapoints.get(request["datapoint_id"], {})
             nodes.append({
                 **request,
@@ -501,29 +520,42 @@ async def governance_snapshot(user: dict = Depends(require_user)) -> dict:
         if store.audit_path.exists():
             try:
                 lines = store.audit_path.read_text(encoding="utf-8").splitlines()
-                for line in lines[-40:]:
-                    entry = json.loads(line)
-                    recent_audit.append({
-                        "timestamp": entry.get("timestamp"),
-                        "trace_id": entry.get("trace_id"),
-                        "node_id": node_id,
-                        "caller_sub": entry.get("caller_sub"),
-                        "caller_company": entry.get("caller_company"),
-                        "action": entry.get("action"),
-                        "datapoint_id": entry.get("datapoint_id"),
-                        "datapoint_title": datapoint_title(entry.get("datapoint_id")),
-                        "datapoint_hidden": bool(config.datapoints.get(entry.get("datapoint_id") or "", {}).get("never_leave"))
-                        and datapoint_title(entry.get("datapoint_id")) is None,
-                        "decision": entry.get("decision"),
-                        "rule_id": entry.get("rule_id"),
-                        "request_id": entry.get("request_id"),
-                        "grant_id": entry.get("grant_id"),
-                    })
-            except (OSError, ValueError, json.JSONDecodeError):
+            except (OSError, ValueError):
                 continue
+            kept = 0
+            for line in reversed(lines):  # the latest 40 entries the reader may see, not the latest 40 lines
+                if kept == 40:
+                    break
+                try:
+                    entry = json.loads(line) if line.strip() else None
+                except (ValueError, RecursionError):  # a line a node is still writing, or one cut short: the others count
+                    entry = None
+                if not isinstance(entry, dict):
+                    continue
+                entry = {k: v for k, v in entry.items() if isinstance(v, str)}  # the fields read here are text: other values are damage
+                if not _concerns(company, roles, node_id, entry.get("caller_company")):
+                    continue
+                kept += 1
+                recent_audit.append({
+                    "timestamp": entry.get("timestamp"),
+                    "trace_id": entry.get("trace_id"),
+                    "node_id": node_id,
+                    "caller_sub": entry.get("caller_sub"),
+                    "caller_company": entry.get("caller_company"),
+                    "action": entry.get("action"),
+                    "datapoint_id": entry.get("datapoint_id"),
+                    "datapoint_title": datapoint_title(entry.get("datapoint_id")),
+                    "datapoint_hidden": bool(config.datapoints.get(entry.get("datapoint_id") or "", {}).get("never_leave"))
+                    and datapoint_title(entry.get("datapoint_id")) is None,
+                    "decision": entry.get("decision"),
+                    "rule_id": entry.get("rule_id"),
+                    "request_id": entry.get("request_id"),
+                    "grant_id": entry.get("grant_id"),
+                })
     nodes.sort(key=lambda item: item["requested_at"])
     recent_audit.sort(key=lambda item: item.get("timestamp") or "", reverse=True)
-    return {"pending": nodes, "audit": recent_audit[:100], "mode": "development_poc"}
+    return {"pending": nodes, "audit": recent_audit[:100], "mode": "development_poc",
+            "scope": "every company" if "mesh_admin" in roles else company}
 
 
 @router.get("/governance/audit/verify")
@@ -587,7 +619,8 @@ async def review_access_request(
 
 
 @router.get("/admin")
-async def admin_snapshot(user: dict = Depends(require_user), credentials: HTTPAuthorizationCredentials = Depends(_bearer)) -> dict:
+async def admin_snapshot(user: dict = Depends(require_role("mesh_admin")), credentials: HTTPAuthorizationCredentials = Depends(_bearer)) -> dict:
+    """The node registry with its ports, the model of each step and the guardrails: for mesh admins only."""
     nodes = await list_mesh_nodes(user, credentials)
     settings = get_settings()
     graph = await asyncio.to_thread(_graph_for_admin)
@@ -652,6 +685,7 @@ async def dashboard_snapshot(user: dict = Depends(require_user), credentials: HT
         "activity_by_node": activity_by_node,
         "recent_activity": audit[:8],
         "synthetic": True,
+        "scope": governance["scope"],  # the counts cover what the reader's company is part of, or every company for a mesh admin
         "ingested_graphs": len(await asyncio.to_thread(_ingested_records)),  # graphs a person wrote as JSON, kept by the central service
     }
 

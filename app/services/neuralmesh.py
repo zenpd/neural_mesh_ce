@@ -31,7 +31,7 @@ from services.context.pii import strip_contact_details
 from services.context.policy import choice_for
 from observability import tracing
 from services.mesh_graph import MeshGraph
-from shared.config import Settings
+from shared.config import Settings, signing_key
 from shared.registry import node_ids, registered_nodes
 
 NODE_IDS = node_ids()
@@ -69,7 +69,7 @@ class PocNodeTokenProvider:
     async def token_for_node(self, user_assertion: str, node_id: str) -> str:
         audience = self._audience(node_id)
         try:
-            user = jwt.decode(user_assertion, self.settings.app_secret_key, algorithms=["HS256"], issuer=POC_ISSUER,
+            user = jwt.decode(user_assertion, signing_key(), algorithms=["HS256"], issuer=POC_ISSUER,
                               audience=API_AUDIENCE, options={"require": ["exp", "sub"]})
         except JWTError as exc:
             raise NodeTokenError("The API session is invalid or expired") from exc
@@ -158,6 +158,13 @@ class MeshOrchestrator:
         resolved["contact_details_removed"] = removed
         return {"question": question, "resolved": resolved}
 
+    def _shown(self, ids, state: MeshQueryState) -> list[str]:
+        """The ids the asker may see, by the rule of the graph view: a never-leave datapoint or document of another
+        company is left out of the routing an answer shows (mesh admins see all). The nodes still decide what they
+        return, so the routing itself is unchanged."""
+        company, roles = state.get("company") or "", list(state.get("roles") or [])
+        return sorted(i for i in ids if self.mesh is None or self.mesh.shown_to(i, company, roles))
+
     async def route(self, state: MeshQueryState) -> dict[str, Any]:
         chosen = [n for n in (state.get("nodes") or []) if n in self.node_urls]
         resolved = state.get("resolved", {})
@@ -180,12 +187,12 @@ class MeshOrchestrator:
                 from services.context_tools import context_documents
                 docs, owners = context_documents(_RuntimeView(self.mesh, self), state["context"])
                 subs = sorted(set(subs) | {o for o in owners if o in self.node_urls})
-                routing["context_documents"] = sorted(docs)
+                routing["context_documents"] = self._shown(docs, state)
             if subs:
                 routing.update(method="graph", subsidiaries=subs,
                                domains={k: sorted(v) for k, v in graph_route["domains"].items()},
                                narrowed_out=sorted(graph_route["narrowed_out"]),
-                               datapoints=sorted(graph_route["datapoints"]),
+                               datapoints=self._shown(graph_route["datapoints"], state),
                                hop_concepts=sorted(graph_route["hop_concepts"]))
                 return {"routing": routing}
         named = [n for n in resolved.get("named_subsidiaries", []) if n in self.node_urls]
@@ -197,7 +204,7 @@ class MeshOrchestrator:
             docs, owners = context_documents(_RuntimeView(self.mesh, self), state["context"])
             owners = sorted(o for o in owners if o in self.node_urls)
             if owners:
-                routing.update(method="context", subsidiaries=owners, context_documents=sorted(docs))
+                routing.update(method="context", subsidiaries=owners, context_documents=self._shown(docs, state))
                 return {"routing": routing}
         chosen = [g for g in routing.get("context_graphs", []) if g.get("chosen")]
         by_graph = sorted({n for g in chosen for n in g["nodes"] if n in self.node_urls})

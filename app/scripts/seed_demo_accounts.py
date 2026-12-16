@@ -15,6 +15,7 @@ DEMO_USERS = [
         "email": "presenter@neuralmesh.local",
         "display_name": "NeuralMesh Presenter",
         "company": "zensar",
+        "roles": ("mesh_admin",),  # the one mesh admin of the demo, granted here and nowhere else
     },
     {
         "email": "ceat.expert@neuralmesh.local",

@@ -11,8 +11,9 @@
                                                  {"path": {"from", "to", "max_hops"}}, {"similar": {"node", "top"}}, {"overview": true}
     DELETE /api/v1/context-graphs/{id}           drop the graph (its company or a mesh admin)
 
-Every route needs a bearer token: a signed-in person's token, or an application's service token, whose company is
-"group", so it sees the graphs shared with the group only and cannot ingest. A graph with sharing "company" is shown to
+Every route needs a bearer token. The routes that read accept a signed-in person's token or an application's service
+token, whose company is "group", so it sees the graphs shared with the group only. Ingest and drop take a person's
+token only. A graph with sharing "company" is shown to
 that company and to mesh admins, one with sharing "group" to every signed-in user. A graph the caller may not see answers
 404, as one that does not exist. "relationships" is read as another name for "edges", in the JSON and in a query. Each
 query writes one line to the central audit with the caller, the graph id and the kind of query, never the question or
@@ -27,7 +28,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 
-from api.auth import require_user
+from api.auth import require_reader, require_user
 from services import context_graph_ingest as ingested, uploads
 from services.context.llm import audit
 from shared.config import get_settings
@@ -105,7 +106,7 @@ async def ingest(request: Request, check: bool = False, user: dict = Depends(req
 
 
 @router.get("")
-async def graphs(uploaded: bool = False, user: dict = Depends(require_user)) -> dict:
+async def graphs(uploaded: bool = False, user: dict = Depends(require_reader)) -> dict:
     """The graphs ingested as JSON that the caller may see. With uploaded=true also the graphs made by Upload input, in
     "uploaded": id, name, description, inputs and the same three addresses."""
     company, roles = _person(user)
@@ -121,13 +122,13 @@ async def graphs(uploaded: bool = False, user: dict = Depends(require_user)) -> 
 
 
 @router.get("/sample")
-async def sample(user: dict = Depends(require_user)) -> dict:
+async def sample(user: dict = Depends(require_reader)) -> dict:
     """A small invented graph in the format, for the caller's company."""
     return ingested.sample(str(user.get("company", "")))
 
 
 @router.post("/query")
-async def query_any(request: Request, user: dict = Depends(require_user)) -> dict:
+async def query_any(request: Request, user: dict = Depends(require_reader)) -> dict:
     """A question with no graph id: {"question": "..."}. The model reads the question with the graphs the caller may
     see (services.graph_describe.choose) and decides what is meant and which graph holds the answer. A clear question
     is answered from that graph, as the model understood it, and the reply names the graph and why. A question that is
@@ -168,19 +169,19 @@ async def query_any(request: Request, user: dict = Depends(require_user)) -> dic
 
 
 @router.get("/{graph_id}")
-async def graph(graph_id: str, user: dict = Depends(require_user)) -> dict:
+async def graph(graph_id: str, user: dict = Depends(require_reader)) -> dict:
     return ingested.as_json(await _shown(graph_id, user))
 
 
 @router.get("/{graph_id}/view")
-async def graph_view(graph_id: str, user: dict = Depends(require_user)) -> dict:
+async def graph_view(graph_id: str, user: dict = Depends(require_reader)) -> dict:
     record = await _shown(graph_id, user)
     company, roles = _person(user)
     return {**ingested.view(record), "graph": ingested.summary(record, company, roles), "quality": ingested.quality(record)}
 
 
 @router.post("/{graph_id}/query")
-async def query(graph_id: str, request: Request, user: dict = Depends(require_user)) -> dict:
+async def query(graph_id: str, request: Request, user: dict = Depends(require_reader)) -> dict:
     """One query of a graph by its id: a question (the nodes it names, the edges around them and a written answer
     when the model policy allows one), a node with its neighbours, nodes by type, name or properties, edges by type,
     source or target, the shortest paths between two nodes, the nodes most similar to one, or an overview of the

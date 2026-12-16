@@ -29,6 +29,7 @@ export interface UserAccount {
   company: CompanyId
   company_name: string
   roles: string[]
+  roles_changed?: boolean // a role was granted or taken back since this sign-in: it counts from the next sign-in
   expert_profile: ExpertProfile | null
 }
 
@@ -123,7 +124,7 @@ export interface MeshNodeInfo {
   tone?: string
   status: string
   level: string
-  port: number
+  port?: number // mesh admins only
   schema_version: string
   datapoint_count: number
   datapoints: Record<string, unknown>[]
@@ -205,6 +206,7 @@ export interface DashboardSnapshot {
   activity_by_node: Record<string, number>
   recent_activity: AuditEntry[]
   synthetic: boolean
+  scope?: string // the reader's company, or "every company" for a mesh admin
   ingested_graphs?: number // graphs a person wrote as JSON, kept by the central service
 }
 

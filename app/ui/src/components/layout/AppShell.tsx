@@ -16,7 +16,7 @@ const NAV = [
   { to: '/domains', label: 'Domains', icon: Layers },
   { to: '/context-graph', label: 'Context graph', icon: Waypoints },
   { to: '/applications', label: 'Applications', icon: AppWindow },
-  { to: '/admin', label: 'Admin', icon: Activity },
+  { to: '/admin', label: 'Admin', icon: Activity, adminOnly: true }, // the route answers 403 to anyone else
 ]
 
 const SCOPES: { id: string; label: string; nodes: CompanyId[] }[] = [
@@ -28,6 +28,7 @@ const SCOPES: { id: string; label: string; nodes: CompanyId[] }[] = [
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth()
+  const isAdmin = user?.roles.includes('mesh_admin') ?? false
   const [selectedNodes, setSelectedNodes] = useState<CompanyId[]>(DEFAULT_MESH_SCOPE)
   const [allNodes, setAllNodes] = useState<CompanyId[]>(DEFAULT_MESH_SCOPE)
   useEffect(() => {
@@ -61,7 +62,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <span>RPG NeuralMesh</span>
           </NavLink>
           <nav ref={navRef} className="mesh-nav" aria-label="Main navigation">
-            {NAV.map(({ to, label, icon: Icon }) => (
+            {NAV.filter((item) => !('adminOnly' in item) || isAdmin).map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `mesh-nav-link ${isActive ? 'active' : ''}`}>
                 <Icon size={17} strokeWidth={1.8} />
                 <span>{label}</span>
@@ -91,7 +92,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <div className="mesh-topbar-actions">
               <NavLink to="/governance" className="mesh-icon-button" title="Approvals and governance" aria-label="Approvals and governance"><Bell size={17} /></NavLink>
               <div className="mesh-user-avatar" aria-hidden="true">{initials}</div>
-              <div className="mesh-user-copy"><strong>{user?.display_name}</strong><span>{user?.company_name}</span></div>
+              <div className="mesh-user-copy"><strong>{user?.display_name}</strong><span>{user?.roles_changed ? 'Your roles changed: sign out and in again to use them' : user?.company_name}</span></div>
               <button type="button" title="Sign out" aria-label="Sign out" onClick={signOut} className="mesh-icon-button"><LogOut size={16} /></button>
               <button type="button" title="Help" aria-label="Help" className="mesh-icon-button mesh-help"><CircleHelp size={17} /></button>
             </div>

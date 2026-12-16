@@ -16,6 +16,7 @@ function AuthenticatedApp() {
   const { user, loading } = useAuth()
   if (loading) return <div className="grid min-h-screen place-items-center text-sm text-stone-600">Loading your workspace…</div>
   if (!user) return <Navigate to="/auth" replace />
+  const isAdmin = user.roles.includes('mesh_admin')
 
   return (
     <AppShell>
@@ -25,7 +26,7 @@ function AuthenticatedApp() {
         <Route path="/experts" element={<ExpertFinderPage />} />
         <Route path="/nodes" element={<MeshNodesPage />} />
         <Route path="/governance" element={<GovernancePage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin" element={isAdmin ? <AdminPage /> : <Navigate to="/" replace />} />
         <Route path="/domains" element={<DomainsPage />} />
         <Route path="/context-graph" element={<ContextGraphPage />} />
         <Route path="/applications" element={<ApplicationsPage />} />

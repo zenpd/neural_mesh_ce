@@ -6,6 +6,7 @@
       "id": "standin-evidence-v1",
       "tier": "local",
       "base_url": "http://127.0.0.1:11435/v1",
+      "base_url_env": "NEURALMESH_STANDIN_BASE_URL",
       "api_key_env": ""
     }
   },

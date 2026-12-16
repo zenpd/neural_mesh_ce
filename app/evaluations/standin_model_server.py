@@ -291,6 +291,9 @@ def chat(body: dict[str, Any]) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
+    import os
+
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=11435, log_level="warning")
+    # NEURALMESH_STANDIN_HOST=0.0.0.0 in a container (docker-compose.yml), where the API reaches it as http://standin:11435
+    uvicorn.run(app, host=os.getenv("NEURALMESH_STANDIN_HOST", "127.0.0.1"), port=11435, log_level="warning")

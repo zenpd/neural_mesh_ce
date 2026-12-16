@@ -49,7 +49,10 @@ def companies() -> dict:
 
 @router.get("/me")
 def me(user: dict = Depends(require_user)) -> dict:
+    """The account, with the roles of this session: the ones the routes check. A role granted or taken back since the
+    sign-in counts from the next sign-in, so the pages never offer what the routes refuse."""
     full_user = _store.get_user(user["sub"])
     if full_user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account no longer exists")
-    return full_user
+    session = [r for r in user.get("roles") or [] if isinstance(r, str)]
+    return {**full_user, "roles": session, "roles_changed": sorted(full_user["roles"]) != sorted(session)}

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import math
+import os
 import re
 from collections import Counter
 from dataclasses import dataclass
@@ -20,6 +21,15 @@ HELP_KB = APP_ROOT / "help_kb"
 PLANNING = APP_ROOT.parent / "planning_docs"
 # Target designs, not the running app: kept out so the chat does not describe screens that do not exist.
 EXCLUDED = {"RPG_NeuralMesh_Wireframe_v4.html"}
+# Credentials never reach the index. A planning document can hold a sign-in for a demo (the two check guides do), and
+# the sections go into the model prompt and, when no model answers, to the page. A value is removed when it is a known
+# secret of this process, a token in the shape of a signed token, or a password-like word (letters with digits or
+# symbols, 8 characters or more) right after a word such as "password", "secret" or "API key".
+REMOVED = "[removed]"
+SECRET_AFTER_LABEL = re.compile(
+    r"(?i)\b(password|passcode|passphrase|secret|api[ _-]?key|access[ _-]?token|bearer)\b(\s*(?:is\b|:|=)?\s*)"
+    r"([`\"']?(?=[^\s`\"']*[0-9!@#$%^&*+=?~])(?=[^\s`\"']*[a-z])[^\s`\"'<>()]{8,}[`\"']?)")
+TOKEN_SHAPED = re.compile(r"\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}")
 CHUNK_CHARS = 1600
 TOP_K = 6
 MAX_HISTORY = 6
@@ -88,10 +98,32 @@ def _split(source: str, text: str) -> list[Section]:
     return sections
 
 
+def _known_secrets() -> set[str]:
+    """Values that must never be shown: the shared password of the demo accounts and the secrets and keys this
+    process holds (client secrets of applications, API keys, the signing key)."""
+    found: set[str] = set()
+    try:
+        from scripts.seed_demo_accounts import DEMO_PASSWORD
+        found.add(DEMO_PASSWORD)
+    except Exception:  # noqa: BLE001 - the pattern below still removes a password-like word after "password"
+        pass
+    for name, value in os.environ.items():
+        if (name.startswith("NEURALMESH_CLIENT_SECRET_") or name.endswith(("_API_KEY", "_SECRET_KEY", "_JWT_SECRET"))) and len(value) >= 8:
+            found.add(value)
+    return found
+
+
+def redact(text: str, known: set[str] | frozenset[str] = frozenset()) -> str:
+    for value in sorted(known, key=len, reverse=True):
+        text = text.replace(value, REMOVED)
+    text = TOKEN_SHAPED.sub(REMOVED, text)
+    return SECRET_AFTER_LABEL.sub(lambda m: f"{m.group(1)}{m.group(2)}{REMOVED}", text)
+
+
 def _registry_section() -> list[Section]:
     try:
         from shared.registry import registered_nodes
-        rows = [f"- {n.display} (id {n.node_id}): port {n.port}, maturity level {n.level}"
+        rows = [f"- {n.display} (id {n.node_id}): maturity level {n.level}"  # node addresses are for mesh admins (Admin page)
                 + (", shared node for inputs that belong to no one company" if getattr(n, "shared", False) else "")
                 for n in registered_nodes()]
     except Exception:  # noqa: BLE001 - the chat still works from the documents
@@ -135,14 +167,15 @@ class HelpIndex:
 @lru_cache(maxsize=1)
 def help_index() -> HelpIndex:
     sections: list[Section] = []
+    known = _known_secrets()
     for path in sorted(HELP_KB.glob("*.md")):
-        sections += _split(f"help_kb/{path.name}", path.read_text(encoding="utf-8"))
+        sections += _split(f"help_kb/{path.name}", redact(path.read_text(encoding="utf-8"), known))
     if PLANNING.is_dir():
         for path in sorted(PLANNING.glob("*.md")):
-            sections += _split(path.name, path.read_text(encoding="utf-8"))
+            sections += _split(path.name, redact(path.read_text(encoding="utf-8"), known))
         for path in sorted(PLANNING.glob("*.html")):
             if path.name not in EXCLUDED:
-                sections += _split(path.name, _html_to_markdownish(path.read_text(encoding="utf-8", errors="ignore")))
+                sections += _split(path.name, redact(_html_to_markdownish(path.read_text(encoding="utf-8", errors="ignore")), known))
     sections += _registry_section()
     return HelpIndex(sections)
 

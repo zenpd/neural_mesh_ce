@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+import shared.config  # noqa: F401 - puts the values of app/.env into the environment before NEURALMESH_MODEL_POLICY is read
+
 POLICY_PATH = Path(__file__).resolve().parents[2] / "config" / "model_policy.json"
 TIERS = ("gateway", "local", "cloud")
 
@@ -32,8 +34,18 @@ def _load(path: str) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def policy_path() -> Path:
+    """The policy file: NEURALMESH_MODEL_POLICY from the environment or app/.env (a path relative to app, or absolute),
+    else config/model_policy.json. A relative path does not depend on the folder the process was started from."""
+    named = os.getenv("NEURALMESH_MODEL_POLICY", "").strip()
+    if not named:
+        return POLICY_PATH
+    path = Path(named)
+    return path if path.is_absolute() else POLICY_PATH.parents[1] / path
+
+
 def policy() -> dict:
-    return _load(os.getenv("NEURALMESH_MODEL_POLICY", str(POLICY_PATH)))
+    return _load(str(policy_path()))
 
 
 def strict_mode(app_env: str) -> bool:

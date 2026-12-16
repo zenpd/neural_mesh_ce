@@ -24,12 +24,16 @@ From `app/`, with the environment of `app/requirements.txt` active:
 
 ```bash
 make packs                        # data pack, 19 knowledge packs, vector indexes (needs the all-MiniLM-L6-v2 ONNX model)
-bash scripts/dev_stack.sh start   # stand-in model, the registered nodes, the API, the gateway on 8100 and the Vite UI on 5173
+bash scripts/dev_stack.sh start   # stand-in model, the registered nodes, the API, the gateway on 8100 and the Vite UI on 5173 or the next free port
 make test                         # unit and flow tests
 make live-check                   # wiring check against the running services
 python -m evaluations.golden_answers   # the ten golden scenarios through the running API
-bash scripts/dev_stack.sh stop
+bash scripts/dev_stack.sh stop    # stops what this repository started, and leaves other projects' processes running
 ```
+
+`NEURALMESH_UI_PORT` (the shell or `app/.env`) sets the port Vite asks for. `docker compose up -d --build` in `app/` serves the pages on `http://127.0.0.1:8090` (`NEURALMESH_COMPOSE_UI_PORT`) and the API on port 8000 (`NEURALMESH_API_PORT`), on this machine only.
+
+Settings come from `app/.env` (see `app/.env.example`), whatever folder a process starts from. In development the tokens are signed with a key made on this machine (`app/.neuralmesh/signing_key`) unless `APP_SECRET_KEY` is set. Outside development the services refuse to start without a key of 32 characters or more. The mesh admin role is granted with `python -m scripts.grant_role <email> mesh_admin`, and signing up never gives it.
 
 `make nodes`, `make dev` and `make gateway` start the parts one by one instead. `python -m mcp_nodes <id>` runs any registered node.
 
@@ -73,7 +77,7 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL, normally `http://localhost:5173`.
+Open the Vite URL, normally `http://localhost:5173`, or the next free port that Vite prints when another project holds 5173.
 
 ## Seed presentation data
 

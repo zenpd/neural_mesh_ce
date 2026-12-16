@@ -32,7 +32,7 @@ from mcp_nodes.auth import JwtTokenVerifier
 from services.context_catalogue import CATALOGUE, ToolSpec
 from services.context_dispatch import dispatch
 from services.mesh_runtime import runtime
-from shared.config import get_settings
+from shared.config import signing_key
 
 GATEWAY_PORT = int(os.getenv("NEURALMESH_GATEWAY_PORT", "8100"))
 SCOPE = "neuralmesh.context"
@@ -93,14 +93,13 @@ def _tool(spec: ToolSpec):
 
 
 def create_gateway(host: str = "127.0.0.1", port: int = GATEWAY_PORT) -> FastMCP:
-    settings = get_settings()
     server = FastMCP(
         name="NeuralMesh context gateway",
         instructions=("Context tools of RPG NeuralMesh for registered applications. Every call names the purpose and the caller "
                       "(the end user's company, roles and an opaque reference, or the group for a service call). A refusal says "
                       "what is needed: the closest known ids, a company to choose, or the fields and allowed values."),
         host=host, port=port, stateless_http=True,
-        token_verifier=JwtTokenVerifier(settings.app_secret_key, POC_ISSUER, API_AUDIENCE, algorithm="HS256"),
+        token_verifier=JwtTokenVerifier(signing_key(), POC_ISSUER, API_AUDIENCE, algorithm="HS256"),
         auth=AuthSettings(issuer_url=POC_ISSUER, resource_server_url=f"http://{host}:{port}", validate_token_resource=False,
                           required_scopes=[SCOPE]),
     )

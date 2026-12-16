@@ -1,68 +1,141 @@
-# The mesh as containers: four subsidiary nodes, the API, the MCP gateway. The embedding model folder must be
-# mounted (all-MiniLM-L6-v2 as ONNX) and the packs built once with `python -m knowledge.packgen` inside the API container.
-services:
-  api:
-    build: .
-    ports: ["8000:8000"]
-    env_file: .env
-    environment:
-      - NEURALMESH_CEAT_URL=http://ceat:8101/mcp
-      - NEURALMESH_KEC_URL=http://kec:8102/mcp
-      - NEURALMESH_ZENSAR_URL=http://zensar:8103/mcp
-      - NEURALMESH_HARRISONS_URL=http://harrisons:8104/mcp
-      - NEURALMESH_EMBEDDING_MODEL_DIR=/models/all-MiniLM-L6-v2
-    volumes:
-      - ./.neuralmesh:/app/.neuralmesh
-      - ./neuralmesh_kb_pack:/app/neuralmesh_kb_pack
-      - ${NEURALMESH_EMBEDDING_MODEL_DIR:-~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx}:/models/all-MiniLM-L6-v2:ro
-    depends_on: [ceat, kec, zensar, harrisons]
+# The mesh as containers, for development: the stand-in model, the eight nodes of config/nodes.yaml, the API, the MCP
+# gateway and the pages. From app: docker compose up -d --build. The pages open on http://127.0.0.1:8090
+# (NEURALMESH_COMPOSE_UI_PORT), the API answers on port 8000 (NEURALMESH_API_PORT) and the gateway on 8100. The ports
+# are published on this machine only (127.0.0.1), because the demo accounts share one password. Port 8000 is also the
+# port of scripts/dev_stack.sh and of another project here, so run one of them at a time or set NEURALMESH_API_PORT.
+#
+# Before the first start:
+#   - Set APP_SECRET_KEY in app/.env to a random value of 32 characters or more. Without it every service uses the key
+#     that the first of them writes into .neuralmesh/signing_key, which all of them mount.
+#   - Point NEURALMESH_EMBEDDING_MODEL_DIR at the folder of all-MiniLM-L6-v2 as ONNX, and build the packs once with
+#     docker compose run --rm api python -m knowledge.packgen
+#
+# The image never holds app/.env or app/.neuralmesh (.dockerignore). Settings come in through env_file and the state
+# through the mounted folders. The API and the gateway use the stand-in model unless NEURALMESH_MODEL_POLICY names
+# another policy file. Each node checks that a token was made for its own address (NEURALMESH_<ID>_AUDIENCE).
 
-  gateway:
-    build: .
-    ports: ["8100:8100"]
-    env_file: .env
+x-mesh: &mesh
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - ./.neuralmesh:/app/.neuralmesh
+    - ./neuralmesh_kb_pack:/app/neuralmesh_kb_pack
+    - ${NEURALMESH_EMBEDDING_MODEL_DIR:-~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx}:/models/all-MiniLM-L6-v2:ro
+
+x-node-env: &node-env
+  NEURALMESH_EMBEDDING_MODEL_DIR: /models/all-MiniLM-L6-v2
+  NEURALMESH_MCP_HOST: 0.0.0.0
+
+x-central-env: &central-env
+  NEURALMESH_EMBEDDING_MODEL_DIR: /models/all-MiniLM-L6-v2
+  NEURALMESH_MODEL_POLICY: ${NEURALMESH_MODEL_POLICY:-config/model_policy.dev-standin.json}
+  NEURALMESH_STANDIN_BASE_URL: http://standin:11435/v1
+  NEURALMESH_CEAT_URL: http://ceat:8101/mcp
+  NEURALMESH_KEC_URL: http://kec:8102/mcp
+  NEURALMESH_ZENSAR_URL: http://zensar:8103/mcp
+  NEURALMESH_HARRISONS_URL: http://harrisons:8104/mcp
+  NEURALMESH_RAYCHEM_URL: http://raychem:8105/mcp
+  NEURALMESH_RPGLS_URL: http://rpgls:8106/mcp
+  NEURALMESH_ASVATA_URL: http://asvata:8107/mcp
+  NEURALMESH_OTHERS_URL: http://others:8108/mcp
+
+x-no-http-check: &no-http-check
+  disable: true  # the image's check asks port 8000, which only the API serves
+
+services:
+  standin:
+    <<: *mesh
+    command: python -m evaluations.standin_model_server
     environment:
-      - NEURALMESH_MCP_HOST=0.0.0.0
-      - NEURALMESH_EMBEDDING_MODEL_DIR=/models/all-MiniLM-L6-v2
-    volumes:
-      - ./.neuralmesh:/app/.neuralmesh
-      - ./neuralmesh_kb_pack:/app/neuralmesh_kb_pack
-      - ${NEURALMESH_EMBEDDING_MODEL_DIR:-~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx}:/models/all-MiniLM-L6-v2:ro
-    command: python -m mcp_gateway.server
-    depends_on: [api]
+      NEURALMESH_STANDIN_HOST: 0.0.0.0
+    healthcheck: *no-http-check
 
   ceat:
-    build: .
-    env_file: .env
-    environment: [NEURALMESH_EMBEDDING_MODEL_DIR=/models/all-MiniLM-L6-v2, NEURALMESH_MCP_HOST=0.0.0.0]
-    volumes:
-      - ./neuralmesh_kb_pack:/app/neuralmesh_kb_pack
-      - ${NEURALMESH_EMBEDDING_MODEL_DIR:-~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx}:/models/all-MiniLM-L6-v2:ro
+    <<: *mesh
     command: python -m mcp_nodes ceat
+    environment:
+      <<: *node-env
+      NEURALMESH_CEAT_AUDIENCE: http://ceat:8101
+    healthcheck: *no-http-check
 
   kec:
-    build: .
-    env_file: .env
-    environment: [NEURALMESH_EMBEDDING_MODEL_DIR=/models/all-MiniLM-L6-v2, NEURALMESH_MCP_HOST=0.0.0.0]
-    volumes:
-      - ./neuralmesh_kb_pack:/app/neuralmesh_kb_pack
-      - ${NEURALMESH_EMBEDDING_MODEL_DIR:-~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx}:/models/all-MiniLM-L6-v2:ro
+    <<: *mesh
     command: python -m mcp_nodes kec
+    environment:
+      <<: *node-env
+      NEURALMESH_KEC_AUDIENCE: http://kec:8102
+    healthcheck: *no-http-check
 
   zensar:
-    build: .
-    env_file: .env
-    environment: [NEURALMESH_EMBEDDING_MODEL_DIR=/models/all-MiniLM-L6-v2, NEURALMESH_MCP_HOST=0.0.0.0]
-    volumes:
-      - ./neuralmesh_kb_pack:/app/neuralmesh_kb_pack
-      - ${NEURALMESH_EMBEDDING_MODEL_DIR:-~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx}:/models/all-MiniLM-L6-v2:ro
+    <<: *mesh
     command: python -m mcp_nodes zensar
+    environment:
+      <<: *node-env
+      NEURALMESH_ZENSAR_AUDIENCE: http://zensar:8103
+    healthcheck: *no-http-check
 
   harrisons:
-    build: .
-    env_file: .env
-    environment: [NEURALMESH_EMBEDDING_MODEL_DIR=/models/all-MiniLM-L6-v2, NEURALMESH_MCP_HOST=0.0.0.0]
-    volumes:
-      - ./neuralmesh_kb_pack:/app/neuralmesh_kb_pack
-      - ${NEURALMESH_EMBEDDING_MODEL_DIR:-~/.cache/chroma/onnx_models/all-MiniLM-L6-v2/onnx}:/models/all-MiniLM-L6-v2:ro
+    <<: *mesh
     command: python -m mcp_nodes harrisons
+    environment:
+      <<: *node-env
+      NEURALMESH_HARRISONS_AUDIENCE: http://harrisons:8104
+    healthcheck: *no-http-check
+
+  raychem:
+    <<: *mesh
+    command: python -m mcp_nodes raychem
+    environment:
+      <<: *node-env
+      NEURALMESH_RAYCHEM_AUDIENCE: http://raychem:8105
+    healthcheck: *no-http-check
+
+  rpgls:
+    <<: *mesh
+    command: python -m mcp_nodes rpgls
+    environment:
+      <<: *node-env
+      NEURALMESH_RPGLS_AUDIENCE: http://rpgls:8106
+    healthcheck: *no-http-check
+
+  asvata:
+    <<: *mesh
+    command: python -m mcp_nodes asvata
+    environment:
+      <<: *node-env
+      NEURALMESH_ASVATA_AUDIENCE: http://asvata:8107
+    healthcheck: *no-http-check
+
+  others:
+    <<: *mesh
+    command: python -m mcp_nodes others
+    environment:
+      <<: *node-env
+      NEURALMESH_OTHERS_AUDIENCE: http://others:8108
+    healthcheck: *no-http-check
+
+  api:
+    <<: *mesh
+    ports: ["127.0.0.1:${NEURALMESH_API_PORT:-8000}:8000"]
+    environment: *central-env
+    depends_on: [standin, ceat, kec, zensar, harrisons, raychem, rpgls, asvata, others]
+
+  gateway:
+    <<: *mesh
+    ports: ["127.0.0.1:8100:8100"]
+    command: python -m mcp_gateway.server
+    environment:
+      <<: *central-env
+      NEURALMESH_MCP_HOST: 0.0.0.0
+    depends_on: [api]
+    healthcheck: *no-http-check
+
+  ui:
+    build: ./ui
+    ports: ["127.0.0.1:${NEURALMESH_COMPOSE_UI_PORT:-8090}:80"]
+    volumes:
+      # the image's own nginx.conf is the one of the hosted deployment: here the API is the service "api"
+      - ./ui/nginx.compose.conf:/etc/nginx/templates/default.conf.template:ro
+    depends_on: [api]

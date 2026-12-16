@@ -66,7 +66,7 @@ def _signed_in() -> httpx.Client:
         raise SystemExit(f"Sign-in as {DEMO_USERS[0]['email']} was refused. Run python -m scripts.seed_demo_accounts first.")
     body = answer.json()
     if "mesh_admin" not in body["user"].get("roles", []):
-        raise SystemExit(f"{DEMO_USERS[0]['email']} is not a mesh admin here, so it cannot upload. Check NEURALMESH_ADMIN_EMAILS.")
+        raise SystemExit(f"{DEMO_USERS[0]['email']} is not a mesh admin here, so it cannot upload. Run python -m scripts.seed_demo_accounts, which grants it the role.")
     http.headers["Authorization"] = f"Bearer {body['access_token']}"
     return http
 

@@ -1,0 +1,28 @@
+# Kept out of the image built from app (Dockerfile, docker-compose.yml). Settings come in through env_file and the
+# environment, and the state of a running mesh through the mounted .neuralmesh folder, so neither is ever baked in.
+
+# secrets and settings
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+
+# local state: accounts, signing key, central audit, uploaded context graphs, logs
+.neuralmesh/
+
+# the pages have their own image (ui/Dockerfile)
+ui/
+
+# generated vector stores, built with python -m knowledge.packgen
+neuralmesh_kb_pack/data_pack/*/packs/*/build/
+
+# caches and locks
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.log
+**/.import.lock
+.DS_Store
