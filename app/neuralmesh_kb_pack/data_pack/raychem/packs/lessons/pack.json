@@ -55,6 +55,9 @@
         "concept:cable-termination",
         "concept:cable-accessory-failure-analysis"
       ],
+      "topics": [
+        "raychem:topic/outdoor-termination-moisture-prevention"
+      ],
       "skills": [
         {
           "skill": "skill:manufacturing-engineering-quality-and-digital",
@@ -83,12 +86,41 @@
       "concepts": [
         "concept:knowledge-transfer"
       ],
+      "topics": [
+        "raychem:topic/shift-handover-and-installation-status"
+      ],
       "skills": [
         {
           "skill": "skill:professional-workplace-skills",
           "level": "A"
         }
       ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "raychem:topic/outdoor-termination-moisture-prevention",
+      "type": "Topic",
+      "label": "Outdoor termination moisture prevention",
+      "aliases": [
+        "moisture entry at outdoor terminations",
+        "unsealed lug end",
+        "mastic seal inspection"
+      ],
+      "domain": "lessons",
+      "subsidiary": "raychem"
+    },
+    {
+      "id": "raychem:topic/shift-handover-and-installation-status",
+      "type": "Topic",
+      "label": "Shift handover and installation status",
+      "aliases": [
+        "handover notes between shifts",
+        "half-finished joint",
+        "installation test handover"
+      ],
+      "domain": "lessons",
+      "subsidiary": "raychem"
     }
   ]
 }

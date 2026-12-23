@@ -95,6 +95,42 @@ def test_an_uploaded_text_becomes_a_document_of_the_item_in_the_pack_the_index_a
     assert _upload(client, text, title="Second note").json()["document"]["id"] == "ceat:E-03-U002"
 
 
+def test_source_id_retries_are_idempotent_and_changed_content_becomes_a_revision(mesh):
+    client = TestClient(app)
+    source_id = "ceat:plant:E-03:rubber-storage"
+    original = ("Natural rubber lots are stored off the floor and issued first in, first out. "
+                "The receiving team checks each lot before mixing. " * 3)
+
+    first = _upload(client, original, source_id=source_id, version="2026-03").json()
+    retry = _upload(client, original, source_id=source_id, version="2026-03").json()
+    assert first["ingestion"] == {"outcome": "INDEXED", "source_id": source_id, "revision_number": 1}
+    assert retry["document"]["id"] == first["document"]["id"]
+    assert retry["ingestion"]["outcome"] == "UNCHANGED" and "rebuild" not in retry
+
+    revised_text = ("Updated guidance: natural rubber lots are now stored in a temperature-controlled area. "
+                    "The receiving team checks each lot before mixing. " * 3)
+    revised = _upload(client, revised_text, source_id=source_id, version="2026-04").json()
+    assert revised["document"]["id"] != first["document"]["id"]
+    assert revised["document"]["supersedes"] == first["document"]["id"]
+    assert revised["ingestion"] == {"outcome": "NEW_REVISION", "source_id": source_id, "revision_number": 2}
+
+    pack = json.loads((DATA / "ceat" / "packs" / "engineering" / "pack.json").read_text())
+    docs = {doc["id"]: doc for doc in pack["documents"]}
+    assert first["document"]["id"] in docs
+    assert docs[revised["document"]["id"]]["supersedes"] == first["document"]["id"]
+
+    from mcp_nodes.search import search_node
+
+    config = load_node_config("ceat", DATA)
+    caller = CallerContext("user-1", "CEAT", frozenset({"group_user"}), "problem_solving")
+    current = search_node(config, caller, "off the floor rubber lots", "problem_solving")
+    historical = search_node(config, caller, "show the old version off the floor rubber lots", "problem_solving")
+    current_docs = {result["doc_id"].split("#", 1)[0] for result in current["results"]}
+    historical_docs = {result["doc_id"].split("#", 1)[0] for result in historical["results"]}
+    assert first["document"]["id"] not in current_docs
+    assert first["document"]["id"] in historical_docs
+
+
 def test_downloads_in_each_format_carry_the_graph_part(mesh):
     client = TestClient(app)
     doc_id = _upload(client, "Rubber storage is covered and ventilated, and lots are issued first in, first out, every day.").json()["document"]["id"]
@@ -122,6 +158,7 @@ def test_only_a_mesh_admin_uploads_and_a_bad_upload_is_refused_with_its_reason(m
     assert "live item" in _upload(client, text, datapoint="F-04").json()["detail"]
     assert "At least 40" in _upload(client, "short").json()["detail"]
     assert "not a document kind" in _upload(client, text, kind="memo").json()["detail"]
+    assert "source ID" in _upload(client, text, source_id="x" * 201).json()["detail"]
     pack = json.dumps({"format": "neuralmesh.knowledge-pack", "pack": {}})
     sent = client.post("/api/v1/mesh/uploads", data={"node_id": "ceat", "datapoint": "E-03"},
                        files={"file": ("p.json", pack.encode(), "application/json")}, headers=ADMIN)

@@ -23,6 +23,7 @@ SYMMETRIC = {"RELATED_TO", "SAME_AS", "CONFLICTS_WITH", "SIMILAR_TO"}
 # Allowed (from type, to type) pairs for each relationship type a pack may contain.
 ENDPOINTS = {
     "MENTIONS": {("Document", "Concept"), ("Document", "Asset")},
+    "ABOUT_TOPIC": {("Document", "Topic")},
     "EXPLAINS_SKILL": {("Document", "Skill")},
     "PART_OF_SKILL": {("Concept", "Skill")},
     "BROADER": {("Concept", "Concept"), ("Skill", "Skill")},
@@ -55,6 +56,8 @@ def implied_type(entity_id: str) -> str | None:
     ns, local = entity_id.split(":", 1)
     if ns in PREFIX_TYPES:
         return PREFIX_TYPES[ns]
+    if local.startswith("topic/"):
+        return "Topic"
     if local.startswith("role/"):
         return "Role"
     if local.startswith("expert/"):
@@ -89,6 +92,8 @@ def expand_relationships(pack: dict) -> list[dict]:
     for doc in pack.get("documents", []):
         for concept in doc.get("concepts", []):
             rels.append({"id": f"short:{pid}", "type": "MENTIONS", "from": doc["id"], "to": concept, "status": "approved"})
+        for topic in doc.get("topics", []):
+            rels.append({"id": f"short:{pid}", "type": "ABOUT_TOPIC", "from": doc["id"], "to": topic, "status": "approved"})
         for item in doc.get("skills", []):
             rels.append({"id": f"short:{pid}", "type": "EXPLAINS_SKILL", "from": doc["id"], "to": item["skill"],
                          "status": "approved", "properties": {"level": item["level"]}})

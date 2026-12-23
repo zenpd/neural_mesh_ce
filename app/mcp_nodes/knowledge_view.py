@@ -29,10 +29,12 @@ class NodeKnowledge:
     superseded_by: dict[str, str] = field(default_factory=dict)
     pack_dirs: dict[str, Path] = field(default_factory=dict)        # domain -> pack folder
     relationships: list[dict] = field(default_factory=list)
+    index_path: Path | None = None
 
 
 def load_node_knowledge(node_dir: Path) -> NodeKnowledge:
     knowledge = NodeKnowledge()
+    knowledge.index_path = node_dir / "index.db"
     for pack_path in sorted((node_dir / "packs").glob("*/pack.json")):
         pack = json.loads(pack_path.read_text(encoding="utf-8"))
         domain = pack["pack"]["domain"]
@@ -46,7 +48,43 @@ def load_node_knowledge(node_dir: Path) -> NodeKnowledge:
             if doc.get("supersedes"):
                 knowledge.superseded_by[doc["supersedes"]] = doc["id"]
         knowledge.relationships.extend(pack.get("relationships", []))
+    _sync_index_scope(knowledge)
     return knowledge
+
+
+def _sync_index_scope(knowledge: NodeKnowledge) -> None:
+    """Keep searchable row scope aligned with the node's published pack metadata."""
+    if knowledge.index_path is None or not knowledge.index_path.is_file():
+        return
+    connection = sqlite3.connect(knowledge.index_path)
+    try:
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS idx_scope (doc_id TEXT PRIMARY KEY, domain TEXT, is_current INTEGER NOT NULL)"
+        )
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS idx_scope_topics (doc_id TEXT NOT NULL, topic_id TEXT NOT NULL, "
+            "PRIMARY KEY (doc_id, topic_id))"
+        )
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_scope_topics_topic ON idx_scope_topics(topic_id, doc_id)")
+        rows = connection.execute("SELECT doc_id, dp FROM idx").fetchall()
+        connection.execute("DELETE FROM idx_scope")
+        connection.execute("DELETE FROM idx_scope_topics")
+        topic_rows = []
+        scope_rows = []
+        for row_key, datapoint in rows:
+            document_id = str(row_key).split("#", 1)[0]
+            document = knowledge.documents.get(document_id, {})
+            scope_rows.append((
+                row_key,
+                knowledge.datapoint_domain.get(datapoint),
+                int(document_id not in knowledge.superseded_by),
+            ))
+            topic_rows.extend((row_key, topic_id) for topic_id in document.get("topics", []))
+        connection.executemany("INSERT OR REPLACE INTO idx_scope VALUES (?,?,?)", scope_rows)
+        connection.executemany("INSERT OR IGNORE INTO idx_scope_topics VALUES (?,?)", topic_rows)
+        connection.commit()
+    finally:
+        connection.close()
 
 
 STOPWORDS = frozenset(
@@ -63,15 +101,39 @@ def fts_query(query: str) -> str:
     return " OR ".join(f'"{token.replace(chr(34), "")}"' for token in content)
 
 
-def _fts_keys(index_path: Path, query: str) -> list[str]:
+def _fts_keys(index_path: Path, query: str, *, domains: set[str] | None = None,
+              topic_ids: set[str] | None = None, revision_state: str = "current",
+              version: str | None = None) -> list[str]:
     normalized = fts_query(query[:1000])
     if not normalized:
         return []
     connection = sqlite3.connect(f"file:{index_path.as_posix()}?mode=ro", uri=True)
     try:
+        clauses = ["idx MATCH ?"]
+        params: list[Any] = [normalized]
+        scope = ["scope.doc_id = idx.doc_id"]
+        if domains:
+            scope.append("scope.domain IN (" + ",".join("?" for _ in domains) + ")")
+            params.extend(sorted(domains))
+        if revision_state == "current":
+            scope.append("scope.is_current = 1")
+        elif revision_state == "superseded":
+            scope.append("scope.is_current = 0")
+        if topic_ids:
+            scope.append(
+                "EXISTS (SELECT 1 FROM idx_scope_topics topic WHERE topic.doc_id = idx.doc_id "
+                "AND topic.topic_id IN (" + ",".join("?" for _ in topic_ids) + "))"
+            )
+            params.extend(sorted(topic_ids))
+        if version:
+            scope.append("idx.version = ?")
+            params.append(version)
+        clauses.append("EXISTS (SELECT 1 FROM idx_scope scope WHERE " + " AND ".join(scope) + ")")
+        params.append(CANDIDATES_PER_LIST)
         rows = connection.execute(
-            "SELECT doc_id FROM idx WHERE idx MATCH ? ORDER BY bm25(idx) LIMIT ?",
-            (normalized, CANDIDATES_PER_LIST),
+            "SELECT idx.doc_id FROM idx WHERE " + " AND ".join(clauses) +
+            " ORDER BY bm25(idx) LIMIT ?",
+            params,
         ).fetchall()
     except sqlite3.OperationalError:
         rows = []
@@ -80,7 +142,9 @@ def _fts_keys(index_path: Path, query: str) -> list[str]:
     return [r[0] for r in rows]
 
 
-def _vector_keys(knowledge: NodeKnowledge, query: str, domains: set[str] | None) -> list[tuple[str, float]]:
+def _vector_keys(knowledge: NodeKnowledge, query: str, domains: set[str] | None, *,
+                 topic_ids: set[str] | None = None, revision_state: str = "current",
+                 version: str | None = None) -> list[tuple[str, float]]:
     if not embedder.available() or not knowledge.pack_dirs:
         return []
     vector = embedder.embed([query[:1000]])[0]
@@ -88,7 +152,26 @@ def _vector_keys(knowledge: NodeKnowledge, query: str, domains: set[str] | None)
     for domain, pack_dir in knowledge.pack_dirs.items():
         if domains and domain not in domains:
             continue
-        hits.extend(VectorIndex(pack_dir / "build").search(vector, CANDIDATES_PER_LIST))
+        index = VectorIndex(pack_dir / "build")
+        current_only = revision_state == "current"
+        superseded_only = revision_state == "superseded"
+        if (topic_ids or current_only or superseded_only or version) and not index.supports_scoped_filters():
+            # Existing stores are still searchable until the next build writes scoped metadata.
+            legacy_hits = index.search(vector, CANDIDATES_PER_LIST * 4, current_only=False)
+            for key, score in legacy_hits:
+                document_id = key.split("#", 1)[0]
+                document = knowledge.documents.get(document_id, {})
+                is_current = document_id not in knowledge.superseded_by
+                if current_only and not is_current or superseded_only and is_current:
+                    continue
+                if topic_ids and not topic_ids.intersection(document.get("topics", [])):
+                    continue
+                if version and str(document.get("version", "")) != version:
+                    continue
+                hits.append((key, score))
+        else:
+            hits.extend(index.search(vector, CANDIDATES_PER_LIST, topic_ids=topic_ids,
+                                     current_only=current_only, superseded_only=superseded_only, version=version))
     hits.sort(key=lambda h: -h[1])
     return hits[:CANDIDATES_PER_LIST]
 
@@ -107,26 +190,51 @@ def _concept_keys(knowledge: NodeKnowledge, all_keys: list[str], concepts: set[s
 
 
 def hybrid_rank(index_path: Path, knowledge: NodeKnowledge, query: str, *, domains: set[str] | None = None,
-                concepts: set[str] | None = None, limit: int = 10) -> tuple[list[tuple[str, float, int]], dict[str, Any]]:
+                concepts: set[str] | None = None, topic_ids: set[str] | None = None,
+                revision_state: str = "current", version: str | None = None,
+                limit: int = 10) -> tuple[list[tuple[str, float, int]], dict[str, Any]]:
     """Return [(row_key, rrf_score, rank)] and a small trace of what each list contributed."""
-    keyword = _fts_keys(index_path, query)
-    vector = [k for k, _ in _vector_keys(knowledge, query, domains)]
-    if domains:
-        keyword = [k for k in keyword if _domain_of_key(knowledge, k) in domains]
+    keyword = _fts_keys(index_path, query, domains=domains, topic_ids=topic_ids,
+                        revision_state=revision_state, version=version)
+    vector_hits = _vector_keys(knowledge, query, domains, topic_ids=topic_ids,
+                               revision_state=revision_state, version=version)
+    vector = [k for k, _ in vector_hits]
     connection = sqlite3.connect(f"file:{index_path.as_posix()}?mode=ro", uri=True)
     try:
-        every_key = [r[0] for r in connection.execute("SELECT doc_id FROM idx")]
+        scope_clauses = ["scope.doc_id = idx.doc_id"]
+        scope_params: list[Any] = []
+        if domains:
+            scope_clauses.append("scope.domain IN (" + ",".join("?" for _ in domains) + ")")
+            scope_params.extend(sorted(domains))
+        if revision_state == "current":
+            scope_clauses.append("scope.is_current = 1")
+        elif revision_state == "superseded":
+            scope_clauses.append("scope.is_current = 0")
+        if topic_ids:
+            scope_clauses.append(
+                "EXISTS (SELECT 1 FROM idx_scope_topics topic WHERE topic.doc_id = idx.doc_id "
+                "AND topic.topic_id IN (" + ",".join("?" for _ in topic_ids) + "))"
+            )
+            scope_params.extend(sorted(topic_ids))
+        if version:
+            scope_clauses.append("idx.version = ?")
+            scope_params.append(version)
+        every_key = [
+            r[0] for r in connection.execute(
+                "SELECT idx.doc_id FROM idx JOIN idx_scope scope ON " + " AND ".join(scope_clauses),
+                scope_params,
+            )
+        ]
     finally:
         connection.close()
-    if domains:
-        every_key = [k for k in every_key if _domain_of_key(knowledge, k) in domains]
     concept = _concept_keys(knowledge, every_key, set(concepts or ())) if (keyword or vector) else []
     scores: dict[str, float] = {}
     for ranked in (keyword, vector, concept):
         for rank, key in enumerate(ranked, start=1):
             scores[key] = scores.get(key, 0.0) + 1.0 / (RRF_K + rank)
     ordered = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
-    trace = {"keyword_hits": len(keyword), "vector_hits": len(vector), "concept_hits": len(concept)}
+    trace = {"keyword_hits": len(keyword), "vector_hits": len(vector), "concept_hits": len(concept),
+             "topics": sorted(topic_ids or ()), "revision_state": revision_state}
     return [(key, score, i + 1) for i, (key, score) in enumerate(ordered)], trace
 
 

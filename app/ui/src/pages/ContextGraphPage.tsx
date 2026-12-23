@@ -28,7 +28,7 @@ const kindOf = (u: UploadRecord) => (u.document.kind === 'other' && u.document.k
 const itemOf = (u: UploadRecord) => u.sharing.item_title ?? u.document.datapoint.split(':')[1]
 const statusOf = (u: UploadRecord) => (u.status === 'removed' ? `Removed ${u.removed ? formatDateTime(u.removed.at) : ''}` : u.in_graph ? 'In the graph' : 'Not in the graph yet')
 const words = (u: UploadRecord) => [u.document.title, u.document.id, u.upload.file, companyOf(u), itemOf(u), u.document.datapoint, kindOf(u), u.document.tags.join(' '),
-  u.document.summary ?? '', u.context_graph.name, u.status === 'removed' ? 'removed' : ''].join(' ').toLowerCase()
+  u.document.summary ?? '', u.context_graph.name, u.source_id ?? '', u.status === 'removed' ? 'removed' : ''].join(' ').toLowerCase()
 const matches = (text: string, q: string) => q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => text.includes(w))
 const stampOf = (g: IngestedGraphSummary) => g.updated ?? g.created
 // a graph loaded from the JSON of an uploaded graph that is listed: it is shown under that graph, never as a row of its own
@@ -378,6 +378,7 @@ function UploadsTab({ uploads, graphs, ingested, loading, isAdmin, company, focu
             <div className="mesh-section-heading" style={{ marginBottom: 0 }}><div><div className="mesh-eyebrow">{companyOf(u)}</div><h2>{u.document.title}</h2></div><span className={`mesh-result-state ${u.in_graph ? 'success' : 'warning'}`}>{sharingWords(u.sharing, companyOf(u))}</span></div>
             <dl>
               <dt>Document</dt><dd>{u.document.id}</dd>
+              {u.source_id && <><dt>Source</dt><dd>{u.source_id} · revision {u.revision_number ?? 1}</dd></>}
               <dt>Catalogue item</dt><dd>{u.sharing.item_title ?? u.document.datapoint}</dd>
               <dt>Kind</dt><dd>{kindOf(u)} · version {u.document.version}</dd>
               <dt>File</dt><dd>{u.upload.file} · {u.upload.format} · {u.upload.chars.toLocaleString()} characters of text</dd>
@@ -615,6 +616,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
   const [graphName, setGraphName] = useState('')
   const [title, setTitle] = useState('')
   const [tags, setTags] = useState('')
+  const [sourceId, setSourceId] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -841,6 +843,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     if (isNewItem) { form.append('new_item_title', newItemTitle.trim()); form.append('new_item_area', newItemArea) }
     form.append('title', title)
     form.append('tags', tags)
+    if (sourceId.trim()) form.append('source_id', sourceId.trim())
     form.append(mode === 'add' ? 'graph_name' : 'graph_id', mode === 'add' ? graphName.trim() : graphChoice)
     if (edited && canChange) form.append('output_template', templateText) // kept with the context graph, checked before the file is kept
     try {
@@ -948,6 +951,11 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
             <span>{suggestion && tags === suggestion.tags.join(', ') ? 'The concepts found in the file' : 'Separated by commas. Leave empty to take them from the file'}</span>
           </label>
         </div>}
+        {isAdmin && !jsonOnly && !batch && <label>
+          Stable source ID (optional)
+          <input className="mesh-field" value={sourceId} maxLength={200} onChange={(event) => setSourceId(event.target.value)} />
+          <span>Reuse this ID for an updated file; unchanged bytes are skipped and changed bytes become a new revision. Leave empty to add a separate document.</span>
+        </label>}
         {oneGraph && oneGraph.new && <div className="context-form-row">
           <label>Name of the graph
             <input className="mesh-field" value={batchGraphText ?? oneGraph.name} maxLength={80} onChange={(event) => setBatchGraphText(event.target.value)}

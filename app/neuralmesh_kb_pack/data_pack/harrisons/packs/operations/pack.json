@@ -61,6 +61,9 @@
       "concepts": [
         "concept:latex-pre-coagulation",
         "concept:monsoon-operations"
+      ],
+      "topics": [
+        "harrisons:topic/latex-spoilage-seasonal-causes"
       ]
     },
     {
@@ -80,6 +83,9 @@
       "body_file": "source/O-05-02.md",
       "concepts": [
         "concept:latex-collection-and-transport"
+      ],
+      "topics": [
+        "harrisons:topic/collection-to-factory-transit"
       ]
     },
     {
@@ -99,6 +105,9 @@
       "concepts": [
         "concept:contamination-control",
         "concept:latex-pre-coagulation"
+      ],
+      "topics": [
+        "harrisons:topic/latex-spoilage-seasonal-causes"
       ]
     },
     {
@@ -118,6 +127,9 @@
       "concepts": [
         "concept:lot-quality-trending",
         "concept:incoming-quality-control"
+      ],
+      "topics": [
+        "harrisons:topic/factory-receipt-quality-trending"
       ]
     },
     {
@@ -136,6 +148,44 @@
         "concept:latex-pre-coagulation"
       ],
       "body_file": "contributions/O-05-U001.json"
+    }
+  ],
+  "entities": [
+    {
+      "id": "harrisons:topic/latex-spoilage-seasonal-causes",
+      "type": "Topic",
+      "label": "Latex spoilage and seasonal causes",
+      "aliases": [
+        "pre-coagulation spoilage",
+        "contamination and temperature losses",
+        "latex spoilage seasonality"
+      ],
+      "domain": "operations",
+      "subsidiary": "harrisons"
+    },
+    {
+      "id": "harrisons:topic/collection-to-factory-transit",
+      "type": "Topic",
+      "label": "Collection-to-factory transit time",
+      "aliases": [
+        "collection to factory time band",
+        "transport time and spoilage",
+        "latex transport delay"
+      ],
+      "domain": "operations",
+      "subsidiary": "harrisons"
+    },
+    {
+      "id": "harrisons:topic/factory-receipt-quality-trending",
+      "type": "Topic",
+      "label": "Factory receipt and lot-quality trending",
+      "aliases": [
+        "lot-level quality at factory receipt",
+        "quality by collection round",
+        "factory receipt traceability"
+      ],
+      "domain": "operations",
+      "subsidiary": "harrisons"
     }
   ]
 }

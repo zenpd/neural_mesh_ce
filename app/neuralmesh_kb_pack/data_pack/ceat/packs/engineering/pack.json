@@ -104,6 +104,9 @@
         "concept:lot-acceptance",
         "concept:lot-quality-trending"
       ],
+      "topics": [
+        "ceat:topic/lot-quality"
+      ],
       "skills": [
         {
           "skill": "skill:quality-management",
@@ -129,6 +132,9 @@
       "concepts": [
         "concept:raw-material-storage",
         "concept:material-ageing"
+      ],
+      "topics": [
+        "ceat:topic/raw-material-storage"
       ],
       "skills": [
         {
@@ -156,6 +162,9 @@
       "concepts": [
         "concept:contamination-control"
       ],
+      "topics": [
+        "ceat:topic/handling-and-traceability"
+      ],
       "skills": [
         {
           "skill": "skill:manufacturing",
@@ -179,6 +188,9 @@
       "body_file": "source/E-03-04.md",
       "concepts": [
         "concept:supplier-feedback-loop"
+      ],
+      "topics": [
+        "ceat:topic/lot-quality"
       ],
       "skills": [
         {
@@ -205,6 +217,9 @@
         "concept:lot-traceability",
         "concept:time-to-use-limit"
       ],
+      "topics": [
+        "ceat:topic/handling-and-traceability"
+      ],
       "skills": [
         {
           "skill": "skill:manufacturing",
@@ -228,6 +243,9 @@
       "concepts": [
         "concept:raw-material-storage",
         "concept:materials-handling"
+      ],
+      "topics": [
+        "ceat:topic/raw-material-storage"
       ],
       "skills": [
         {
@@ -425,6 +443,44 @@
         "by_role": "Head Quality",
         "created_at": "2026-11-04"
       }
+    }
+  ],
+  "entities": [
+    {
+      "id": "ceat:topic/raw-material-storage",
+      "type": "Topic",
+      "label": "Raw material storage",
+      "aliases": [
+        "natural-rubber storage",
+        "warehouse storage",
+        "FIFO storage"
+      ],
+      "domain": "engineering",
+      "subsidiary": "ceat"
+    },
+    {
+      "id": "ceat:topic/lot-quality",
+      "type": "Topic",
+      "label": "Lot quality and supplier feedback",
+      "aliases": [
+        "lot quality trending",
+        "supplier quality",
+        "incoming lot acceptance"
+      ],
+      "domain": "engineering",
+      "subsidiary": "ceat"
+    },
+    {
+      "id": "ceat:topic/handling-and-traceability",
+      "type": "Topic",
+      "label": "Materials handling and lot traceability",
+      "aliases": [
+        "handling practices",
+        "lot traceability",
+        "time to use"
+      ],
+      "domain": "engineering",
+      "subsidiary": "ceat"
     }
   ],
   "test_fixtures": {

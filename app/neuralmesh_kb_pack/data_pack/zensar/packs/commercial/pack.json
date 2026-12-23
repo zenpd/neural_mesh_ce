@@ -57,6 +57,9 @@
         "concept:integration-checklist",
         "concept:process-ownership-before-cut-over",
         "concept:overseas-mobilisation-terms"
+      ],
+      "topics": [
+        "zensar:topic/integration-and-transition"
       ]
     },
     {
@@ -74,6 +77,9 @@
       "body_file": "source/C-05-02.md",
       "concepts": [
         "concept:knowledge-transfer"
+      ],
+      "topics": [
+        "zensar:topic/integration-and-transition"
       ]
     },
     {
@@ -93,6 +99,9 @@
       "concepts": [
         "concept:ai-assisted-delivery",
         "concept:responsible-ai-use"
+      ],
+      "topics": [
+        "zensar:topic/ai-assisted-delivery"
       ]
     },
     {
@@ -112,6 +121,9 @@
       "concepts": [
         "concept:acquisition-integration",
         "concept:process-ownership-before-cut-over"
+      ],
+      "topics": [
+        "zensar:topic/integration-and-transition"
       ]
     },
     {
@@ -129,6 +141,9 @@
       "body_file": "source/C-05-99.md",
       "concepts": [
         "concept:employee-onboarding"
+      ],
+      "topics": [
+        "zensar:topic/onboarding-and-wiki"
       ]
     },
     {
@@ -147,6 +162,43 @@
         "concept:overseas-mobilisation-terms"
       ],
       "body_file": "contributions/C-05-U001.json"
+    }
+  ],
+  "entities": [
+    {
+      "id": "zensar:topic/integration-and-transition",
+      "type": "Topic",
+      "label": "Integration and transition playbooks",
+      "aliases": [
+        "100-day integration",
+        "knowledge transfer handover",
+        "tooling consolidation after merger"
+      ],
+      "domain": "commercial",
+      "subsidiary": "zensar"
+    },
+    {
+      "id": "zensar:topic/ai-assisted-delivery",
+      "type": "Topic",
+      "label": "AI-assisted delivery practices",
+      "aliases": [
+        "AI code review",
+        "AI test generation",
+        "human review of AI output"
+      ],
+      "domain": "commercial",
+      "subsidiary": "zensar"
+    },
+    {
+      "id": "zensar:topic/onboarding-and-wiki",
+      "type": "Topic",
+      "label": "Team onboarding and wiki guidance",
+      "aliases": [
+        "onboarding tips",
+        "wiki search for playbooks"
+      ],
+      "domain": "commercial",
+      "subsidiary": "zensar"
     }
   ]
 }

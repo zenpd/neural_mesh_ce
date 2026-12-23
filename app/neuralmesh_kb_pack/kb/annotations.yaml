@@ -237,6 +237,180 @@ datapoint_purposes:
   - bid_support
   - learning
   - career_mobility
+topic_entities:
+  ceat:
+  - id: ceat:topic/raw-material-storage
+    type: Topic
+    label: Raw material storage
+    aliases: [natural-rubber storage, warehouse storage, FIFO storage]
+    domain: engineering
+    subsidiary: ceat
+  - id: ceat:topic/lot-quality
+    type: Topic
+    label: Lot quality and supplier feedback
+    aliases: [lot quality trending, supplier quality, incoming lot acceptance]
+    domain: engineering
+    subsidiary: ceat
+  - id: ceat:topic/handling-and-traceability
+    type: Topic
+    label: Materials handling and lot traceability
+    aliases: [handling practices, lot traceability, time to use]
+    domain: engineering
+    subsidiary: ceat
+  kec:
+  - id: kec:topic/tower-design-and-inspection
+    type: Topic
+    label: Tower design and inspection standards
+    aliases: [tower design standards, tower member inspection, patrol priorities]
+    domain: engineering
+    subsidiary: kec
+  - id: kec:topic/cable-material-ageing
+    type: Topic
+    label: Cable material ageing and handling
+    aliases: [elastomer ageing, heat ageing cable tests, ozone resistance]
+    domain: engineering
+    subsidiary: kec
+  - id: kec:topic/cable-extrusion-maintenance
+    type: Topic
+    label: Cable extrusion maintenance and die wear
+    aliases: [die wear pattern, cable extrusion RCA, extrusion inspection interval]
+    domain: operations
+    subsidiary: kec
+  - id: kec:topic/tower-erection-safety
+    type: Topic
+    label: Tower erection safety and near misses
+    aliases: [working at height during tower erection, harness changeover, second anchor point]
+    domain: operations
+    subsidiary: kec
+  - id: kec:topic/project-delay-patterns
+    type: Topic
+    label: Project delay patterns
+    aliases: [material supply delay, right of way delay, purchase order release delays]
+    domain: operations
+    subsidiary: kec
+  - id: kec:topic/overseas-integration-mobilisation
+    type: Topic
+    label: Overseas integration and mobilisation
+    aliases: [process ownership before cut-over, overseas mobilisation, local labour contract payment cycles]
+    domain: lessons
+    subsidiary: kec
+  - id: kec:topic/contract-and-payment-terms
+    type: Topic
+    label: Contract clauses and payment terms
+    aliases: [liquidated damages clauses, overseas contract payment terms, cash cycle effect]
+    domain: commercial
+    subsidiary: kec
+  zensar:
+  - id: zensar:topic/integration-and-transition
+    type: Topic
+    label: Integration and transition playbooks
+    aliases: [100-day integration, knowledge transfer handover, tooling consolidation after merger]
+    domain: commercial
+    subsidiary: zensar
+  - id: zensar:topic/ai-assisted-delivery
+    type: Topic
+    label: AI-assisted delivery practices
+    aliases: [AI code review, AI test generation, human review of AI output]
+    domain: commercial
+    subsidiary: zensar
+  - id: zensar:topic/onboarding-and-wiki
+    type: Topic
+    label: Team onboarding and wiki guidance
+    aliases: [onboarding tips, wiki search for playbooks]
+    domain: commercial
+    subsidiary: zensar
+  - id: zensar:topic/responsible-ai-and-data-handling
+    type: Topic
+    label: Responsible AI and data handling policy
+    aliases: [client confidential data in prompts, approved AI gateways, human review and AI logging]
+    domain: corporate
+    subsidiary: zensar
+  - id: zensar:topic/ai-and-knowledge-assistant-pilots
+    type: Topic
+    label: AI and knowledge assistant pilot results
+    aliases: [AI-assisted testing pilot, support knowledge assistant, repeat ticket resolution pilot]
+    domain: research
+    subsidiary: zensar
+  harrisons:
+  - id: harrisons:topic/latex-spoilage-seasonal-causes
+    type: Topic
+    label: Latex spoilage and seasonal causes
+    aliases: [pre-coagulation spoilage, contamination and temperature losses, latex spoilage seasonality]
+    domain: operations
+    subsidiary: harrisons
+  - id: harrisons:topic/collection-to-factory-transit
+    type: Topic
+    label: Collection-to-factory transit time
+    aliases: [collection to factory time band, transport time and spoilage, latex transport delay]
+    domain: operations
+    subsidiary: harrisons
+  - id: harrisons:topic/factory-receipt-quality-trending
+    type: Topic
+    label: Factory receipt and lot-quality trending
+    aliases: [lot-level quality at factory receipt, quality by collection round, factory receipt traceability]
+    domain: operations
+    subsidiary: harrisons
+  - id: harrisons:topic/latex-collection-and-hygiene
+    type: Topic
+    label: Latex collection and hygiene
+    aliases: [collection cup handling, clean strainers, collection point contamination]
+    domain: corporate
+    subsidiary: harrisons
+  - id: harrisons:topic/field-preservation-and-monsoon
+    type: Topic
+    label: Field preservation and monsoon operations
+    aliases: [anticoagulant dosing, rain-day latex collection, rain guards]
+    domain: corporate
+    subsidiary: harrisons
+  - id: harrisons:topic/latex-transport-and-receipt
+    type: Topic
+    label: Latex transport and factory receipt procedures
+    aliases: [clean covered vehicles, arrival time at factory, transport receipt SOP]
+    domain: corporate
+    subsidiary: harrisons
+  raychem:
+  - id: raychem:topic/cable-joint-and-termination-installation
+    type: Topic
+    label: Cable joint and termination installation
+    aliases: [cable joint installation, cold-shrink termination, heat-shrink termination, transformer bushing connection]
+    domain: engineering
+    subsidiary: raychem
+  - id: raychem:topic/pre-energising-cable-tests
+    type: Topic
+    label: Cable tests before energising
+    aliases: [insulation resistance test, withstand test, partial discharge test]
+    domain: engineering
+    subsidiary: raychem
+  - id: raychem:topic/field-service-and-failure-analysis
+    type: Topic
+    label: Field service and cable failure analysis
+    aliases: [field service visit routine, failed cable joint analysis, thermal readings and inspection]
+    domain: operations
+    subsidiary: raychem
+  - id: raychem:topic/digital-job-records-and-quality-signoff
+    type: Topic
+    label: Digital job records and quality sign-off
+    aliases: [kit batch job record, second engineer sign-off, installation traceability records]
+    domain: operations
+    subsidiary: raychem
+  - id: raychem:topic/electric-mobility-cable-accessories
+    type: Topic
+    label: Electric mobility cable accessories
+    aliases: [charging station cable accessories, vehicle wiring accessories, EV cable sealing]
+    domain: commercial
+    subsidiary: raychem
+  - id: raychem:topic/outdoor-termination-moisture-prevention
+    type: Topic
+    label: Outdoor termination moisture prevention
+    aliases: [moisture entry at outdoor terminations, unsealed lug end, mastic seal inspection]
+    domain: lessons
+    subsidiary: raychem
+  - id: raychem:topic/shift-handover-and-installation-status
+    type: Topic
+    label: Shift handover and installation status
+    aliases: [handover notes between shifts, half-finished joint, installation test handover]
+    domain: lessons
+    subsidiary: raychem
 documents:
   ceat:E-02-05:
     concepts:
@@ -246,6 +420,8 @@ documents:
     - concept:contamination-control
     - concept:lot-quality-trending
   kec:E-04-03:
+    topics:
+    - kec:topic/tower-design-and-inspection
     concepts:
     - concept:tower-design-standard
   ceat:C-03-01:
@@ -274,12 +450,16 @@ documents:
     skills:
     - skill:engineering@M
   ceat:E-03-01:
+    topics:
+    - ceat:topic/lot-quality
     concepts:
     - concept:lot-acceptance
     - concept:lot-quality-trending
     skills:
     - skill:quality-management@M
   ceat:E-03-02:
+    topics:
+    - ceat:topic/raw-material-storage
     concepts:
     - concept:raw-material-storage
     - concept:material-ageing
@@ -287,22 +467,30 @@ documents:
     - skill:manufacturing@M
     supersedes: ceat:E-03-06
   ceat:E-03-03:
+    topics:
+    - ceat:topic/handling-and-traceability
     concepts:
     - concept:contamination-control
     skills:
     - skill:manufacturing@L
   ceat:E-03-04:
+    topics:
+    - ceat:topic/lot-quality
     concepts:
     - concept:supplier-feedback-loop
     skills:
     - skill:quality-management@M
   ceat:E-03-05:
+    topics:
+    - ceat:topic/handling-and-traceability
     concepts:
     - concept:lot-traceability
     - concept:time-to-use-limit
     skills:
     - skill:manufacturing@M
   ceat:E-03-06:
+    topics:
+    - ceat:topic/raw-material-storage
     concepts:
     - concept:raw-material-storage
     - concept:materials-handling
@@ -337,16 +525,22 @@ documents:
     - concept:near-miss-pattern
     - concept:recurring-pattern
   harrisons:F-01-01:
+    topics:
+    - harrisons:topic/latex-collection-and-hygiene
     concepts:
     - concept:latex-collection-and-transport
     skills:
     - skill:rubber-plantation-management@L
   harrisons:F-01-02:
+    topics:
+    - harrisons:topic/field-preservation-and-monsoon
     concepts:
     - concept:anticoagulant-preservation
     skills:
     - skill:rubber-plantation-management@M
   harrisons:F-01-03:
+    topics:
+    - harrisons:topic/latex-transport-and-receipt
     concepts:
     - concept:latex-collection-and-transport
     - concept:incoming-quality-control
@@ -354,11 +548,15 @@ documents:
     - skill:rubber-plantation-management@L
     - skill:quality-management@L
   harrisons:F-01-04:
+    topics:
+    - harrisons:topic/latex-collection-and-hygiene
     concepts:
     - concept:contamination-control
     skills:
     - skill:rubber-plantation-management@L
   harrisons:F-01-05:
+    topics:
+    - harrisons:topic/field-preservation-and-monsoon
     concepts:
     - concept:monsoon-operations
     - concept:anticoagulant-preservation
@@ -369,17 +567,25 @@ documents:
     concepts:
     - concept:title-dispute
   harrisons:O-05-01:
+    topics:
+    - harrisons:topic/latex-spoilage-seasonal-causes
     concepts:
     - concept:latex-pre-coagulation
     - concept:monsoon-operations
   harrisons:O-05-02:
+    topics:
+    - harrisons:topic/collection-to-factory-transit
     concepts:
     - concept:latex-collection-and-transport
   harrisons:O-05-03:
+    topics:
+    - harrisons:topic/latex-spoilage-seasonal-causes
     concepts:
     - concept:contamination-control
     - concept:latex-pre-coagulation
   harrisons:O-05-04:
+    topics:
+    - harrisons:topic/factory-receipt-quality-trending
     concepts:
     - concept:lot-quality-trending
     - concept:incoming-quality-control
@@ -387,26 +593,38 @@ documents:
     concepts:
     - concept:pricing
   kec:C-02-01:
+    topics:
+    - kec:topic/contract-and-payment-terms
     concepts:
     - concept:contract-clause-precedent
   kec:C-02-02:
+    topics:
+    - kec:topic/contract-and-payment-terms
     concepts:
     - concept:contract-clause-precedent
     - concept:overseas-mobilisation-terms
   kec:E-04-01:
+    topics:
+    - kec:topic/tower-design-and-inspection
     concepts:
     - concept:tower-design-standard
   kec:E-05-01:
+    topics:
+    - kec:topic/cable-material-ageing
     concepts:
     - concept:material-ageing
     - concept:time-to-use-limit
     skills:
     - skill:engineering@M
   kec:L-02-01:
+    topics:
+    - kec:topic/overseas-integration-mobilisation
     concepts:
     - concept:acquisition-integration
     - concept:process-ownership-before-cut-over
   kec:L-02-02:
+    topics:
+    - kec:topic/overseas-integration-mobilisation
     concepts:
     - concept:acquisition-integration
     - concept:overseas-mobilisation-terms
@@ -415,6 +633,8 @@ documents:
     - concept:overseas-mobilisation-terms
     - concept:acquisition-integration
   kec:O-01-01:
+    topics:
+    - kec:topic/cable-extrusion-maintenance
     concepts:
     - concept:breakdown-rca
     - concept:root-cause-analysis
@@ -422,62 +642,90 @@ documents:
     skills:
     - skill:engineering@L
   kec:O-02-01:
+    topics:
+    - kec:topic/tower-erection-safety
     concepts:
     - concept:near-miss-pattern
     - concept:recurring-pattern
   kec:O-06-01:
+    topics:
+    - kec:topic/project-delay-patterns
     concepts:
     - concept:project-delay-pattern
     - concept:recurring-pattern
   zensar:C-05-01:
+    topics:
+    - zensar:topic/integration-and-transition
     concepts:
     - concept:acquisition-integration
     - concept:integration-checklist
     - concept:process-ownership-before-cut-over
     - concept:overseas-mobilisation-terms
   zensar:C-05-02:
+    topics:
+    - zensar:topic/integration-and-transition
     concepts:
     - concept:knowledge-transfer
   zensar:C-05-03:
+    topics:
+    - zensar:topic/ai-assisted-delivery
     concepts:
     - concept:ai-assisted-delivery
     - concept:responsible-ai-use
   zensar:C-05-04:
+    topics:
+    - zensar:topic/integration-and-transition
     concepts:
     - concept:acquisition-integration
     - concept:process-ownership-before-cut-over
   zensar:C-05-99:
+    topics:
+    - zensar:topic/onboarding-and-wiki
     concepts:
     - concept:employee-onboarding
   zensar:F-01-01:
+    topics:
+    - zensar:topic/responsible-ai-and-data-handling
     concepts:
     - concept:responsible-ai-use
   zensar:R-02-01:
+    topics:
+    - zensar:topic/ai-and-knowledge-assistant-pilots
     concepts:
     - concept:pilot-results
     - concept:ai-assisted-delivery
   zensar:R-02-02:
+    topics:
+    - zensar:topic/ai-and-knowledge-assistant-pilots
     concepts:
     - concept:pilot-results
   raychem:E-01-01:
+    topics:
+    - raychem:topic/cable-joint-and-termination-installation
     concepts:
     - concept:cable-joint-installation
     skills:
     - skill:cable-accessory-installation@M
     - skill:electrical-power-cable-and-transformer@M
   raychem:E-01-02:
+    topics:
+    - raychem:topic/cable-joint-and-termination-installation
     concepts:
     - concept:cable-termination
     skills:
     - skill:cable-accessory-installation@M
     - skill:electrical-power-cable-and-transformer@A
   raychem:E-01-03:
+    topics:
+    - raychem:topic/pre-energising-cable-tests
     concepts:
     - concept:pre-energising-tests
     skills:
     - skill:electrical-power-cable-and-transformer@A
     - skill:cable-accessory-installation@A
   raychem:E-01-04:
+    topics:
+    - raychem:topic/cable-joint-and-termination-installation
     concepts:
     - concept:transformer-switchgear-connection
     - concept:cable-termination
@@ -485,35 +733,47 @@ documents:
     - skill:electrical-power-cable-and-transformer@A
     - skill:business-functional-knowledge@M
   raychem:O-02-01:
+    topics:
+    - raychem:topic/field-service-and-failure-analysis
     concepts:
     - concept:field-service-routine
     skills:
     - skill:cable-accessory-installation@M
     - skill:professional-workplace-skills@M
   raychem:O-02-02:
+    topics:
+    - raychem:topic/field-service-and-failure-analysis
     concepts:
     - concept:cable-accessory-failure-analysis
     skills:
     - skill:electrical-power-cable-and-transformer@A
     - skill:business-functional-knowledge@M
   raychem:O-02-03:
+    topics:
+    - raychem:topic/digital-job-records-and-quality-signoff
     concepts:
     - concept:installation-quality-records
     skills:
     - skill:manufacturing-engineering-quality-and-digital@M
   raychem:C-03-01:
+    topics:
+    - raychem:topic/electric-mobility-cable-accessories
     concepts:
     - concept:ev-charging-accessories
     skills:
     - skill:mobility-ev-and-electrical-applications@M
     - skill:business-functional-knowledge@M
   raychem:C-03-02:
+    topics:
+    - raychem:topic/electric-mobility-cable-accessories
     concepts:
     - concept:ev-charging-accessories
     skills:
     - skill:mobility-ev-and-electrical-applications@A
     - skill:business-functional-knowledge@A
   raychem:L-01-01:
+    topics:
+    - raychem:topic/outdoor-termination-moisture-prevention
     concepts:
     - concept:cable-termination
     - concept:cable-accessory-failure-analysis
@@ -521,6 +781,8 @@ documents:
     - skill:manufacturing-engineering-quality-and-digital@A
     - skill:cable-accessory-installation@A
   raychem:L-01-02:
+    topics:
+    - raychem:topic/shift-handover-and-installation-status
     concepts:
     - concept:knowledge-transfer
     skills:

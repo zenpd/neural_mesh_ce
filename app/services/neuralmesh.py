@@ -45,7 +45,7 @@ class NodeTokenProvider(Protocol):
 
 class NodeTransport(Protocol):
     async def search(self, url: str, token: str, *, query: str, purpose: str, mode: str | None,
-                     as_of: str | None) -> dict[str, Any]: ...
+                     as_of: str | None, topics: list[str] | None = None) -> dict[str, Any]: ...
 
     async def call_tool(self, url: str, token: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]: ...
 
@@ -94,9 +94,10 @@ class MCPNodeTransport:
         raise RuntimeError(f"MCP tool {tool} returned no structured result")
 
     async def search(self, url: str, token: str, *, query: str, purpose: str, mode: str | None, as_of: str | None,
-                     domains: list[str] | None = None, concepts: list[str] | None = None) -> dict[str, Any]:
+                     domains: list[str] | None = None, concepts: list[str] | None = None,
+                     topics: list[str] | None = None) -> dict[str, Any]:
         arguments: dict[str, Any] = {"query": query, "purpose": purpose}
-        for key, value in (("mode", mode), ("as_of", as_of), ("domains", domains), ("concepts", concepts)):
+        for key, value in (("mode", mode), ("as_of", as_of), ("domains", domains), ("concepts", concepts), ("topics", topics)):
             if value:
                 arguments[key] = value
         return await self.call_tool(url, token, "search", arguments)
@@ -153,7 +154,7 @@ class MeshOrchestrator:
     async def resolve(self, state: MeshQueryState) -> dict[str, Any]:
         question, removed = strip_contact_details(state["question"])
         if self.mesh is None:
-            return {"question": question, "resolved": {"concepts": {}, "named_subsidiaries": [], "contact_details_removed": removed}}
+            return {"question": question, "resolved": {"concepts": {}, "topics": {}, "named_subsidiaries": [], "contact_details_removed": removed}}
         resolved = self.mesh.resolve(question)
         resolved["contact_details_removed"] = removed
         return {"question": question, "resolved": resolved}
@@ -169,19 +170,22 @@ class MeshOrchestrator:
         chosen = [n for n in (state.get("nodes") or []) if n in self.node_urls]
         resolved = state.get("resolved", {})
         concepts = sorted(resolved.get("concepts", {}))
-        routing: dict[str, Any] = {"concepts": concepts, "concept_labels": {}, "domains": {}, "narrowed_out": [],
+        topics = sorted(resolved.get("topics", {}))
+        routing: dict[str, Any] = {"concepts": concepts, "topics": topics, "concept_labels": {}, "topic_labels": {},
+                                   "domains": {}, "narrowed_out": [],
                                    "named_subsidiaries": resolved.get("named_subsidiaries", []), "datapoints": []}
         if self.mesh is not None:
             routing["concept_labels"] = {c: self.mesh.label(c) for c in concepts}
+            routing["topic_labels"] = {topic: self.mesh.label(topic) for topic in topics}
             routing["context_graphs"], routing["question_check"] = await asyncio.to_thread(self._context_graphs, state, concepts)
         if chosen:
             routing.update(method="user", subsidiaries=chosen)
-            if self.mesh is not None and concepts:
-                graph_route = self.mesh.route(set(concepts), set(resolved.get("named_subsidiaries", [])))
+            if self.mesh is not None and (concepts or topics):
+                graph_route = self.mesh.route(set(concepts), set(resolved.get("named_subsidiaries", [])), set(topics))
                 routing["domains"] = {k: sorted(v) for k, v in graph_route["domains"].items() if k in chosen}
             return {"routing": routing}
-        if self.mesh is not None and concepts:
-            graph_route = self.mesh.route(set(concepts), set(resolved.get("named_subsidiaries", [])))
+        if self.mesh is not None and (concepts or topics):
+            graph_route = self.mesh.route(set(concepts), set(resolved.get("named_subsidiaries", [])), set(topics))
             subs = sorted(s for s in graph_route["subsidiaries"] if s in self.node_urls)
             if state.get("context"):
                 from services.context_tools import context_documents
@@ -300,10 +304,13 @@ class MeshOrchestrator:
                                   "as_of": state.get("as_of")}
         domains = routing.get("domains", {}).get(node_id)
         concepts = routing.get("concepts", []) + routing.get("hop_concepts", [])
+        topics = routing.get("topics", [])
         if domains and _accepts(self.transport.search, "domains"):
             kwargs["domains"] = domains
         if concepts and _accepts(self.transport.search, "concepts"):
             kwargs["concepts"] = concepts
+        if topics and _accepts(self.transport.search, "topics"):
+            kwargs["topics"] = topics
         try:
             with tracing.span("execute_tool search", {"mesh.node": node_id, "gen_ai.tool.name": "search"}):
                 response = await self.transport.search(url, token, **kwargs)

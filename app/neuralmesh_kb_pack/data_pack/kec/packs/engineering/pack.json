@@ -67,6 +67,9 @@
       "body_file": "source/E-04-01.md",
       "concepts": [
         "concept:tower-design-standard"
+      ],
+      "topics": [
+        "kec:topic/tower-design-and-inspection"
       ]
     },
     {
@@ -87,6 +90,9 @@
       "concepts": [
         "concept:material-ageing",
         "concept:time-to-use-limit"
+      ],
+      "topics": [
+        "kec:topic/cable-material-ageing"
       ],
       "skills": [
         {
@@ -114,7 +120,36 @@
       "body_file": "source/E-04-03.md",
       "concepts": [
         "concept:tower-design-standard"
+      ],
+      "topics": [
+        "kec:topic/tower-design-and-inspection"
       ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "kec:topic/tower-design-and-inspection",
+      "type": "Topic",
+      "label": "Tower design and inspection standards",
+      "aliases": [
+        "tower design standards",
+        "tower member inspection",
+        "patrol priorities"
+      ],
+      "domain": "engineering",
+      "subsidiary": "kec"
+    },
+    {
+      "id": "kec:topic/cable-material-ageing",
+      "type": "Topic",
+      "label": "Cable material ageing and handling",
+      "aliases": [
+        "elastomer ageing",
+        "heat ageing cable tests",
+        "ozone resistance"
+      ],
+      "domain": "engineering",
+      "subsidiary": "kec"
     }
   ]
 }

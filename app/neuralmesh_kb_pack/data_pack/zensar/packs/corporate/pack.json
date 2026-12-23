@@ -80,6 +80,9 @@
       "body_file": "source/F-01-01.md",
       "concepts": [
         "concept:responsible-ai-use"
+      ],
+      "topics": [
+        "zensar:topic/responsible-ai-and-data-handling"
       ]
     },
     {
@@ -299,6 +302,20 @@
         "concept:integration-checklist"
       ],
       "body_file": "contributions/F-03-U016.json"
+    }
+  ],
+  "entities": [
+    {
+      "id": "zensar:topic/responsible-ai-and-data-handling",
+      "type": "Topic",
+      "label": "Responsible AI and data handling policy",
+      "aliases": [
+        "client confidential data in prompts",
+        "approved AI gateways",
+        "human review and AI logging"
+      ],
+      "domain": "corporate",
+      "subsidiary": "zensar"
     }
   ]
 }

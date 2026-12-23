@@ -55,6 +55,9 @@
       "concepts": [
         "concept:cable-joint-installation"
       ],
+      "topics": [
+        "raychem:topic/cable-joint-and-termination-installation"
+      ],
       "skills": [
         {
           "skill": "skill:cable-accessory-installation",
@@ -82,6 +85,9 @@
       "body_file": "source/E-01-02.md",
       "concepts": [
         "concept:cable-termination"
+      ],
+      "topics": [
+        "raychem:topic/cable-joint-and-termination-installation"
       ],
       "skills": [
         {
@@ -111,6 +117,9 @@
       "body_file": "source/E-01-03.md",
       "concepts": [
         "concept:pre-energising-tests"
+      ],
+      "topics": [
+        "raychem:topic/pre-energising-cable-tests"
       ],
       "skills": [
         {
@@ -142,6 +151,9 @@
         "concept:transformer-switchgear-connection",
         "concept:cable-termination"
       ],
+      "topics": [
+        "raychem:topic/cable-joint-and-termination-installation"
+      ],
       "skills": [
         {
           "skill": "skill:electrical-power-cable-and-transformer",
@@ -152,6 +164,33 @@
           "level": "M"
         }
       ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "raychem:topic/cable-joint-and-termination-installation",
+      "type": "Topic",
+      "label": "Cable joint and termination installation",
+      "aliases": [
+        "cable joint installation",
+        "cold-shrink termination",
+        "heat-shrink termination",
+        "transformer bushing connection"
+      ],
+      "domain": "engineering",
+      "subsidiary": "raychem"
+    },
+    {
+      "id": "raychem:topic/pre-energising-cable-tests",
+      "type": "Topic",
+      "label": "Cable tests before energising",
+      "aliases": [
+        "insulation resistance test",
+        "withstand test",
+        "partial discharge test"
+      ],
+      "domain": "engineering",
+      "subsidiary": "raychem"
     }
   ]
 }

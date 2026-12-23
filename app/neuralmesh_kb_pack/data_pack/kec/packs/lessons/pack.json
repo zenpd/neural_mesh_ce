@@ -69,6 +69,9 @@
       "concepts": [
         "concept:acquisition-integration",
         "concept:process-ownership-before-cut-over"
+      ],
+      "topics": [
+        "kec:topic/overseas-integration-mobilisation"
       ]
     },
     {
@@ -89,6 +92,9 @@
       "concepts": [
         "concept:acquisition-integration",
         "concept:overseas-mobilisation-terms"
+      ],
+      "topics": [
+        "kec:topic/overseas-integration-mobilisation"
       ]
     },
     {
@@ -128,6 +134,20 @@
         "concept:process-ownership-before-cut-over"
       ],
       "body_file": "contributions/L-02-U001.json"
+    }
+  ],
+  "entities": [
+    {
+      "id": "kec:topic/overseas-integration-mobilisation",
+      "type": "Topic",
+      "label": "Overseas integration and mobilisation",
+      "aliases": [
+        "process ownership before cut-over",
+        "overseas mobilisation",
+        "local labour contract payment cycles"
+      ],
+      "domain": "lessons",
+      "subsidiary": "kec"
     }
   ],
   "test_fixtures": {

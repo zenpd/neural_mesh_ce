@@ -208,6 +208,16 @@ def _next_id(node: str, code: str) -> str:
     return f"{node}:{code}-U{n:03d}"
 
 
+def _latest_source_revision(node: str, code: str, source_id: str) -> dict | None:
+    revisions = [
+        record for record in packgen.contributions_of(node, "accepted")
+        if record.get("source_id") == source_id
+        and record.get("document", {}).get("datapoint") == f"{node}:{code}"
+    ]
+    return max(revisions, key=lambda record: (record.get("revision_number", 1), record.get("upload", {}).get("at", "")),
+               default=None)
+
+
 def concepts_in(rt: Any, text: str, tags: list[str] | None = None) -> dict[str, str]:
     """The concepts of the group vocabulary the text is linked to, each with how it matched: "phrase" when the label or
     an alias appears in the text as a whole phrase, "words" when every word of the label appears somewhere in the text,
@@ -423,12 +433,16 @@ def _kind_caller(rt: Any, sensitivity: str | None, synthetic: bool = False):
 def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str, filename: str, data: bytes,
                tags: str | list[str] | None = None, version: str | None = None, build_vectors: bool = True,
                graph_id: str | None = None, graph_name: str | None = None, kind_label: str | None = None,
-               new_item_title: str | None = None, new_item_area: str | None = None, synthetic: bool = False) -> dict[str, Any]:
+               new_item_title: str | None = None, new_item_area: str | None = None, synthetic: bool = False,
+               source_id: str | None = None) -> dict[str, Any]:
     """Keep one uploaded file (_keep_upload, one change of the records at a time), then have its extraction made after
     the write lock is released, so that a long file read by the model does not hold up another upload, a removal or a
-    drop. The answer waits for the extraction and carries its counts. A failed extraction never undoes the upload."""
+    drop. An explicit source ID makes retries idempotent and changed content a new revision. The answer waits for the
+    extraction and carries its counts. A failed extraction never undoes the upload."""
     record, out = _keep_upload(rt, user, node, code, kind, title, filename, data, tags, version, build_vectors, graph_id,
-                               graph_name, kind_label, new_item_title, new_item_area, synthetic)
+                               graph_name, kind_label, new_item_title, new_item_area, synthetic, source_id)
+    if out.get("ingestion", {}).get("outcome") == "UNCHANGED":
+        return out
     return {**out, "extraction": extract_record(rt, node, record)}
 
 
@@ -436,13 +450,17 @@ def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str,
 def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str, filename: str, data: bytes,
                  tags: str | list[str] | None, version: str | None, build_vectors: bool, graph_id: str | None,
                  graph_name: str | None, kind_label: str | None, new_item_title: str | None, new_item_area: str | None,
-                 synthetic: bool) -> tuple[dict, dict[str, Any]]:
+                 synthetic: bool, source_id: str | None) -> tuple[dict, dict[str, Any]]:
     """Keep one uploaded file as a document of ``node``'s item ``code`` in a context graph, and rebuild the pack of its
     domain. Returns the record without the body, with the rebuild counts. Raises UploadRefused with the reason when
-    nothing was kept. ``synthetic`` says the file is invented data. The record keeps it, and a file sent without it is
-    real (the real data plan, step 1). The model gate does not read the mark yet."""
+    nothing was kept. A supplied ``source_id`` is stable within a node and catalogue item: equal bytes are a no-op,
+    changed bytes create a new revision, and uploads without one retain the append-only behavior. ``synthetic`` says
+    the file is invented data. The record keeps it, and a file sent without it is real (the real data plan, step 1)."""
     if node not in node_ids():
         raise UploadRefused(f"{node} is not a registered company.")
+    source_id = (source_id or "").strip() or None
+    if source_id and (len(source_id) > 200 or any(ord(char) < 32 or ord(char) == 127 for char in source_id)):
+        raise UploadRefused("A source ID must be at most 200 characters and contain no control characters.")
     if kind not in KINDS and kind != AUTO_KIND:
         raise UploadRefused(f"{kind} is not a document kind. Kinds: {', '.join(KINDS)}, or {AUTO_KIND} to detect it.")
     kind_label = " ".join((kind_label or "").split())
@@ -455,12 +473,22 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
             raise UploadRefused(f"{node} has no catalogue item {code}.")
         if items[code]["ceiling"] == "LIVE":
             raise UploadRefused(f"{code} is a live item, answered from the company's own system. A document is not kept under it.")
-    from services import upload_suggest
-    text, fmt = extract_text(filename, data)
-    title = " ".join((title or "").split()) or upload_suggest.title_of(filename, text, fmt)  # empty: the title the file gives itself
     version = (version or datetime.now(timezone.utc).strftime("%Y-%m")).strip()
     if not re.fullmatch(r"\d{4}-\d{2}", version):
         raise UploadRefused("The version is a month, written as YYYY-MM.")
+    source_revision = _latest_source_revision(node, code, source_id) if source_id and not new_item else None
+    raw_sha256 = hashlib.sha256(data).hexdigest()
+    if source_revision and source_revision.get("upload", {}).get("sha256") == raw_sha256:
+        unchanged = public(source_revision, node)
+        unchanged["ingestion"] = {
+            "outcome": "UNCHANGED",
+            "source_id": source_id,
+            "revision_number": source_revision.get("revision_number", 1),
+        }
+        return source_revision, unchanged
+    from services import upload_suggest
+    text, fmt = extract_text(filename, data)
+    title = " ".join((title or "").split()) or upload_suggest.title_of(filename, text, fmt)  # empty: the title the file gives itself
     graph = _graph_for(graph_id, graph_name, title[:200])
     item_file: Path | None = None
     if new_item:  # named last, so that a refusal above leaves no item behind
@@ -475,6 +503,9 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     doc_id = _next_id(node, code)
     document: dict[str, Any] = {"id": doc_id, "datapoint": f"{node}:{code}", "title": title[:200], "kind": kind, "version": version,
                                 "tags": _tags(tags), "summary": summary_of(text), "body": text}
+    revision_number = source_revision.get("revision_number", 1) + 1 if source_revision else 1
+    if source_revision:
+        document["supersedes"] = source_revision["document"]["id"]
     if kind == "other":
         document["kind_label"] = kind_label
     matches = concepts_in(rt, text, document["tags"])
@@ -482,9 +513,13 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
         document["tags"] = upload_suggest.tags_of(upload_suggest.ordered_concepts(rt, text, matches))
     if matches:
         document["concepts"] = list(matches)
+    ingestion = {"outcome": "NEW_REVISION" if source_revision else "INDEXED",
+                 **({"source_id": source_id, "revision_number": revision_number} if source_id else {})}
     record = {"status": "accepted", "synthetic": bool(synthetic), "context_graph": graph, "document": document, "concept_matches": matches,
+              **({"source_id": source_id, "revision_number": revision_number} if source_id else {}),
+              **({"ingestion": ingestion} if source_id else {}),
               **({"kind_detected": {"by": detected["by"], "reason": detected["reason"]}} if detected else {}),
-              "upload": {"file": Path(filename).name, "format": fmt, "chars": len(text), "sha256": hashlib.sha256(data).hexdigest(),
+              "upload": {"file": Path(filename).name, "format": fmt, "chars": len(text), "sha256": raw_sha256,
                          "by_role": "Mesh admin", "by_company": str(user.get("company", "")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
     path = _folder(node) / f"{doc_id.split(':', 1)[1]}.json"
     _write_atomic(path, record)
@@ -581,6 +616,8 @@ def public(record: dict, node: str) -> dict[str, Any]:
     doc = {k: v for k, v in record["document"].items() if k != "body"}
     return {"node_id": node, "company": registered_node(node).display, "status": record["status"], "synthetic": record.get("synthetic") is True,
             "context_graph": graph_ref(record),
+            **({"source_id": record["source_id"], "revision_number": record["revision_number"]} if record.get("source_id") else {}),
+            **({"ingestion": record["ingestion"]} if record.get("ingestion") else {}),
             "document": doc, "upload": {**record["upload"], "by_company_name": company_label(record["upload"].get("by_company"))}, "concept_matches": record.get("concept_matches", {}),
             **({"kind_detected": record["kind_detected"]} if record.get("kind_detected") else {}),
             "extraction": graph_extract.summary(graph_extract.read(record["document"]["id"])),

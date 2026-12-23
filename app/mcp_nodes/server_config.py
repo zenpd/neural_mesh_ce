@@ -246,13 +246,23 @@ def export_graph_node(config: NodeConfig, caller: Any) -> dict[str, Any]:
         for doc in pack.get("documents", []):
             if doc["datapoint"] not in listed:
                 continue
-            documents.append({k: doc[k] for k in ("id", "datapoint", "title", "kind", "version", "tags", "concepts",
+            documents.append({k: doc[k] for k in ("id", "datapoint", "title", "kind", "version", "tags", "concepts", "topics",
                                                    "skills", "supersedes") if k in doc})
         for expert in pack.get("experts", []):
             if expert.get("consent") is True:
                 experts.append({k: expert[k] for k in ("id", "role", "skills", "keywords", "evidence")})
         relationships.extend(r for r in pack.get("relationships", []) if r.get("status") == "approved")
-    entities = [e for pack in config.knowledge.packs for e in pack.get("entities", [])]
+    visible_topic_ids = {topic for doc in documents for topic in doc.get("topics", [])}
+    topic_entities = [
+        entity
+        for pack in config.knowledge.packs
+        for entity in pack.get("entities", [])
+        if entity.get("type") == "Topic" and entity["id"] in visible_topic_ids
+    ]
+    entities = [
+        e for pack in config.knowledge.packs for e in pack.get("entities", [])
+        if e.get("type") != "Topic"
+    ]
     return {
         "node_id": config.node_id,
         "decision": "ALLOWED",
@@ -263,6 +273,7 @@ def export_graph_node(config: NodeConfig, caller: Any) -> dict[str, Any]:
         "documents": documents,
         "experts": experts,
         "entities": entities,
+        "topics": topic_entities,
         "relationships": relationships,
         "profile": node_profile(config),
     }

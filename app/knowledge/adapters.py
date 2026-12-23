@@ -94,6 +94,8 @@ def from_node_export(export: dict[str, Any]) -> tuple[list[GraphNode], list[Grap
         rel("IN_DATAPOINT", doc["id"], doc["datapoint"])
         for c in doc.get("concepts", []):
             rel("MENTIONS", doc["id"], c)
+        for topic in doc.get("topics", []):
+            rel("ABOUT_TOPIC", doc["id"], topic)
         for s in doc.get("skills", []):
             rel("EXPLAINS_SKILL", doc["id"], s["skill"], {"level": s["level"]})
         if doc.get("supersedes"):
@@ -105,7 +107,7 @@ def from_node_export(export: dict[str, Any]) -> tuple[list[GraphNode], list[Grap
             rel("HAS_SKILL", ex["id"], s["skill"], {"level": s.get("level")})
         for ev in ex.get("evidence", []):
             rel("EVIDENCED_BY", ex["id"], ev)
-    for e in export.get("entities", []):
+    for e in [*export.get("entities", []), *export.get("topics", [])]:
         nodes.append(_node(e))
     edges += [d for d in derived_edges([n for n in nodes if n.type == "Role"], tag)]
     edges += [_edge(r, by_role) for r in export.get("relationships", [])]

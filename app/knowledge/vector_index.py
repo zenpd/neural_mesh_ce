@@ -2,14 +2,16 @@
 
 One Chroma store lives in each pack's build folder (`build/chroma`), so vectors of one company never sit in a
 store of another. Each chunk is stored with its ID (<node>:<document> or <node>:<document>#<n>), its text and
-its fields (datapoint, mode, sensitivity, version, stale, title). A rebuild embeds only chunks that are new or
-changed and deletes chunks the pack no longer has.
+its fields (datapoint, mode, sensitivity, version, stale, title, current-revision state, and topic filters).
+A rebuild embeds only chunks that are new or changed and deletes chunks the pack no longer has.
 
 Only text that the node's FTS5 index already holds is embedded: the text allowed to leave the node
 in the document's exposure mode. Gated bodies and restricted bodies are never read here.
 """
 from __future__ import annotations
 
+import hashlib
+import os
 import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -22,7 +24,7 @@ from knowledge import embedder
 STORE_DIR = "chroma"
 COLLECTION = "chunks"
 OLD_FILES = ("vectors.faiss", "chunks.db")  # the earlier FAISS files, removed on the first Chroma build
-_FIELDS = ("datapoint", "mode", "sensitivity", "version", "stale", "title")
+_FIELDS = ("datapoint", "mode", "sensitivity", "version", "stale", "title", "is_current")
 _lock = threading.Lock()
 _open: dict[str, tuple[float, Any]] = {}  # store path -> (newest file time, collection)
 
@@ -37,6 +39,8 @@ class ChunkRow:
     stale: int
     text: str
     title: str
+    topic_ids: tuple[str, ...] = ()
+    is_current: bool = True
 
 
 def _newest(path: Path) -> float:
@@ -100,21 +104,45 @@ class VectorIndex:
     def build(self, rows: list[ChunkRow]) -> int:
         """Add new and changed chunks, delete removed ones. Returns the number of chunks in the store."""
         self.build_dir.mkdir(parents=True, exist_ok=True)
+        marker = self.build_dir / ".scope-version"
+        marker.unlink(missing_ok=True)
         for name in OLD_FILES:
             (self.build_dir / name).unlink(missing_ok=True)
         col = _collection(self.path, create=True)
         stored = col.get(include=["documents", "metadatas"])
         before = {i: (d, m) for i, d, m in zip(stored["ids"], stored["documents"], stored["metadatas"])}
         wanted = {r.row_key: r for r in rows}
-        changed = [r for r in sorted(rows, key=lambda r: r.row_key)
-                   if before.get(r.row_key) != (r.text, self._meta(r))]
+        changed = [
+            r for r in sorted(rows, key=lambda r: r.row_key)
+            if r.row_key not in before
+            or before[r.row_key][0] != r.text
+            or (before[r.row_key][1] or {}).get("title") != r.title
+        ]
         if changed:
             vectors = embedder.embed([f"{r.title}. {r.text}" for r in changed])
             col.upsert(ids=[r.row_key for r in changed], embeddings=[v.tolist() for v in vectors],
                        documents=[r.text for r in changed], metadatas=[self._meta(r) for r in changed])
+        metadata_changed = [
+            r for r in sorted(rows, key=lambda r: r.row_key)
+            if r.row_key in before and r not in changed and before[r.row_key][1] != self._meta(r)
+        ]
+        if metadata_changed:
+            metadata_updates = []
+            for row in metadata_changed:
+                metadata = self._meta(row)
+                previous = before[row.row_key][1] or {}
+                # Chroma merges metadata updates, so explicitly clear topics no longer assigned.
+                for key in previous:
+                    if key.startswith("topic_") and key not in metadata:
+                        metadata[key] = False
+                metadata_updates.append(metadata)
+            col.update(ids=[r.row_key for r in metadata_changed], metadatas=metadata_updates)
         removed = sorted(set(before) - set(wanted))
         if removed:
             col.delete(ids=removed)
+        marker_tmp = self.build_dir / ".scope-version.tmp"
+        marker_tmp.write_text("1\n", encoding="ascii")
+        os.replace(marker_tmp, marker)
         with _lock:
             _open.pop(str(self.path), None)
         return len(wanted)
@@ -122,9 +150,15 @@ class VectorIndex:
     @staticmethod
     def _meta(r: ChunkRow) -> dict[str, Any]:
         row = asdict(r)
-        return {k: row[k] for k in _FIELDS}
+        metadata = {k: row[k] for k in _FIELDS}
+        for topic_id in r.topic_ids:
+            key = "topic_" + hashlib.sha256(topic_id.encode("utf-8")).hexdigest()[:16]
+            metadata[key] = True
+        return metadata
 
-    def search(self, query_vector: np.ndarray, top_k: int = 30, min_score: float = 0.25) -> list[tuple[str, float]]:
+    def search(self, query_vector: np.ndarray, top_k: int = 30, min_score: float = 0.25,
+               *, topic_ids: set[str] | None = None, current_only: bool = True,
+               superseded_only: bool = False, version: str | None = None) -> list[tuple[str, float]]:
         if not self.exists():
             return []
         try:
@@ -134,10 +168,28 @@ class VectorIndex:
         count = col.count()
         if count == 0:
             return []
+        filters: list[dict[str, Any]] = []
+        if superseded_only:
+            filters.append({"is_current": False})
+        elif current_only:
+            filters.append({"is_current": True})
+        if version is not None:
+            filters.append({"version": version})
+        if topic_ids:
+            topic_filters = [
+                {"topic_" + hashlib.sha256(topic_id.encode("utf-8")).hexdigest()[:16]: True}
+                for topic_id in sorted(topic_ids)
+            ]
+            filters.append(topic_filters[0] if len(topic_filters) == 1 else {"$or": topic_filters})
+        where = filters[0] if len(filters) == 1 else {"$and": filters} if filters else None
         result = col.query(query_embeddings=[query_vector.astype("float32").tolist()], n_results=min(top_k, count),
-                           include=["distances"])
+                           include=["distances"], where=where)
         out = [(i, 1.0 - float(d)) for i, d in zip(result["ids"][0], result["distances"][0])]
         return [(i, s) for i, s in out if s >= min_score]
+
+    def supports_scoped_filters(self) -> bool:
+        marker = self.build_dir / ".scope-version"
+        return self.exists() and marker.is_file() and marker.read_text(encoding="ascii").strip() == "1"
 
     def all_text(self) -> str:
         """Every stored title and text, in ID order, for the canary check."""

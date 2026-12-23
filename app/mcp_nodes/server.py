@@ -127,6 +127,7 @@ def create_server(
         as_of: str | None = None,
         domains: list[str] | None = None,
         concepts: list[str] | None = None,
+        topics: list[str] | None = None,
     ) -> dict[str, Any]:
         """Search this subsidiary's local approved index and return cited policy-allowed results."""
         caller = caller_context_from_token(get_access_token(), purpose)
@@ -144,6 +145,7 @@ def create_server(
             access_store=live.access_store,
             domains=domains,
             concepts=concepts,
+            topics=topics,
         )
 
     @server.tool()

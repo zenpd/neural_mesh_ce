@@ -551,6 +551,14 @@
           "uniqueItems": true,
           "description": "Short form. Each entry becomes a MENTIONS relationship."
         },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "description": "Owner-curated topic IDs used to scope retrieval. Each entry becomes an ABOUT_TOPIC relationship."
+        },
         "skills": {
           "type": "array",
           "description": "Short form. Each entry becomes an EXPLAINS_SKILL relationship: the document can serve as study material for the skill up to the given level.",
@@ -631,6 +639,7 @@
             "Subsidiary",
             "Domain",
             "Concept",
+            "Topic",
             "Skill",
             "Role",
             "Asset"

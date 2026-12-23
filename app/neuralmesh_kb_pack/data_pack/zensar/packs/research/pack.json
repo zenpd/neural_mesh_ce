@@ -52,6 +52,9 @@
       "concepts": [
         "concept:pilot-results",
         "concept:ai-assisted-delivery"
+      ],
+      "topics": [
+        "zensar:topic/ai-and-knowledge-assistant-pilots"
       ]
     },
     {
@@ -69,6 +72,9 @@
       "body_file": "source/R-02-02.md",
       "concepts": [
         "concept:pilot-results"
+      ],
+      "topics": [
+        "zensar:topic/ai-and-knowledge-assistant-pilots"
       ]
     },
     {
@@ -88,6 +94,20 @@
         "concept:responsible-ai-use"
       ],
       "body_file": "contributions/R-02-U001.json"
+    }
+  ],
+  "entities": [
+    {
+      "id": "zensar:topic/ai-and-knowledge-assistant-pilots",
+      "type": "Topic",
+      "label": "AI and knowledge assistant pilot results",
+      "aliases": [
+        "AI-assisted testing pilot",
+        "support knowledge assistant",
+        "repeat ticket resolution pilot"
+      ],
+      "domain": "research",
+      "subsidiary": "zensar"
     }
   ]
 }

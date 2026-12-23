@@ -84,6 +84,9 @@
       "concepts": [
         "concept:project-delay-pattern",
         "concept:recurring-pattern"
+      ],
+      "topics": [
+        "kec:topic/project-delay-patterns"
       ]
     },
     {
@@ -104,6 +107,9 @@
         "concept:breakdown-rca",
         "concept:root-cause-analysis",
         "concept:recurring-pattern"
+      ],
+      "topics": [
+        "kec:topic/cable-extrusion-maintenance"
       ],
       "skills": [
         {
@@ -129,7 +135,48 @@
       "concepts": [
         "concept:near-miss-pattern",
         "concept:recurring-pattern"
+      ],
+      "topics": [
+        "kec:topic/tower-erection-safety"
       ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "kec:topic/cable-extrusion-maintenance",
+      "type": "Topic",
+      "label": "Cable extrusion maintenance and die wear",
+      "aliases": [
+        "die wear pattern",
+        "cable extrusion RCA",
+        "extrusion inspection interval"
+      ],
+      "domain": "operations",
+      "subsidiary": "kec"
+    },
+    {
+      "id": "kec:topic/tower-erection-safety",
+      "type": "Topic",
+      "label": "Tower erection safety and near misses",
+      "aliases": [
+        "working at height during tower erection",
+        "harness changeover",
+        "second anchor point"
+      ],
+      "domain": "operations",
+      "subsidiary": "kec"
+    },
+    {
+      "id": "kec:topic/project-delay-patterns",
+      "type": "Topic",
+      "label": "Project delay patterns",
+      "aliases": [
+        "material supply delay",
+        "right of way delay",
+        "purchase order release delays"
+      ],
+      "domain": "operations",
+      "subsidiary": "kec"
     }
   ]
 }

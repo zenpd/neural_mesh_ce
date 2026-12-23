@@ -70,6 +70,9 @@
       "concepts": [
         "concept:latex-collection-and-transport"
       ],
+      "topics": [
+        "harrisons:topic/latex-collection-and-hygiene"
+      ],
       "skills": [
         {
           "skill": "skill:rubber-plantation-management",
@@ -93,6 +96,9 @@
       "body_file": "source/F-01-02.md",
       "concepts": [
         "concept:anticoagulant-preservation"
+      ],
+      "topics": [
+        "harrisons:topic/field-preservation-and-monsoon"
       ],
       "skills": [
         {
@@ -118,6 +124,9 @@
       "concepts": [
         "concept:latex-collection-and-transport",
         "concept:incoming-quality-control"
+      ],
+      "topics": [
+        "harrisons:topic/latex-transport-and-receipt"
       ],
       "skills": [
         {
@@ -146,6 +155,9 @@
       "concepts": [
         "concept:contamination-control"
       ],
+      "topics": [
+        "harrisons:topic/latex-collection-and-hygiene"
+      ],
       "skills": [
         {
           "skill": "skill:rubber-plantation-management",
@@ -172,6 +184,9 @@
         "concept:anticoagulant-preservation",
         "concept:latex-collection-and-transport"
       ],
+      "topics": [
+        "harrisons:topic/field-preservation-and-monsoon"
+      ],
       "skills": [
         {
           "skill": "skill:rubber-plantation-management",
@@ -194,6 +209,44 @@
       "concepts": [
         "concept:title-dispute"
       ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "harrisons:topic/latex-collection-and-hygiene",
+      "type": "Topic",
+      "label": "Latex collection and hygiene",
+      "aliases": [
+        "collection cup handling",
+        "clean strainers",
+        "collection point contamination"
+      ],
+      "domain": "corporate",
+      "subsidiary": "harrisons"
+    },
+    {
+      "id": "harrisons:topic/field-preservation-and-monsoon",
+      "type": "Topic",
+      "label": "Field preservation and monsoon operations",
+      "aliases": [
+        "anticoagulant dosing",
+        "rain-day latex collection",
+        "rain guards"
+      ],
+      "domain": "corporate",
+      "subsidiary": "harrisons"
+    },
+    {
+      "id": "harrisons:topic/latex-transport-and-receipt",
+      "type": "Topic",
+      "label": "Latex transport and factory receipt procedures",
+      "aliases": [
+        "clean covered vehicles",
+        "arrival time at factory",
+        "transport receipt SOP"
+      ],
+      "domain": "corporate",
+      "subsidiary": "harrisons"
     }
   ],
   "test_fixtures": {

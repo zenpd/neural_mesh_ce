@@ -336,6 +336,9 @@ export interface ContextGraphRef { id: string; name: string }
 export interface ContextGraphSummary { id: string; name: string; inputs: number; removed: number; nodes: CompanyId[]; companies: string[]; latest: string }
 export interface UploadRecord {
   synthetic?: boolean // true when the file was sent as invented data. A record without it is real
+  source_id?: string
+  revision_number?: number
+  ingestion?: { outcome: 'INDEXED' | 'NEW_REVISION' | 'UNCHANGED'; source_id?: string; revision_number?: number }
   node_id: CompanyId
   company?: string
   context_graph: ContextGraphRef

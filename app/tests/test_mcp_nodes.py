@@ -270,6 +270,83 @@ def test_search_caps_result_count():
     assert len(response["results"]) <= 30
 
 
+def test_search_scopes_to_curated_topics_and_current_revisions():
+    config = load_node_config("ceat")
+    caller = CallerContext("user-1", "CEAT", frozenset({"group_user"}), "problem_solving")
+
+    topic_response = search_node(
+        config, caller, "natural rubber supplier quality", "problem_solving",
+        topics=["ceat:topic/lot-quality"],
+    )
+    current_response = search_node(config, caller, "warehouse storage", "problem_solving")
+    historical_response = search_node(config, caller, "show the old version warehouse storage", "problem_solving")
+
+    topic_docs = {item["doc_id"].split("#", 1)[0] for item in topic_response["results"]}
+    current_docs = {item["doc_id"].split("#", 1)[0] for item in current_response["results"]}
+    historical_docs = {item["doc_id"].split("#", 1)[0] for item in historical_response["results"]}
+    assert "ceat:E-03-01" in topic_docs
+    assert "ceat:E-03-02" not in topic_docs
+    assert "ceat:E-03-06" not in current_docs
+    assert "ceat:E-03-06" in historical_docs
+
+
+def test_kec_search_scopes_to_its_curated_tower_topic():
+    config = load_node_config("kec")
+    caller = CallerContext("user-1", "KEC", frozenset({"group_user"}), "problem_solving")
+
+    response = search_node(
+        config, caller, "P1 tower patrol member priority", "problem_solving",
+        topics=["kec:topic/tower-design-and-inspection"],
+    )
+
+    result_docs = {item["doc_id"].split("#", 1)[0] for item in response["results"]}
+    assert "kec:E-04-03" in result_docs
+    assert "kec:O-02-01" not in result_docs
+
+
+def test_zensar_search_scopes_to_its_ai_delivery_topic():
+    config = load_node_config("zensar")
+    caller = CallerContext("user-1", "Zensar", frozenset({"group_user"}), "problem_solving")
+
+    response = search_node(
+        config, caller, "human review for AI code review and test generation", "problem_solving",
+        topics=["zensar:topic/ai-assisted-delivery"],
+    )
+
+    result_docs = {item["doc_id"].split("#", 1)[0] for item in response["results"]}
+    assert "zensar:C-05-03" in result_docs
+    assert "zensar:R-02-01" not in result_docs
+
+
+def test_harrisons_search_scopes_to_its_latex_spoilage_topic():
+    config = load_node_config("harrisons")
+    caller = CallerContext("user-1", "Harrisons", frozenset({"group_user"}), "problem_solving")
+
+    response = search_node(
+        config, caller, "pre-coagulation spoilage seasonal causes", "problem_solving",
+        topics=["harrisons:topic/latex-spoilage-seasonal-causes"],
+    )
+
+    result_docs = {item["doc_id"].split("#", 1)[0] for item in response["results"]}
+    assert "harrisons:O-05-01" in result_docs
+    assert "harrisons:O-05-02" not in result_docs
+
+
+def test_raychem_search_scopes_to_its_termination_installation_topic():
+    config = load_node_config("raychem")
+    caller = CallerContext("user-1", "Raychem RPG", frozenset({"group_user"}), "problem_solving")
+
+    response = search_node(
+        config, caller, "cold-shrink termination in confined spaces no flame", "problem_solving",
+        topics=["raychem:topic/cable-joint-and-termination-installation"],
+    )
+
+    result_docs = {item["doc_id"].split("#", 1)[0] for item in response["results"]}
+    assert "raychem:E-01-02" in result_docs
+    assert "raychem:E-01-03" not in result_docs
+    assert "raychem:O-02-01" not in result_docs
+
+
 def test_search_returns_no_metadata_when_caller_is_not_authorized():
     config = load_node_config("ceat")
     caller = CallerContext("user-1", "CEAT", frozenset({"guest"}), "problem_solving")

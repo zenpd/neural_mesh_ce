@@ -28,8 +28,26 @@ from shared.registry import node_ids
 
 from mcp_nodes.server_config import NodeConfig, SEARCH_LIMIT, _KIND_OF_MODE
 
+_EXACT_VERSION = re.compile(r"\b(?:version|v)\s*(\d{4}-\d{2})\b", re.IGNORECASE)
+_HISTORY_REQUEST = re.compile(
+    r"\b(?:old|older|previous|prior|historical|superseded)\s+"
+    r"(?:[\w-]+\s+){0,2}(?:version|policy|document|rule|guidance|procedure|sop|edition)\b"
+    r"|\bbefore\b.{0,50}\b(?:update|revision|change)\b",
+    re.IGNORECASE,
+)
+
+
 def _fts_query(query: str) -> str:
     return fts_query(query)
+
+
+def _revision_intent(query: str) -> tuple[str, str | None]:
+    exact = _EXACT_VERSION.search(query)
+    if exact:
+        return "all", exact.group(1)
+    if _HISTORY_REQUEST.search(query):
+        return "superseded", None
+    return "current", None
 
 
 def _evidence_fields(config: NodeConfig, row_key: str, mode: str, released: bool, score: float | None,
@@ -46,7 +64,9 @@ def _evidence_fields(config: NodeConfig, row_key: str, mode: str, released: bool
         "document": document if not document.endswith(":live") else None,
         "pack_version": doc.get("pack_version"),
         "superseded_by": config.knowledge.superseded_by.get(document),
+        "is_current": document not in config.knowledge.superseded_by,
         "concepts": list(doc.get("concepts", [])),
+        "topics": list(doc.get("topics", [])),
         "score": round(score, 6) if score is not None else None,
         "rank": rank,
     }
@@ -64,6 +84,7 @@ def search_node(
     trace_id: str | None = None,
     domains: list[str] | None = None,
     concepts: list[str] | None = None,
+    topics: list[str] | None = None,
     limit: int = SEARCH_LIMIT,
 ) -> dict[str, Any]:
     caller_decision = authorize_caller(config, caller)
@@ -80,12 +101,16 @@ def search_node(
     if not normalized_query:
         return {"node_id": config.node_id, "results": [], "withheld": [], "status": "empty_query"}
 
+    revision_state, version_filter = _revision_intent(query)
     ranked, trace = hybrid_rank(
         config.index_path,
         config.knowledge,
         query[:1000],
         domains=set(domains) if domains else None,
         concepts=set(concepts) if concepts else None,
+        topic_ids=set(topics) if topics else None,
+        revision_state=revision_state,
+        version=version_filter,
         limit=max(1, min(limit, 30)),
     )
     connection = sqlite3.connect(f"file:{config.index_path.as_posix()}?mode=ro", uri=True)
@@ -209,7 +234,8 @@ def search_node(
         "results": results,
         "withheld": withheld,
         "status": "ok",
-        "search": {**trace, "domains": sorted(domains or []), "concepts": sorted(concepts or [])},
+        "search": {**trace, "domains": sorted(domains or []), "concepts": sorted(concepts or []),
+                   "topics": sorted(topics or []), "version": version_filter},
     }
 
 

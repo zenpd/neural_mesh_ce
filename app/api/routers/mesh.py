@@ -837,6 +837,7 @@ async def add_upload(
     graph_id: str = Form(""),
     graph_name: str = Form(""),
     kind_label: str = Form(""),
+    source_id: str = Form(""),
     new_item_title: str = Form(""),
     new_item_area: str = Form(""),
     output_template: str = Form(""),
@@ -865,7 +866,8 @@ async def add_upload(
     try:
         record = await asyncio.to_thread(uploads.add_upload, rt, user, node_id, datapoint, kind, title, file.filename or "upload.txt", data, tags,
                                          version or None, True, graph_id or None, graph_name or None, kind_label or None,
-                                         new_item_title or None, new_item_area or None, synthetic=synthetic)
+                                         new_item_title or None, new_item_area or None, synthetic=synthetic,
+                                         source_id=source_id or None)
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if template is not None:

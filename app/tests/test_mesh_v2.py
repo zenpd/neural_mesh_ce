@@ -167,6 +167,66 @@ def test_graph_load_is_idempotent_and_routes_all_golden_scenarios():
             assert expected <= route["subsidiaries"], scenario["id"]
 
 
+def test_curated_topic_resolves_and_routes_only_its_assigned_documents():
+    _, _, mesh = build_mesh()
+
+    resolved = mesh.resolve("What are the natural rubber storage practices?")
+    route = mesh.route(set(resolved["concepts"]), set(), set(resolved["topics"]))
+
+    assert "ceat:topic/raw-material-storage" in resolved["topics"]
+    assert "ceat:E-03-02" in route["docs"]
+    assert "ceat:E-03-01" not in route["docs"]
+    assert route["domains"]["ceat"] == {"engineering"}
+
+
+def test_kec_tower_topic_resolves_and_routes_only_tower_documents():
+    _, _, mesh = build_mesh()
+
+    resolved = mesh.resolve("What are the tower design standards?")
+    route = mesh.route(set(resolved["concepts"]), set(), set(resolved["topics"]))
+
+    assert "kec:topic/tower-design-and-inspection" in resolved["topics"]
+    assert {"kec:E-04-01", "kec:E-04-03"} <= route["docs"]
+    assert "kec:E-05-01" not in route["docs"]
+    assert route["domains"]["kec"] == {"engineering"}
+
+
+def test_zensar_integration_topic_resolves_and_routes_its_playbooks():
+    _, _, mesh = build_mesh()
+
+    resolved = mesh.resolve("How does the 100-day integration checklist work?")
+    route = mesh.route(set(resolved["concepts"]), set(), set(resolved["topics"]))
+
+    assert "zensar:topic/integration-and-transition" in resolved["topics"]
+    assert {"zensar:C-05-01", "zensar:C-05-02", "zensar:C-05-04"} <= route["docs"]
+    assert "zensar:C-05-03" not in route["docs"]
+    assert route["domains"]["zensar"] == {"commercial"}
+
+
+def test_harrisons_spoilage_topic_resolves_and_routes_aggregate_documents():
+    _, _, mesh = build_mesh()
+
+    resolved = mesh.resolve("What causes pre-coagulation spoilage seasonally?")
+    route = mesh.route(set(resolved["concepts"]), set(), set(resolved["topics"]))
+
+    assert "harrisons:topic/latex-spoilage-seasonal-causes" in resolved["topics"]
+    assert {"harrisons:O-05-01", "harrisons:O-05-03"} <= route["docs"]
+    assert "harrisons:O-05-02" not in route["docs"]
+    assert route["domains"]["harrisons"] == {"operations"}
+
+
+def test_raychem_termination_topic_resolves_and_routes_installation_documents():
+    _, _, mesh = build_mesh()
+
+    resolved = mesh.resolve("How is a cold-shrink termination installed?")
+    route = mesh.route(set(resolved["concepts"]), set(), set(resolved["topics"]))
+
+    assert "raychem:topic/cable-joint-and-termination-installation" in resolved["topics"]
+    assert {"raychem:E-01-01", "raychem:E-01-02", "raychem:E-01-04"} <= route["docs"]
+    assert "raychem:E-01-03" not in route["docs"]
+    assert route["domains"]["raychem"] == {"engineering"}
+
+
 def test_cross_subsidiary_link_counts_only_after_both_owners_approve():
     _, _, mesh = build_mesh()
     link = next(l for l in mesh.links() if l["status"] == "proposed")
@@ -459,6 +519,80 @@ def test_vector_store_rebuild_embeds_only_changed_chunks_and_deletes_removed_one
     assert "stored off the floor" not in store.all_text()
     keys = [k for k, _ in store.search(real(["time to use of a lot"])[0])]
     assert keys[0] == "ceat:E-03-03" and "ceat:E-03-02" not in keys
+
+
+def test_vector_store_updates_scope_metadata_without_reembedding(tmp_path, monkeypatch):
+    import numpy as np
+
+    from knowledge import vector_index
+    from knowledge.vector_index import ChunkRow, VectorIndex
+
+    embedded = []
+
+    def fake_embed(texts):
+        embedded.extend(texts)
+        return np.ones((len(texts), 384), dtype="float32")
+
+    monkeypatch.setattr(vector_index.embedder, "embed", fake_embed)
+    store = VectorIndex(tmp_path)
+    old = ChunkRow("ceat:E-03-01", "E-03", "SUM", "Confidential", "2026-03", 0,
+                   "Lots are trended per supplier.", "Supplier quality",
+                   ("ceat:topic:old",), False)
+    assert store.build([old]) == 1
+    embedded.clear()
+
+    current = ChunkRow("ceat:E-03-01", "E-03", "SUM", "Confidential", "2026-04", 0,
+                       "Lots are trended per supplier.", "Supplier quality",
+                       ("ceat:topic:lot-quality",), True)
+    assert store.build([current]) == 1
+    assert embedded == []
+
+    query = np.ones(384, dtype="float32")
+    assert store.search(query, topic_ids={"ceat:topic:lot-quality"}, version="2026-04")
+    assert store.search(query, topic_ids={"ceat:topic:old"}) == []
+    assert store.search(query, superseded_only=True) == []
+
+
+def test_legacy_vector_store_fallback_applies_topic_and_revision_scope(monkeypatch, tmp_path):
+    import numpy as np
+    from types import SimpleNamespace
+
+    from knowledge import embedder
+    from mcp_nodes import knowledge_view
+
+    class LegacyIndex:
+        def __init__(self, path):
+            pass
+
+        def supports_scoped_filters(self):
+            return False
+
+        def search(self, vector, limit, current_only=True):
+            assert current_only is False
+            return [
+                ("ceat:E-03-01#0", 0.9),
+                ("ceat:E-03-02", 0.8),
+                ("ceat:E-03-03", 0.7),
+            ]
+
+    knowledge = SimpleNamespace(
+        pack_dirs={"engineering": tmp_path},
+        documents={
+            "ceat:E-03-01": {"topics": ["ceat:topic:lot-quality"]},
+            "ceat:E-03-02": {"topics": ["ceat:topic:lot-quality"]},
+            "ceat:E-03-03": {"topics": ["ceat:topic:raw-material-storage"]},
+        },
+        superseded_by={"ceat:E-03-02": "ceat:E-03-01"},
+    )
+    monkeypatch.setattr(knowledge_view, "VectorIndex", LegacyIndex)
+    monkeypatch.setattr(embedder, "available", lambda: True)
+    monkeypatch.setattr(embedder, "embed", lambda texts: [np.ones(384, dtype="float32")])
+
+    hits = knowledge_view._vector_keys(
+        knowledge, "supplier quality", None, topic_ids={"ceat:topic:lot-quality"}
+    )
+    assert hits == [("ceat:E-03-01#0", 0.9)]
+
 
 def test_validator_refuses_a_document_id_defined_twice():
     pack = json.loads((APP / "neuralmesh_kb_pack" / "data_pack" / "ceat" / "packs" / "engineering" / "pack.json").read_text())

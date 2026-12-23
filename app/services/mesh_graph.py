@@ -125,13 +125,14 @@ class MeshGraph:
         return (self.graph.nodes[entity_id].get("label") if entity_id in self.graph else None) or entity_id
 
     def resolve(self, question: str) -> dict[str, Any]:
-        """Concepts and skills by label and alias (whole phrase), then by the vocabulary index. Named subsidiaries."""
+        """Resolve concepts, curated topics and subsidiaries by label and alias; use vectors for concept fallback."""
         tokens = norm_tokens(question)
         concepts: dict[str, str] = {}
+        topics: dict[str, str] = {}
         orgs: set[str] = set()
         for n, data in self.graph.nodes(data=True):
             kind = data.get("type")
-            if kind not in ("Concept", "Skill", "Subsidiary") or data.get("retired"):
+            if kind not in ("Concept", "Skill", "Topic", "Subsidiary") or data.get("retired"):
                 continue
             if kind == "Subsidiary" and data.get("shared"):
                 continue  # the shared inputs node is called "Others": a question never names it
@@ -139,23 +140,26 @@ class MeshGraph:
                 if _phrase_in(norm_tokens(name), tokens):
                     if kind == "Subsidiary":
                         orgs.add(n.split(":", 1)[1])
+                    elif kind == "Topic":
+                        topics.setdefault(n, name)
                     else:
                         concepts.setdefault(n, name)
                     break
         by_vector: dict[str, float] = {}
         with self._lock:
             vocab_ids, vocab_vectors = self._vocab_ids, self._vocab_vectors
-        if not concepts and vocab_vectors is not None:
+        if not concepts and not topics and vocab_vectors is not None:
             q = embedder.embed([question])[0]
             scores = vocab_vectors @ q
             for i in np.argsort(-scores)[:3]:
                 if scores[i] >= VOCABULARY_MIN_SCORE:
                     concepts[vocab_ids[i]] = f"meaning match {scores[i]:.2f}"
                     by_vector[vocab_ids[i]] = float(scores[i])
-        return {"concepts": concepts, "named_subsidiaries": sorted(orgs), "vector_matches": by_vector}
+        return {"concepts": concepts, "topics": topics, "named_subsidiaries": sorted(orgs), "vector_matches": by_vector}
 
-    def route(self, concepts: set[str], named: set[str]) -> dict[str, Any]:
+    def route(self, concepts: set[str], named: set[str], topics: set[str] | None = None) -> dict[str, Any]:
         g = self.graph
+        topics = set(topics or ())
         hop: set[str] = set()
         for c in concepts:
             if c not in g:
@@ -171,7 +175,7 @@ class MeshGraph:
                 if c not in g:
                     continue
                 for a, _, d in g.in_edges(c, data=True):
-                    if d["type"] in ("MENTIONS", "EXPLAINS_SKILL") and d["status"] == "approved" and g.nodes[a].get("type") == "Document":
+                    if d["type"] in ("MENTIONS", "EXPLAINS_SKILL", "ABOUT_TOPIC") and d["status"] == "approved" and g.nodes[a].get("type") == "Document":
                         out.add(a)
                 if g.nodes[c].get("type") == "Skill":  # concepts that are part of the skill
                     for a, _, d in g.in_edges(c, data=True):
@@ -180,7 +184,7 @@ class MeshGraph:
                                     if e["type"] == "MENTIONS" and e["status"] == "approved" and g.nodes[x].get("type") == "Document" and not g.nodes[x].get("retired")}
             return out
 
-        direct = docs_of(concepts)
+        direct = docs_of(concepts | topics)
         via_hop = docs_of(hop) - direct
         result = self._summarise(direct, via_hop, hop)
         if named:

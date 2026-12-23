@@ -12,6 +12,7 @@ node_types:
   Datapoint: {required: [subsidiary, code], description: A catalogue item with its sharing rule}
   Document: {required: [subsidiary, datapoint], description: A title with version, kind and tags, never text}
   Concept: {description: A topic with aliases}
+  Topic: {required: [subsidiary, domain], description: An owner-curated retrieval topic}
   Skill: {description: A skill with aliases}
   Role: {required: [subsidiary], description: A job and its required skills}
   Expert: {required: [subsidiary], description: A role and skills with consent, never a name}
@@ -23,6 +24,7 @@ edge_types:
   IN_DOMAIN: {from: [Datapoint], to: [Domain], group: structure}
   OWNED_BY: {from: [Datapoint, Asset, AssetFamily], to: [Subsidiary], group: structure}
   MENTIONS: {from: [Document], to: [Concept], group: structure}
+  ABOUT_TOPIC: {from: [Document], to: [Topic], group: structure}
   EXPLAINS_SKILL: {from: [Document], to: [Skill], group: structure}
   HAS_SKILL: {from: [Expert], to: [Skill], group: structure}
   EVIDENCED_BY: {from: [Expert], to: [Document], group: structure}
@@ -43,7 +45,7 @@ edge_types:
   SIMILAR_TO: {from: [Concept, Skill, Role, Document, Asset], to: [Concept, Skill, Role, Document, Asset], symmetric: true, group: similarity}
 
 groups:
-  structure: [IN_DATAPOINT, IN_DOMAIN, OWNED_BY, MENTIONS, EXPLAINS_SKILL, HAS_SKILL, EVIDENCED_BY, ROLE_AT, REQUIRES_SKILL, PART_OF_SKILL, PREREQUISITE_OF]
+  structure: [IN_DATAPOINT, IN_DOMAIN, OWNED_BY, MENTIONS, ABOUT_TOPIC, EXPLAINS_SKILL, HAS_SKILL, EVIDENCED_BY, ROLE_AT, REQUIRES_SKILL, PART_OF_SKILL, PREREQUISITE_OF]
   hop: [RELATED_TO, BROADER, SAME_AS]
   judgement: [CORROBORATES, CONFLICTS_WITH, ADDRESSES_GAP, SUPERSEDES]
   similarity: [SIMILAR_TO]

@@ -83,6 +83,9 @@
       "body_file": "source/C-02-01.md",
       "concepts": [
         "concept:contract-clause-precedent"
+      ],
+      "topics": [
+        "kec:topic/contract-and-payment-terms"
       ]
     },
     {
@@ -102,7 +105,24 @@
       "concepts": [
         "concept:contract-clause-precedent",
         "concept:overseas-mobilisation-terms"
+      ],
+      "topics": [
+        "kec:topic/contract-and-payment-terms"
       ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "kec:topic/contract-and-payment-terms",
+      "type": "Topic",
+      "label": "Contract clauses and payment terms",
+      "aliases": [
+        "liquidated damages clauses",
+        "overseas contract payment terms",
+        "cash cycle effect"
+      ],
+      "domain": "commercial",
+      "subsidiary": "kec"
     }
   ],
   "test_fixtures": {

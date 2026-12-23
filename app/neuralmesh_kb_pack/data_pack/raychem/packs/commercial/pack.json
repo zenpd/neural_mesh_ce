@@ -54,6 +54,9 @@
       "concepts": [
         "concept:ev-charging-accessories"
       ],
+      "topics": [
+        "raychem:topic/electric-mobility-cable-accessories"
+      ],
       "skills": [
         {
           "skill": "skill:mobility-ev-and-electrical-applications",
@@ -82,6 +85,9 @@
       "concepts": [
         "concept:ev-charging-accessories"
       ],
+      "topics": [
+        "raychem:topic/electric-mobility-cable-accessories"
+      ],
       "skills": [
         {
           "skill": "skill:mobility-ev-and-electrical-applications",
@@ -92,6 +98,20 @@
           "level": "A"
         }
       ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "raychem:topic/electric-mobility-cable-accessories",
+      "type": "Topic",
+      "label": "Electric mobility cable accessories",
+      "aliases": [
+        "charging station cable accessories",
+        "vehicle wiring accessories",
+        "EV cable sealing"
+      ],
+      "domain": "commercial",
+      "subsidiary": "raychem"
     }
   ]
 }

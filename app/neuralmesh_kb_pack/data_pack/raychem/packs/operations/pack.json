@@ -55,6 +55,9 @@
       "concepts": [
         "concept:field-service-routine"
       ],
+      "topics": [
+        "raychem:topic/field-service-and-failure-analysis"
+      ],
       "skills": [
         {
           "skill": "skill:cable-accessory-installation",
@@ -82,6 +85,9 @@
       "body_file": "source/O-02-02.md",
       "concepts": [
         "concept:cable-accessory-failure-analysis"
+      ],
+      "topics": [
+        "raychem:topic/field-service-and-failure-analysis"
       ],
       "skills": [
         {
@@ -111,6 +117,9 @@
       "concepts": [
         "concept:installation-quality-records"
       ],
+      "topics": [
+        "raychem:topic/digital-job-records-and-quality-signoff"
+      ],
       "skills": [
         {
           "skill": "skill:manufacturing-engineering-quality-and-digital",
@@ -137,6 +146,32 @@
         "concept:root-cause-analysis"
       ],
       "body_file": "contributions/O-02-U001.json"
+    }
+  ],
+  "entities": [
+    {
+      "id": "raychem:topic/field-service-and-failure-analysis",
+      "type": "Topic",
+      "label": "Field service and cable failure analysis",
+      "aliases": [
+        "field service visit routine",
+        "failed cable joint analysis",
+        "thermal readings and inspection"
+      ],
+      "domain": "operations",
+      "subsidiary": "raychem"
+    },
+    {
+      "id": "raychem:topic/digital-job-records-and-quality-signoff",
+      "type": "Topic",
+      "label": "Digital job records and quality sign-off",
+      "aliases": [
+        "kit batch job record",
+        "second engineer sign-off",
+        "installation traceability records"
+      ],
+      "domain": "operations",
+      "subsidiary": "raychem"
     }
   ]
 }

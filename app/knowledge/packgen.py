@@ -132,6 +132,8 @@ def build_node_packs(node: str, annotations: dict) -> dict[str, dict]:
         notes = doc_notes.get(doc_id, {})
         if notes.get("concepts"):
             item["concepts"] = list(notes["concepts"])
+        if notes.get("topics"):
+            item["topics"] = list(notes["topics"])
         if notes.get("skills"):
             item["skills"] = [{"skill": s.split("@")[0], "level": s.split("@")[1]} for s in notes["skills"]]
         if notes.get("supersedes"):
@@ -142,6 +144,9 @@ def build_node_packs(node: str, annotations: dict) -> dict[str, dict]:
         if rel["from"].startswith(node + ":"):
             code = rel["from"].split(":", 1)[1].rsplit("-", 1)[0]
             pack_for(domain_of(code)).setdefault("relationships", []).append(rel)
+
+    for topic in annotations.get("topic_entities", {}).get(node, []):
+        pack_for(topic["domain"]).setdefault("entities", []).append(topic)
 
     talent = pack_for("talent")
     expert_skills = annotations.get("expert_skills", {})
@@ -356,9 +361,17 @@ def rebuild_domain_pack(node: str, domain: str, build_vectors: bool = True) -> d
     if build_vectors:
         if not embedder.available():
             raise PackCheckFailed("The embedding model is missing, so the vector index cannot be built.")
-        chunk_rows = [ChunkRow(doc_id, dp, mode, sens, str(version), int(stale), text or "", title or "")
-                      for text, title, doc_id, dp, mode, sens, version, stale in index_rows(node)
-                      if mode != "LIVE" and domain_of(dp) == domain]
+        documents = {doc["id"]: doc for doc in pack.get("documents", [])}
+        superseded = {doc["supersedes"] for doc in pack.get("documents", []) if doc.get("supersedes")}
+        chunk_rows = []
+        for text, title, doc_id, dp, mode, sens, version, stale in index_rows(node):
+            if mode == "LIVE" or domain_of(dp) != domain:
+                continue
+            document = documents.get(doc_id.split("#", 1)[0], {})
+            chunk_rows.append(ChunkRow(
+                doc_id, dp, mode, sens, str(version), int(stale), text or "", title or "",
+                tuple(document.get("topics", [])), document.get("id") not in superseded,
+            ))
         vectors = VectorIndex(out_dir / "build").build(chunk_rows)
     return {"pack_id": pack["pack"]["pack_id"], "documents": len(pack["documents"]), "index_rows": rows, "vectors": vectors}
 
@@ -454,12 +467,22 @@ def build_all(build_vectors: bool = True) -> dict:
                     write_index_rows(node, pack)
             cfg = yaml.safe_load((KB / f"{node}.yaml").read_text(encoding="utf-8"))
             canaries = cfg.get("canaries", [])
+            documents = {
+                doc["id"]: doc
+                for pid, pack in all_packs.items() if pid.startswith(node + ".")
+                for doc in pack.get("documents", [])
+            }
+            superseded = {doc["supersedes"] for doc in documents.values() if doc.get("supersedes")}
             by_domain: dict[str, list[ChunkRow]] = {}
             for text, title, doc_id, dp, mode, sens, version, stale in index_rows(node):
                 if mode == "LIVE":
                     continue
+                document = documents.get(doc_id.split("#", 1)[0], {})
                 by_domain.setdefault(domain_of(dp), []).append(
-                    ChunkRow(doc_id, dp, mode, sens, str(version), int(stale), text or "", title or ""))
+                    ChunkRow(
+                        doc_id, dp, mode, sens, str(version), int(stale), text or "", title or "",
+                        tuple(document.get("topics", [])), document.get("id") not in superseded,
+                    ))
             for domain in {pid.split(".")[1] for pid in all_packs if pid.startswith(node + ".")}:
                 index = VectorIndex(DATA / node / "packs" / domain / "build")
                 summary["vectors"][f"{node}.{domain}"] = index.build(by_domain.get(domain, []))
