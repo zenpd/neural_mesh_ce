@@ -189,14 +189,28 @@ def _concept_keys(knowledge: NodeKnowledge, all_keys: list[str], concepts: set[s
     return [k for _, k in scored]
 
 
+def _topic_keys(knowledge: NodeKnowledge, all_keys: list[str], topic_ids: set[str]) -> list[str]:
+    if not topic_ids:
+        return []
+    scored = []
+    for key in all_keys:
+        doc = knowledge.documents.get(key.split("#", 1)[0], {})
+        overlap = len(topic_ids.intersection(doc.get("topics", [])))
+        if overlap:
+            scored.append((overlap, key))
+    scored.sort(key=lambda s: (-s[0], s[1]))
+    return [k for _, k in scored]
+
+
 def hybrid_rank(index_path: Path, knowledge: NodeKnowledge, query: str, *, domains: set[str] | None = None,
                 concepts: set[str] | None = None, topic_ids: set[str] | None = None,
                 revision_state: str = "current", version: str | None = None,
-                limit: int = 10) -> tuple[list[tuple[str, float, int]], dict[str, Any]]:
+                strict_topics: bool = False, limit: int = 10) -> tuple[list[tuple[str, float, int]], dict[str, Any]]:
     """Return [(row_key, rrf_score, rank)] and a small trace of what each list contributed."""
-    keyword = _fts_keys(index_path, query, domains=domains, topic_ids=topic_ids,
+    active_topic_ids = set(topic_ids or ()) if strict_topics else None
+    keyword = _fts_keys(index_path, query, domains=domains, topic_ids=active_topic_ids,
                         revision_state=revision_state, version=version)
-    vector_hits = _vector_keys(knowledge, query, domains, topic_ids=topic_ids,
+    vector_hits = _vector_keys(knowledge, query, domains, topic_ids=active_topic_ids,
                                revision_state=revision_state, version=version)
     vector = [k for k, _ in vector_hits]
     connection = sqlite3.connect(f"file:{index_path.as_posix()}?mode=ro", uri=True)
@@ -210,7 +224,7 @@ def hybrid_rank(index_path: Path, knowledge: NodeKnowledge, query: str, *, domai
             scope_clauses.append("scope.is_current = 1")
         elif revision_state == "superseded":
             scope_clauses.append("scope.is_current = 0")
-        if topic_ids:
+        if strict_topics and topic_ids:
             scope_clauses.append(
                 "EXISTS (SELECT 1 FROM idx_scope_topics topic WHERE topic.doc_id = idx.doc_id "
                 "AND topic.topic_id IN (" + ",".join("?" for _ in topic_ids) + "))"
@@ -228,12 +242,14 @@ def hybrid_rank(index_path: Path, knowledge: NodeKnowledge, query: str, *, domai
     finally:
         connection.close()
     concept = _concept_keys(knowledge, every_key, set(concepts or ())) if (keyword or vector) else []
+    topic = _topic_keys(knowledge, every_key, set(topic_ids or ()) )
     scores: dict[str, float] = {}
-    for ranked in (keyword, vector, concept):
+    for ranked in (keyword, vector, concept, topic):
         for rank, key in enumerate(ranked, start=1):
             scores[key] = scores.get(key, 0.0) + 1.0 / (RRF_K + rank)
     ordered = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
     trace = {"keyword_hits": len(keyword), "vector_hits": len(vector), "concept_hits": len(concept),
+             "topic_hits": len(topic), "strict_topics": strict_topics,
              "topics": sorted(topic_ids or ()), "revision_state": revision_state}
     return [(key, score, i + 1) for i, (key, score) in enumerate(ordered)], trace
 

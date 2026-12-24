@@ -84,13 +84,14 @@ async def preview_routing(q: str, user: dict = Depends(require_user)) -> dict:
     the rule of the graph view: a never-leave one of another company is left out (mesh admins see all)."""
     mesh = (await asyncio.to_thread(runtime)).mesh
     resolved = await asyncio.to_thread(mesh.resolve, q)
-    route = mesh.route(set(resolved["concepts"]), set(resolved["named_subsidiaries"]))
+    route = mesh.route(set(resolved["concepts"]), set(resolved["named_subsidiaries"]), set(resolved["topics"]))
     company, roles = _person(user)
     route = {**route, "datapoints": {d for d in route["datapoints"] if mesh.shown_to(d, company, roles)},
              "docs": {d for d in route["docs"] if mesh.shown_to(d, company, roles)}}
     return {
         "concepts": [{"id": c, "label": mesh.label(c), "matched": m} for c, m in resolved["concepts"].items()],
-        "fallback": "none" if (resolved["concepts"] or resolved["named_subsidiaries"]) else "classifier, then the asker's own company, then the asker's own choice",
+        "topics": [{"id": t, "label": mesh.label(t), "matched": m} for t, m in resolved["topics"].items()],
+        "fallback": "none" if (resolved["concepts"] or resolved["topics"] or resolved["named_subsidiaries"]) else "classifier, then the asker's own company, then the asker's own choice",
         "named_subsidiaries": resolved["named_subsidiaries"],
         "subsidiaries": sorted(route["subsidiaries"]),
         "narrowed_out": sorted(route["narrowed_out"]),

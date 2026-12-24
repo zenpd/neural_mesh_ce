@@ -109,7 +109,7 @@ def write_normalised(path: Path, source: str, nodes: list[GraphNode], edges: lis
             fh.write(json.dumps({"kind": "edge", "source": source, **e.model_dump(by_alias=True, exclude_none=True)}, sort_keys=True) + "\n")
 
 
-NODE_EXPORT_TYPES = frozenset({"Subsidiary", "Datapoint", "Document", "Expert", "Role"})
+NODE_EXPORT_TYPES = frozenset({"Subsidiary", "Datapoint", "Document", "Expert", "Role", "Topic"})
 
 
 def load(store: GraphStore, source: str, nodes: list[GraphNode], edges: list[GraphEdge], *, retire_nodes_of: str | None = None,

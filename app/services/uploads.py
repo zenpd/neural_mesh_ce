@@ -240,6 +240,28 @@ def concepts_in(rt: Any, text: str, tags: list[str] | None = None) -> dict[str, 
     return dict(sorted(found.items()))
 
 
+def topics_in(rt: Any, node: str, domain: str, text: str, tags: list[str] | None = None) -> list[str]:
+    """Match only active Topics owned by this company and pack domain."""
+    tokens = norm_tokens(text)
+    present = set(tokens)
+    tag_phrases = [norm_tokens(t.replace("-", " ")) for t in (tags or [])]
+    found: list[str] = []
+    for topic_id, data in rt.mesh.graph.nodes(data=True):
+        if data.get("type") != "Topic" or data.get("retired"):
+            continue
+        if data.get("subsidiary") != node or data.get("domain") != domain:
+            continue
+        names = [norm_tokens(x) for x in [data.get("label") or "", *(data.get("aliases") or [])]]
+        names = [phrase for phrase in names if phrase]
+        if any(_phrase_in(phrase, tokens) for phrase in names):
+            found.append(topic_id)
+        elif any(tp and (_phrase_in(tp, phrase) or _phrase_in(phrase, tp)) for phrase in names for tp in tag_phrases):
+            found.append(topic_id)
+        elif names and all(word in present for word in names[0]):
+            found.append(topic_id)
+    return sorted(set(found))
+
+
 def _tags(raw: str | list[str] | None) -> list[str]:
     items = raw if isinstance(raw, list) else re.split(r"[,\n]", raw or "")
     return list(dict.fromkeys(t for t in (packgen._tag(x) for x in items) if t))
@@ -513,6 +535,9 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
         document["tags"] = upload_suggest.tags_of(upload_suggest.ordered_concepts(rt, text, matches))
     if matches:
         document["concepts"] = list(matches)
+    matched_topics = topics_in(rt, node, dp["domain"], text, document["tags"])
+    if matched_topics:
+        document["topics"] = matched_topics
     ingestion = {"outcome": "NEW_REVISION" if source_revision else "INDEXED",
                  **({"source_id": source_id, "revision_number": revision_number} if source_id else {})}
     record = {"status": "accepted", "synthetic": bool(synthetic), "context_graph": graph, "document": document, "concept_matches": matches,

@@ -58,6 +58,24 @@ def _upload(client, text: str, **fields):
     return client.post("/api/v1/mesh/uploads", data=data, files={"file": ("plant_note.txt", text.encode(), "text/plain")}, headers=ADMIN)
 
 
+def test_upload_auto_matches_ceat_storage_topic_and_preview_returns_topics(mesh):
+    client = TestClient(app)
+    response = _upload(client, "Natural-rubber storage is off the floor in the covered warehouse.")
+    assert response.status_code == 201, response.text
+    assert response.json()["document"]["topics"] == ["ceat:topic/raw-material-storage"]
+
+    preview = client.get(
+        "/api/v1/mesh/routing",
+        params={"q": "What are natural-rubber storage practices?"},
+        headers=ADMIN,
+    )
+    assert preview.status_code == 200
+    assert any(
+        topic["id"] == "ceat:topic/raw-material-storage"
+        for topic in preview.json()["topics"]
+    )
+
+
 def test_an_uploaded_text_becomes_a_document_of_the_item_in_the_pack_the_index_and_the_graph(mesh):
     client = TestClient(app)
     concept = next(d["label"] for n, d in mesh.mesh.graph.nodes(data=True) if d.get("type") == "Concept" and d.get("label"))

@@ -45,7 +45,8 @@ class NodeTokenProvider(Protocol):
 
 class NodeTransport(Protocol):
     async def search(self, url: str, token: str, *, query: str, purpose: str, mode: str | None,
-                     as_of: str | None, topics: list[str] | None = None) -> dict[str, Any]: ...
+                     as_of: str | None, topics: list[str] | None = None,
+                     strict_topics: bool = False) -> dict[str, Any]: ...
 
     async def call_tool(self, url: str, token: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]: ...
 
@@ -95,9 +96,10 @@ class MCPNodeTransport:
 
     async def search(self, url: str, token: str, *, query: str, purpose: str, mode: str | None, as_of: str | None,
                      domains: list[str] | None = None, concepts: list[str] | None = None,
-                     topics: list[str] | None = None) -> dict[str, Any]:
+                     topics: list[str] | None = None, strict_topics: bool = False) -> dict[str, Any]:
         arguments: dict[str, Any] = {"query": query, "purpose": purpose}
-        for key, value in (("mode", mode), ("as_of", as_of), ("domains", domains), ("concepts", concepts), ("topics", topics)):
+        for key, value in (("mode", mode), ("as_of", as_of), ("domains", domains), ("concepts", concepts),
+                           ("topics", topics), ("strict_topics", strict_topics)):
             if value:
                 arguments[key] = value
         return await self.call_tool(url, token, "search", arguments)
@@ -172,11 +174,19 @@ class MeshOrchestrator:
         concepts = sorted(resolved.get("concepts", {}))
         topics = sorted(resolved.get("topics", {}))
         routing: dict[str, Any] = {"concepts": concepts, "topics": topics, "concept_labels": {}, "topic_labels": {},
-                                   "domains": {}, "narrowed_out": [],
+                                   "topics_by_node": {}, "domains": {}, "narrowed_out": [],
                                    "named_subsidiaries": resolved.get("named_subsidiaries", []), "datapoints": []}
         if self.mesh is not None:
             routing["concept_labels"] = {c: self.mesh.label(c) for c in concepts}
             routing["topic_labels"] = {topic: self.mesh.label(topic) for topic in topics}
+            topics_by_node: dict[str, list[str]] = {}
+            for topic in topics:
+                owner = topic.split(":", 1)[0] if ":" in topic else ""
+                if topic in self.mesh.graph:
+                    owner = self.mesh.graph.nodes[topic].get("subsidiary") or owner
+                if owner:
+                    topics_by_node.setdefault(owner, []).append(topic)
+            routing["topics_by_node"] = {node: sorted(ids) for node, ids in sorted(topics_by_node.items())}
             routing["context_graphs"], routing["question_check"] = await asyncio.to_thread(self._context_graphs, state, concepts)
         if chosen:
             routing.update(method="user", subsidiaries=chosen)
@@ -304,13 +314,24 @@ class MeshOrchestrator:
                                   "as_of": state.get("as_of")}
         domains = routing.get("domains", {}).get(node_id)
         concepts = routing.get("concepts", []) + routing.get("hop_concepts", [])
-        topics = routing.get("topics", [])
+        topics: list[str] = []
+        for topic in routing.get("topics", []):
+            owner = topic.split(":", 1)[0] if ":" in topic else ""
+            if routing.get("topics_by_node"):
+                if topic in routing["topics_by_node"].get(node_id, []):
+                    owner = node_id
+            elif self.mesh is not None and topic in self.mesh.graph:
+                owner = self.mesh.graph.nodes[topic].get("subsidiary") or owner
+            if owner == node_id:
+                topics.append(topic)
         if domains and _accepts(self.transport.search, "domains"):
             kwargs["domains"] = domains
         if concepts and _accepts(self.transport.search, "concepts"):
             kwargs["concepts"] = concepts
         if topics and _accepts(self.transport.search, "topics"):
             kwargs["topics"] = topics
+        if "strict_topics" in routing and _accepts(self.transport.search, "strict_topics"):
+            kwargs["strict_topics"] = bool(routing["strict_topics"])
         try:
             with tracing.span("execute_tool search", {"mesh.node": node_id, "gen_ai.tool.name": "search"}):
                 response = await self.transport.search(url, token, **kwargs)

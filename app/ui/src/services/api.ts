@@ -92,6 +92,9 @@ export interface MeshRouting {
   context_graphs?: { id: string; name: string; kind: 'uploaded' | 'ingested'; description: string; matched_on: 'things' | 'concepts' | 'words' | 'meaning'; shared_things?: string[]; shared_concepts: string[]; shared_words: string[]; answer?: string | null; answer_note?: string | null; chosen?: boolean; why?: string; found?: { nodes: string[]; links: { source: string; type: string; target: string }[] } }[] // the context graphs the question is about, and what the first one holds about it
   concepts?: string[]
   concept_labels?: Record<string, string>
+  topics?: string[]
+  topic_labels?: Record<string, string>
+  topics_by_node?: Record<string, string[]>
   subsidiaries?: string[]
   narrowed_out?: string[]
   reason?: string

@@ -167,6 +167,83 @@ def test_graph_load_is_idempotent_and_routes_all_golden_scenarios():
             assert expected <= route["subsidiaries"], scenario["id"]
 
 
+def test_cross_company_concept_keeps_harrisons_while_topic_stays_ceat():
+    orchestrator, transport, mesh = build_mesh()
+    resolved = mesh.resolve("Natural rubber storage and latex pre-coagulation")
+
+    assert "concept:latex-pre-coagulation" in resolved["concepts"]
+    assert "ceat:topic/raw-material-storage" in resolved["topics"]
+    routed = asyncio.run(orchestrator.route({
+        "question": "Natural rubber storage and pre-coagulation spoilage",
+        "resolved": resolved,
+        "nodes": None,
+    }))["routing"]
+
+    assert routed["topics_by_node"] == {"ceat": ["ceat:topic/raw-material-storage"]}
+    assert "ceat" in routed["subsidiaries"] and "harrisons" in routed["subsidiaries"]
+    assert "harrisons:O-05-01" in mesh.route(
+        set(resolved["concepts"]), set(resolved["named_subsidiaries"]), set(resolved["topics"])
+    )["docs"]
+
+    transport.calls.clear()
+    state = {
+        "question": "Natural rubber storage and pre-coagulation spoilage",
+        "purpose": "problem_solving",
+        "user_assertion": issue_poc_token({
+            "sub": "u-test",
+            "company": "zensar",
+            "roles": ["group_user"],
+        }),
+        "routing": routed,
+    }
+    ceat_result = asyncio.run(orchestrator._query_node(state, "ceat"))
+    harrison_result = asyncio.run(orchestrator._query_node(state, "harrisons"))
+    ceat_calls = [call for call in transport.calls if call[0] == "ceat"]
+    harrison_calls = [call for call in transport.calls if call[0] == "harrisons"]
+    assert ceat_calls[0][2]["topics"] == ["ceat:topic/raw-material-storage"]
+    assert harrison_calls[0][2]["topics"] is None
+
+
+def test_topic_rank_boosts_tagged_docs_without_dropping_untagged_docs(tmp_path, monkeypatch):
+    import sqlite3
+    from types import SimpleNamespace
+    from mcp_nodes import knowledge_view
+
+    index = tmp_path / "index.db"
+    connection = sqlite3.connect(index)
+    connection.execute("CREATE TABLE idx (doc_id TEXT PRIMARY KEY)")
+    connection.execute("INSERT INTO idx VALUES ('ceat:E-03-U001')")
+    connection.execute("INSERT INTO idx VALUES ('ceat:E-03-U002')")
+    connection.execute("CREATE TABLE idx_scope (doc_id TEXT PRIMARY KEY, domain TEXT, is_current INTEGER)")
+    connection.execute("INSERT INTO idx_scope VALUES ('ceat:E-03-U001','engineering',1)")
+    connection.execute("INSERT INTO idx_scope VALUES ('ceat:E-03-U002','engineering',1)")
+    connection.commit()
+    connection.close()
+
+    knowledge = SimpleNamespace(
+        pack_dirs={},
+        documents={
+            "ceat:E-03-U001": {"topics": ["ceat:topic/raw-material-storage"], "domain": "engineering"},
+            "ceat:E-03-U002": {"topics": [], "domain": "engineering"},
+        },
+        superseded_by={},
+    )
+    monkeypatch.setattr(knowledge_view, "_fts_keys",
+                        lambda *args, **kwargs: ["ceat:E-03-U002", "ceat:E-03-U001"])
+    monkeypatch.setattr(knowledge_view, "_vector_keys",
+                        lambda *args, **kwargs: [])
+
+    ranked, trace = knowledge_view.hybrid_rank(
+        index, knowledge, "natural rubber storage",
+        topic_ids={"ceat:topic/raw-material-storage"},
+        strict_topics=False,
+    )
+    ids = [key for key, _, _ in ranked]
+    assert set(ids) == {"ceat:E-03-U001", "ceat:E-03-U002"}
+    assert ids[0] == "ceat:E-03-U001"
+    assert trace["topic_hits"] == 1 and trace["strict_topics"] is False
+
+
 def test_curated_topic_resolves_and_routes_only_its_assigned_documents():
     _, _, mesh = build_mesh()
 

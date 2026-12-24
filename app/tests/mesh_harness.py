@@ -50,15 +50,17 @@ class LocalTransport:
 
     async def search(self, url: str, token: str, *, query: str, purpose: str, mode: str | None = None,
                      as_of: str | None = None, domains: list[str] | None = None,
-                     concepts: list[str] | None = None) -> dict[str, Any]:
+                     concepts: list[str] | None = None, topics: list[str] | None = None,
+                     strict_topics: bool = False) -> dict[str, Any]:
         node = self._node(url)
-        self.calls.append((node, "search", {"query": query, "domains": domains, "concepts": concepts}))
+        self.calls.append((node, "search", {"query": query, "domains": domains, "concepts": concepts,
+                                            "topics": topics, "strict_topics": strict_topics}))
         if node in self.down:
             raise ConnectionError("node stopped for the test")
         from datetime import date
         return search_node(self.configs[node], self._caller(token, purpose), query, purpose, mode=mode,
                            as_of=date.fromisoformat(as_of) if as_of else None, access_store=self.stores[node],
-                           domains=domains, concepts=concepts)
+                           domains=domains, concepts=concepts, topics=topics, strict_topics=strict_topics)
 
     async def call_tool(self, url: str, token: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
         node = self._node(url)

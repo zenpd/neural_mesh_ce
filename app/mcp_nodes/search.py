@@ -85,6 +85,7 @@ def search_node(
     domains: list[str] | None = None,
     concepts: list[str] | None = None,
     topics: list[str] | None = None,
+    strict_topics: bool = False,
     limit: int = SEARCH_LIMIT,
 ) -> dict[str, Any]:
     caller_decision = authorize_caller(config, caller)
@@ -111,6 +112,7 @@ def search_node(
         topic_ids=set(topics) if topics else None,
         revision_state=revision_state,
         version=version_filter,
+        strict_topics=strict_topics,
         limit=max(1, min(limit, 30)),
     )
     connection = sqlite3.connect(f"file:{config.index_path.as_posix()}?mode=ro", uri=True)

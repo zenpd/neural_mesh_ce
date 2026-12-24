@@ -19,6 +19,25 @@ APP = Path(__file__).resolve().parents[1]
 PROV = Provenance(method="authored", by_role="Test")
 
 
+def test_node_export_retires_topic_omitted_from_a_later_export(tmp_path):
+    store = GraphStore(tmp_path / "graph.db")
+    topic = GraphNode(
+        id="ceat:topic/raw-material-storage",
+        type="Topic",
+        label="Raw material storage",
+        properties={"subsidiary": "ceat", "domain": "engineering"},
+    )
+    first = graph_intake.load(store, "node:ceat", [topic], [], retire_nodes_of="ceat")
+    assert first.ok
+    graph, _ = store.to_networkx()
+    assert not graph.nodes[topic.id].get("retired")
+
+    second = graph_intake.load(store, "node:ceat", [], [], retire_nodes_of="ceat")
+    assert second.ok and second.retired_nodes == 1
+    graph, _ = store.to_networkx()
+    assert graph.nodes[topic.id].get("retired")
+
+
 def _edge(eid, etype, a, b, status="approved"):
     return GraphEdge(id=eid, type=etype, **{"from": a, "to": b}, status=status, provenance=PROV)
 

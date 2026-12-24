@@ -277,6 +277,7 @@ def test_search_scopes_to_curated_topics_and_current_revisions():
     topic_response = search_node(
         config, caller, "natural rubber supplier quality", "problem_solving",
         topics=["ceat:topic/lot-quality"],
+        strict_topics=True,
     )
     current_response = search_node(config, caller, "warehouse storage", "problem_solving")
     historical_response = search_node(config, caller, "show the old version warehouse storage", "problem_solving")
@@ -297,6 +298,7 @@ def test_kec_search_scopes_to_its_curated_tower_topic():
     response = search_node(
         config, caller, "P1 tower patrol member priority", "problem_solving",
         topics=["kec:topic/tower-design-and-inspection"],
+        strict_topics=True,
     )
 
     result_docs = {item["doc_id"].split("#", 1)[0] for item in response["results"]}
@@ -311,6 +313,7 @@ def test_zensar_search_scopes_to_its_ai_delivery_topic():
     response = search_node(
         config, caller, "human review for AI code review and test generation", "problem_solving",
         topics=["zensar:topic/ai-assisted-delivery"],
+        strict_topics=True,
     )
 
     result_docs = {item["doc_id"].split("#", 1)[0] for item in response["results"]}
@@ -325,6 +328,7 @@ def test_harrisons_search_scopes_to_its_latex_spoilage_topic():
     response = search_node(
         config, caller, "pre-coagulation spoilage seasonal causes", "problem_solving",
         topics=["harrisons:topic/latex-spoilage-seasonal-causes"],
+        strict_topics=True,
     )
 
     result_docs = {item["doc_id"].split("#", 1)[0] for item in response["results"]}
@@ -339,6 +343,7 @@ def test_raychem_search_scopes_to_its_termination_installation_topic():
     response = search_node(
         config, caller, "cold-shrink termination in confined spaces no flame", "problem_solving",
         topics=["raychem:topic/cable-joint-and-termination-installation"],
+        strict_topics=True,
     )
 
     result_docs = {item["doc_id"].split("#", 1)[0] for item in response["results"]}
