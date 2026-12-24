@@ -149,6 +149,168 @@ def test_source_id_retries_are_idempotent_and_changed_content_becomes_a_revision
     assert first["document"]["id"] in historical_docs
 
 
+def test_remove_old_revision_relinks_child_and_keeps_child_searchable(mesh, monkeypatch):
+    from mcp_nodes.search import search_node
+    from services import uploads
+
+    real_rebuild = uploads.packgen.rebuild_domain_pack
+
+    def rebuild_without_vectors(node, domain, build_vectors=True):
+        return real_rebuild(node, domain, build_vectors=False)
+
+    monkeypatch.setattr(uploads.packgen, "rebuild_domain_pack", rebuild_without_vectors)
+    client = TestClient(app)
+    source_id = "ceat:plant:E-03:remove-old-revision"
+    first = _upload(
+        client,
+        "Natural rubber lots are stored off the floor and issued first in, first out. " * 2,
+        source_id=source_id,
+        version="2026-03",
+    ).json()
+    second = _upload(
+        client,
+        "Updated rubber storage guidance: lots use a climate-controlled bay before mixing. " * 2,
+        source_id=source_id,
+        version="2026-04",
+    ).json()
+    first_id, second_id = first["document"]["id"], second["document"]["id"]
+    assert second["document"]["supersedes"] == first_id
+
+    response = client.delete(f"/api/v1/mesh/uploads/{first_id}", headers=ADMIN)
+
+    assert response.status_code == 200, response.text
+    assert json.loads((DATA / "ceat" / "contributions" / f"{first_id.split(':', 1)[1]}.json").read_text())["status"] == "removed"
+    child_path = DATA / "ceat" / "contributions" / f"{second_id.split(':', 1)[1]}.json"
+    assert "supersedes" not in json.loads(child_path.read_text())["document"]
+
+    pack = json.loads((DATA / "ceat" / "packs" / "engineering" / "pack.json").read_text())
+    assert second_id in {doc["id"] for doc in pack["documents"]}
+    assert first_id not in {doc["id"] for doc in pack["documents"]}
+    config = load_node_config("ceat", DATA)
+    caller = CallerContext("user-1", "CEAT", frozenset({"group_user"}), "problem_solving")
+    result = search_node(config, caller, "climate-controlled bay before mixing", "problem_solving")
+    assert any(item["doc_id"].split("#", 1)[0] == second_id for item in result["results"])
+
+
+def test_failed_old_revision_removal_restores_all_contribution_json(mesh, monkeypatch):
+    from knowledge.validator import PackCheckFailed
+    from services import uploads
+
+    real_rebuild = uploads.packgen.rebuild_domain_pack
+
+    def rebuild_without_vectors(node, domain, build_vectors=True):
+        return real_rebuild(node, domain, build_vectors=False)
+
+    monkeypatch.setattr(uploads.packgen, "rebuild_domain_pack", rebuild_without_vectors)
+    client = TestClient(app)
+    source_id = "ceat:plant:E-03:remove-rollback"
+    first = _upload(
+        client,
+        "Natural rubber lots are stored off the floor and issued first in, first out. " * 2,
+        source_id=source_id,
+        version="2026-03",
+    ).json()
+    second = _upload(
+        client,
+        "Updated rubber storage guidance: lots use a climate-controlled bay before mixing. " * 2,
+        source_id=source_id,
+        version="2026-04",
+    ).json()
+    records = sorted((DATA / "ceat" / "contributions").glob("*.json"))
+    before_records = {path: path.read_bytes() for path in records}
+    pack_path = DATA / "ceat" / "packs" / "engineering" / "pack.json"
+    index_path = DATA / "ceat" / "index.db"
+    before_pack, before_index = pack_path.read_bytes(), index_path.read_bytes()
+
+    def fail_validation(*args, **kwargs):
+        raise PackCheckFailed("Pack validation failed: simulated removal validation failure")
+
+    monkeypatch.setattr(uploads.packgen, "validate_packs", fail_validation)
+    response = client.delete(f"/api/v1/mesh/uploads/{first['document']['id']}", headers=ADMIN)
+
+    assert response.status_code == 409
+    assert "simulated removal validation failure" in response.json()["detail"]
+    assert {path: path.read_bytes() for path in records} == before_records
+    assert pack_path.read_bytes() == before_pack
+    assert index_path.read_bytes() == before_index
+    assert json.loads((DATA / "ceat" / "contributions" / f"{second['document']['id'].split(':', 1)[1]}.json").read_text())[
+        "document"]["supersedes"] == first["document"]["id"]
+
+
+def test_rebuild_updates_index_scope_and_vectors_before_publishing_pack(mesh, monkeypatch):
+    from knowledge import packgen
+
+    contribution_dir = DATA / "ceat" / "contributions"
+    doc_id = "ceat:E-03-PHASE2-ORDER"
+    (contribution_dir / "E-03-PHASE2-ORDER.json").write_text(json.dumps({
+        "status": "accepted",
+        "synthetic": True,
+        "document": {
+            "id": doc_id,
+            "datapoint": "ceat:E-03",
+            "title": "Phase two ordering check",
+            "kind": "note",
+            "version": "2026-12",
+            "tags": ["storage"],
+            "topics": ["ceat:topic/raw-material-storage"],
+            "summary": "A pack build indexes this storage ordering check.",
+            "body": "A pack build indexes this storage ordering check.",
+        },
+    }), encoding="utf-8")
+
+    pack_path = DATA / "ceat" / "packs" / "engineering" / "pack.json"
+    original_pack = pack_path.read_bytes()
+    index_path = DATA / "ceat" / "index.db"
+    events = []
+    real_write_rows = packgen.write_index_rows
+    real_sync = packgen.sync_index_scope
+    real_replace = packgen.os.replace
+
+    def write_rows(node, pack):
+        result = real_write_rows(node, pack)
+        events.append("index")
+        return result
+
+    def sync_scope(path, documents, datapoint_domain, superseded_by):
+        result = real_sync(path, documents, datapoint_domain, superseded_by)
+        events.append("scope")
+        return result
+
+    def build_vectors(self, rows):
+        events.append("vectors")
+        return len(rows)
+
+    def replace(src, dst):
+        if Path(dst) == pack_path:
+            connection = sqlite3.connect(index_path)
+            try:
+                assert connection.execute("SELECT 1 FROM idx WHERE doc_id = ?", (doc_id,)).fetchone()
+                assert connection.execute(
+                    "SELECT domain, is_current FROM idx_scope WHERE doc_id = ?", (doc_id,)
+                ).fetchone() == ("engineering", 1)
+                assert connection.execute(
+                    "SELECT topic_id FROM idx_scope_topics WHERE doc_id = ?", (doc_id,)
+                ).fetchone() == ("ceat:topic/raw-material-storage",)
+            finally:
+                connection.close()
+            assert events == ["index", "scope", "vectors"]
+            assert pack_path.read_bytes() == original_pack
+            events.append("pack")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(packgen, "write_index_rows", write_rows)
+    monkeypatch.setattr(packgen, "sync_index_scope", sync_scope)
+    monkeypatch.setattr(packgen.embedder, "available", lambda: True)
+    monkeypatch.setattr(packgen.VectorIndex, "build", build_vectors)
+    monkeypatch.setattr(packgen.os, "replace", replace)
+
+    packgen.rebuild_domain_pack("ceat", "engineering", build_vectors=True)
+
+    assert events == ["index", "scope", "vectors", "pack"]
+    assert not (pack_path.parent / ".pack.json.tmp").exists()
+    assert any(doc["id"] == doc_id for doc in json.loads(pack_path.read_text())["documents"])
+
+
 def test_downloads_in_each_format_carry_the_graph_part(mesh):
     client = TestClient(app)
     doc_id = _upload(client, "Rubber storage is covered and ventilated, and lots are issued first in, first out, every day.").json()["document"]["id"]

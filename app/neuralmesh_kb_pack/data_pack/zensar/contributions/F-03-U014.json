@@ -1,6 +1,6 @@
 {
   "status": "accepted",
-  "synthetic": false,
+  "synthetic": true,
   "context_graph": {
     "id": "g-4f141508",
     "name": "Meeting transcripts app"

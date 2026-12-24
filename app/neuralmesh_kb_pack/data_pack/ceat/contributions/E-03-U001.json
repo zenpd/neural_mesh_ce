@@ -1,5 +1,6 @@
 {
   "status": "accepted",
+  "synthetic": true,
   "document": {
     "id": "ceat:E-03-U001",
     "datapoint": "ceat:E-03",

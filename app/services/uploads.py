@@ -1007,6 +1007,15 @@ def _mark_removed(node: str, record: dict, user: dict) -> None:
     _write_atomic(_folder(node) / f"{record['document']['id'].split(':', 1)[1]}.json", record)
 
 
+def _write_raw_atomic(path: Path, contents: bytes) -> None:
+    tmp = path.with_suffix(".json.rollback.tmp")
+    try:
+        tmp.write_bytes(contents)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def _domain_of_record(node: str, record: dict) -> str | None:
     return datapoints_of(node).get(record["document"]["datapoint"].split(":", 1)[1], {}).get("domain")
 
@@ -1017,10 +1026,71 @@ def remove_upload(node: str, doc_id: str, user: dict, build_vectors: bool = True
     record = record_of(node, doc_id)
     if record is None:
         raise KeyError(doc_id)
-    _mark_removed(node, record, user)
+
+    record_path = _folder(node) / f"{doc_id.split(':', 1)[1]}.json"
+    folder = _folder(node)
+    try:
+        snapshots = {record_path: record_path.read_bytes()}
+        children = []
+        for path in sorted(folder.glob("*.json")):
+            raw = path.read_bytes()
+            candidate = json.loads(raw)
+            if candidate.get("status") == "accepted" and candidate.get("document", {}).get("supersedes") == doc_id:
+                snapshots[path] = raw
+                children.append((path, candidate))
+    except (OSError, ValueError) as exc:
+        raise UploadRefused(f"Could not snapshot the upload records for {doc_id}: {exc}") from exc
+
     domain = _domain_of_record(node, record)
-    if domain:
-        packgen.rebuild_domain_pack(node, domain, build_vectors=build_vectors)
+    predecessor = record.get("document", {}).get("supersedes")
+    index_path = packgen.DATA / node / "index.db"
+    pack_path = packgen.DATA / node / "packs" / domain / "pack.json" if domain else None
+
+    def pack_index_state() -> dict[Path, bytes | None]:
+        paths = [index_path, index_path.with_name(index_path.name + "-wal")]
+        if pack_path is not None:
+            paths.append(pack_path)
+        return {path: path.read_bytes() if path.is_file() else None for path in paths}
+
+    try:
+        before_state = pack_index_state() if domain else {}
+    except OSError as exc:
+        raise UploadRefused(f"Could not snapshot {node}'s pack and index before removal: {exc}") from exc
+    try:
+        for path, child in children:
+            if predecessor:
+                child["document"]["supersedes"] = predecessor
+            else:
+                child["document"].pop("supersedes", None)
+            _write_atomic(path, child)
+        _mark_removed(node, record, user)
+        if domain:
+            packgen.rebuild_domain_pack(node, domain, build_vectors=build_vectors)
+    except Exception as exc:
+        rollback_errors = []
+        for path, contents in snapshots.items():
+            try:
+                _write_raw_atomic(path, contents)
+            except OSError as rollback_exc:
+                rollback_errors.append(f"restore {path.name}: {rollback_exc}")
+
+        state_changed = False
+        if domain:
+            try:
+                state_changed = pack_index_state() != before_state
+            except OSError as rollback_exc:
+                rollback_errors.append(f"inspect {node}.{domain} state: {rollback_exc}")
+                state_changed = True
+        if state_changed:
+            try:
+                packgen.rebuild_domain_pack(node, domain, build_vectors=False)
+            except Exception as rollback_exc:
+                rollback_errors.append(f"rebuild {node}.{domain}: {rollback_exc}")
+
+        reason = str(exc).removeprefix("Pack validation failed: ") or type(exc).__name__
+        if rollback_errors:
+            reason += " (rollback issues: " + "; ".join(rollback_errors) + ")"
+        raise UploadRefused(reason) from exc
     return public(record, node)
 
 

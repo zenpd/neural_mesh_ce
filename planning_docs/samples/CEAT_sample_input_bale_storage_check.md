@@ -12,7 +12,7 @@ The three old lots came from one supplier. They were issued first, as FIFO stora
 
 The two bales with torn wrapping were set aside, the wrapping was replaced and the bales were marked for use within two weeks.
 
-## What changes
+## What other changes
 
 - Material handling in the covered bay: bales stay on pallets, off the floor and out of sunlight, with the oldest lot nearest the issue door.
 - The supplier scorecard of the supplier with the three old lots gets a note on delivery timing, and the next joint visit will look at the supplier's own storage.

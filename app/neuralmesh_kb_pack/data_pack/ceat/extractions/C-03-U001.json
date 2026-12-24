@@ -1,0 +1,63 @@
+{
+ "document": "ceat:C-03-U001",
+ "made": "2026-12-24T09:21:28+00:00",
+ "model": "no model",
+ "entities": [],
+ "links": [
+  {
+   "id": "x-0d12614250",
+   "source": "concept:raw-material-storage",
+   "target": "concept:material-ageing",
+   "type": "DEPENDS_ON",
+   "evidence": "They were issued first, as FIFO storage requires, and each got a storage ageing check before mixing.",
+   "by": "code",
+   "sentences": 1,
+   "full_names": 0,
+   "status": "proposed"
+  },
+  {
+   "id": "x-ee82c551c3",
+   "source": "concept:contamination-control",
+   "target": "concept:lot-quality-trending",
+   "type": "RELATED_TO",
+   "evidence": "Three lots were close to the maximum storage time of ninety days and were issued first, two bales with torn wrapping were set aside under the foreign matter control rule, and the per-lot trending sheet now holds the dirt content and volatile matter results of every lot.",
+   "by": "code",
+   "sentences": 1,
+   "full_names": 0,
+   "status": "proposed"
+  },
+  {
+   "id": "x-0a10926561",
+   "source": "concept:contamination-control",
+   "target": "concept:time-to-use-limit",
+   "type": "RELATED_TO",
+   "evidence": "Three lots were close to the maximum storage time of ninety days and were issued first, two bales with torn wrapping were set aside under the foreign matter control rule, and the per-lot trending sheet now holds the dirt content and volatile matter results of every lot.",
+   "by": "code",
+   "sentences": 1,
+   "full_names": 0,
+   "status": "proposed"
+  },
+  {
+   "id": "x-ba607782ed",
+   "source": "concept:lot-quality-trending",
+   "target": "concept:time-to-use-limit",
+   "type": "RELATED_TO",
+   "evidence": "Three lots were close to the maximum storage time of ninety days and were issued first, two bales with torn wrapping were set aside under the foreign matter control rule, and the per-lot trending sheet now holds the dirt content and volatile matter results of every lot.",
+   "by": "code",
+   "sentences": 1,
+   "full_names": 0,
+   "status": "proposed"
+  },
+  {
+   "id": "x-e703776c9c",
+   "source": "concept:lot-acceptance",
+   "target": "concept:lot-traceability",
+   "type": "RELATED_TO",
+   "evidence": "Lot acceptance was recorded per lot, with the supplier code and the receipt date on the lot card, so lot traceability from the bale to the mixing batch is kept.",
+   "by": "code",
+   "sentences": 1,
+   "full_names": 1,
+   "status": "proposed"
+  }
+ ]
+}

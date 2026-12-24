@@ -1,7 +1,11 @@
 import asyncio
 import json
+import os
+import shutil
+import sqlite3
 import time
 from datetime import date
+from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -163,6 +167,54 @@ def test_policy_blocks_disallowed_role_and_purpose():
 
     assert evaluate_access(config, wrong_role, "E-03", "SUM").rule_id == "R-ROLE-01"
     assert evaluate_access(config, wrong_purpose, "E-03", "SUM").rule_id == "R-PURPOSE-01"
+
+
+def test_load_node_knowledge_does_not_rewrite_a_synced_index(tmp_path):
+    from knowledge.packgen import sync_index_scope
+    from mcp_nodes.knowledge_view import load_node_knowledge
+
+    source = Path(os.environ["NEURALMESH_DATA_PACK"]) / "ceat"
+    node_dir = tmp_path / "ceat"
+    shutil.copytree(source, node_dir, ignore=shutil.ignore_patterns("build", "chroma"))
+
+    knowledge = load_node_knowledge(node_dir)
+    index_path = node_dir / "index.db"
+    assert not sync_index_scope(
+        index_path,
+        knowledge.documents,
+        knowledge.datapoint_domain,
+        knowledge.superseded_by,
+    )
+    before_bytes = index_path.read_bytes()
+    before_mtime = index_path.stat().st_mtime_ns
+
+    load_node_knowledge(node_dir)
+    load_node_knowledge(node_dir)
+
+    assert index_path.read_bytes() == before_bytes
+    assert index_path.stat().st_mtime_ns == before_mtime
+
+
+def test_live_node_stamp_changes_when_its_index_changes(tmp_path):
+    from mcp_nodes.access_store import AccessStore
+    from mcp_nodes.server import LiveNode, load_node_config
+
+    source = Path(os.environ["NEURALMESH_DATA_PACK"]) / "kec"
+    root = tmp_path / "data_pack"
+    shutil.copytree(source, root / "kec", ignore=shutil.ignore_patterns("build", "chroma"))
+    config = load_node_config("kec", root)
+    live = LiveNode(config, AccessStore(tmp_path / "grants.db", tmp_path / "audit.jsonl", config),
+                    reload=True, data_root=root)
+    before = live._read_stamp()
+
+    connection = sqlite3.connect(root / "kec" / "index.db")
+    try:
+        connection.execute("CREATE TABLE reload_stamp_probe (value TEXT)")
+        connection.commit()
+    finally:
+        connection.close()
+
+    assert live._read_stamp() != before
 
 
 def test_policy_enforces_never_leave_and_exposure_ceiling():

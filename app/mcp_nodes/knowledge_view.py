@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from knowledge import embedder
+from knowledge.packgen import sync_index_scope
 from knowledge.vector_index import VectorIndex
 
 RRF_K = 60
@@ -48,43 +49,22 @@ def load_node_knowledge(node_dir: Path) -> NodeKnowledge:
             if doc.get("supersedes"):
                 knowledge.superseded_by[doc["supersedes"]] = doc["id"]
         knowledge.relationships.extend(pack.get("relationships", []))
-    _sync_index_scope(knowledge)
+    if knowledge.index_path.is_file():
+        uri = knowledge.index_path.resolve().as_uri() + "?mode=ro"
+        connection = sqlite3.connect(uri, uri=True)
+        try:
+            tables = {row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        finally:
+            connection.close()
+        if not {"idx_scope", "idx_scope_topics"} <= tables:
+            sync_index_scope(
+                knowledge.index_path,
+                knowledge.documents,
+                knowledge.datapoint_domain,
+                knowledge.superseded_by,
+            )
     return knowledge
-
-
-def _sync_index_scope(knowledge: NodeKnowledge) -> None:
-    """Keep searchable row scope aligned with the node's published pack metadata."""
-    if knowledge.index_path is None or not knowledge.index_path.is_file():
-        return
-    connection = sqlite3.connect(knowledge.index_path)
-    try:
-        connection.execute(
-            "CREATE TABLE IF NOT EXISTS idx_scope (doc_id TEXT PRIMARY KEY, domain TEXT, is_current INTEGER NOT NULL)"
-        )
-        connection.execute(
-            "CREATE TABLE IF NOT EXISTS idx_scope_topics (doc_id TEXT NOT NULL, topic_id TEXT NOT NULL, "
-            "PRIMARY KEY (doc_id, topic_id))"
-        )
-        connection.execute("CREATE INDEX IF NOT EXISTS idx_scope_topics_topic ON idx_scope_topics(topic_id, doc_id)")
-        rows = connection.execute("SELECT doc_id, dp FROM idx").fetchall()
-        connection.execute("DELETE FROM idx_scope")
-        connection.execute("DELETE FROM idx_scope_topics")
-        topic_rows = []
-        scope_rows = []
-        for row_key, datapoint in rows:
-            document_id = str(row_key).split("#", 1)[0]
-            document = knowledge.documents.get(document_id, {})
-            scope_rows.append((
-                row_key,
-                knowledge.datapoint_domain.get(datapoint),
-                int(document_id not in knowledge.superseded_by),
-            ))
-            topic_rows.extend((row_key, topic_id) for topic_id in document.get("topics", []))
-        connection.executemany("INSERT OR REPLACE INTO idx_scope VALUES (?,?,?)", scope_rows)
-        connection.executemany("INSERT OR IGNORE INTO idx_scope_topics VALUES (?,?)", topic_rows)
-        connection.commit()
-    finally:
-        connection.close()
 
 
 STOPWORDS = frozenset(

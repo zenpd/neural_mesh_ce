@@ -1018,6 +1018,8 @@ async def remove_upload(doc_id: str, user: dict = Depends(require_role("mesh_adm
         record = await asyncio.to_thread(uploads.remove_upload, node, doc_id, user)
     except KeyError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No upload record for this document") from None
+    except uploads.UploadRefused as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     refreshed = await rt.refresh_from_nodes()
     return {**record, "refresh": refreshed.get(node, "")}
 

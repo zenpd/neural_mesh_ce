@@ -331,10 +331,90 @@ def write_index_rows(node: str, pack: dict) -> int:
     return len(rows)
 
 
+def sync_index_scope(index_path: Path, documents: dict[str, dict], datapoint_domain: dict[str, str],
+                     superseded_by: dict[str, str]) -> bool:
+    """Align the index scope tables with the current document, datapoint, and revision metadata."""
+    if not index_path.is_file():
+        return False
+
+    read_only_uri = index_path.resolve().as_uri() + "?mode=ro"
+    connection = sqlite3.connect(read_only_uri, uri=True)
+    try:
+        tables = {row[0] for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        rows = connection.execute("SELECT doc_id, dp FROM idx").fetchall()
+        scope_rows = []
+        topic_rows = set()
+        for row_key, datapoint in rows:
+            row_key = str(row_key)
+            document_id = row_key.split("#", 1)[0]
+            document = documents.get(document_id, {})
+            scope_rows.append((
+                row_key,
+                datapoint_domain.get(datapoint),
+                int(document_id not in superseded_by),
+            ))
+            topic_rows.update((row_key, topic_id) for topic_id in document.get("topics", []))
+
+        if {"idx_scope", "idx_scope_topics"} <= tables:
+            stored_scope = connection.execute(
+                "SELECT doc_id, domain, is_current FROM idx_scope").fetchall()
+            stored_topics = connection.execute(
+                "SELECT doc_id, topic_id FROM idx_scope_topics").fetchall()
+            if sorted(stored_scope) == sorted(scope_rows) and set(stored_topics) == topic_rows:
+                return False
+    finally:
+        connection.close()
+
+    connection = sqlite3.connect(index_path)
+    try:
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS idx_scope (doc_id TEXT PRIMARY KEY, domain TEXT, is_current INTEGER NOT NULL)"
+        )
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS idx_scope_topics (doc_id TEXT NOT NULL, topic_id TEXT NOT NULL, "
+            "PRIMARY KEY (doc_id, topic_id))"
+        )
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_scope_topics_topic ON idx_scope_topics(topic_id, doc_id)")
+        connection.execute("DELETE FROM idx_scope")
+        connection.execute("DELETE FROM idx_scope_topics")
+        connection.executemany("INSERT INTO idx_scope VALUES (?,?,?)", scope_rows)
+        connection.executemany("INSERT INTO idx_scope_topics VALUES (?,?)", sorted(topic_rows))
+        connection.commit()
+    finally:
+        connection.close()
+    return True
+
+
+def _scope_metadata(packs: list[dict]) -> tuple[dict[str, dict], dict[str, str], dict[str, str]]:
+    documents: dict[str, dict] = {}
+    datapoint_domain: dict[str, str] = {}
+    superseded_by: dict[str, str] = {}
+    for pack in packs:
+        domain = pack["pack"]["domain"]
+        for datapoint in pack.get("datapoints", []):
+            datapoint_domain[datapoint["catalogue_id"]] = domain
+        for document in pack.get("documents", []):
+            documents[document["id"]] = document
+            if document.get("supersedes"):
+                superseded_by[document["supersedes"]] = document["id"]
+    return documents, datapoint_domain, superseded_by
+
+
+def _node_packs_with_update(node: str, updated_pack: dict) -> list[dict]:
+    """Read sibling packs from disk while using the in-memory pack being rebuilt."""
+    packs = [updated_pack]
+    domain = updated_pack["pack"]["domain"]
+    for path in sorted((DATA / node / "packs").glob("*/pack.json")):
+        if path.parent.name != domain:
+            packs.append(json.loads(path.read_text(encoding="utf-8")))
+    return packs
+
+
 def rebuild_domain_pack(node: str, domain: str, build_vectors: bool = True) -> dict:
     """Rebuild one pack of a node from the knowledge file, the kept talent import and the accepted uploads, after an
-    upload. Checked with every other pack, written beside the old file and renamed, then the keyword rows and the
-    vectors of the pack are rebuilt. Nothing is written when a check fails."""
+    upload. The new pack becomes visible only after its keyword rows and vectors are rebuilt. Nothing is written when
+    a check fails."""
     annotations = yaml.safe_load((KB / "annotations.yaml").read_text(encoding="utf-8"))
     built = build_node_packs(node, annotations)
     if domain not in built:
@@ -351,28 +431,35 @@ def rebuild_domain_pack(node: str, domain: str, build_vectors: bool = True) -> d
     report = validate_packs([(f"{node}.{domain}.pack.json", pack)] + others + load_group_packs(), strict=True)
     if report.errors:
         raise PackCheckFailed("Pack validation failed: " + " | ".join(report.errors[:5]))
+    if build_vectors and not embedder.available():
+        raise PackCheckFailed("The embedding model is missing, so the vector index cannot be built.")
+
     out_dir = DATA / node / "packs" / domain
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp = out_dir / ".pack.json.tmp"
-    tmp.write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, out_dir / "pack.json")
-    rows = write_index_rows(node, pack)
     vectors = None
-    if build_vectors:
-        if not embedder.available():
-            raise PackCheckFailed("The embedding model is missing, so the vector index cannot be built.")
-        documents = {doc["id"]: doc for doc in pack.get("documents", [])}
-        superseded = {doc["supersedes"] for doc in pack.get("documents", []) if doc.get("supersedes")}
-        chunk_rows = []
-        for text, title, doc_id, dp, mode, sens, version, stale in index_rows(node):
-            if mode == "LIVE" or domain_of(dp) != domain:
-                continue
-            document = documents.get(doc_id.split("#", 1)[0], {})
-            chunk_rows.append(ChunkRow(
-                doc_id, dp, mode, sens, str(version), int(stale), text or "", title or "",
-                tuple(document.get("topics", [])), document.get("id") not in superseded,
-            ))
-        vectors = VectorIndex(out_dir / "build").build(chunk_rows)
+    try:
+        tmp.write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        rows = write_index_rows(node, pack)
+        node_packs = _node_packs_with_update(node, pack)
+        documents, datapoint_domain, superseded_by = _scope_metadata(node_packs)
+        sync_index_scope(DATA / node / "index.db", documents, datapoint_domain, superseded_by)
+
+        if build_vectors:
+            chunk_rows = []
+            for text, title, doc_id, dp, mode, sens, version, stale in index_rows(node):
+                if mode == "LIVE" or domain_of(dp) != domain:
+                    continue
+                document = documents.get(doc_id.split("#", 1)[0], {})
+                chunk_rows.append(ChunkRow(
+                    doc_id, dp, mode, sens, str(version), int(stale), text or "", title or "",
+                    tuple(document.get("topics", [])), document.get("id") not in superseded_by,
+                ))
+            vectors = VectorIndex(out_dir / "build").build(chunk_rows)
+        os.replace(tmp, out_dir / "pack.json")
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
     return {"pack_id": pack["pack"]["pack_id"], "documents": len(pack["documents"]), "index_rows": rows, "vectors": vectors}
 
 
@@ -450,6 +537,8 @@ def build_all(build_vectors: bool = True) -> dict:
     report = validate_packs(named, strict=True)
     if report.errors:
         raise SystemExit("Pack validation failed:\n" + "\n".join(report.errors))
+    if build_vectors and not embedder.available():
+        raise SystemExit("The embedding model is missing, so the vector indexes cannot be built.")
 
     summary = {"packs": len(all_packs), "warnings": len(report.warnings), "vectors": {}}
     for pid, pack in all_packs.items():
@@ -458,13 +547,15 @@ def build_all(build_vectors: bool = True) -> dict:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "pack.json").write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
+    for node in node_ids():
+        node_packs = [pack for pid, pack in all_packs.items() if pid.startswith(node + ".")]
+        for pack in node_packs:
+            write_index_rows(node, pack)
+        documents, datapoint_domain, superseded_by = _scope_metadata(node_packs)
+        sync_index_scope(DATA / node / "index.db", documents, datapoint_domain, superseded_by)
+
     if build_vectors:
-        if not embedder.available():
-            raise SystemExit("The embedding model is missing, so the vector indexes cannot be built.")
         for node in node_ids():
-            for pid, pack in all_packs.items():  # kbgen.py writes index.db without the uploads, so their rows go back in
-                if pid.startswith(node + "."):
-                    write_index_rows(node, pack)
             cfg = yaml.safe_load((KB / f"{node}.yaml").read_text(encoding="utf-8"))
             canaries = cfg.get("canaries", [])
             documents = {

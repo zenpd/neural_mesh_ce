@@ -1,5 +1,5 @@
 {
-  "status": "accepted",
+  "status": "removed",
   "synthetic": true,
   "context_graph": {
     "id": "g-2f866293",
@@ -42,5 +42,15 @@
     "by_company": "zensar",
     "at": "2026-08-19T05:27:54+00:00"
   },
-  "sample_input": "plant3_warehouse_storage_audit_apr_jun_2026.pdf"
+  "sample_input": "plant3_warehouse_storage_audit_apr_jun_2026.pdf",
+  "removed": {
+    "by_role": "Mesh admin",
+    "by_company": "zensar",
+    "at": "2026-12-24T09:22:27+00:00"
+  },
+  "cleared": {
+    "by_role": "Mesh admin",
+    "by_company": "zensar",
+    "at": "2026-12-24T09:22:47+00:00"
+  }
 }

@@ -1,0 +1,74 @@
+{
+  "status": "removed",
+  "synthetic": false,
+  "context_graph": {
+    "id": "ceat:E-03-U001",
+    "name": "Plant storage note, Kochi bales"
+  },
+  "document": {
+    "id": "ceat:C-03-U002",
+    "datapoint": "ceat:C-03",
+    "title": "Bale storage check at the Plant 2 raw material store",
+    "kind": "note",
+    "version": "2026-12",
+    "tags": [
+      "time-to-use-limit",
+      "contamination-and-moisture-control",
+      "lot-level-quality-trending",
+      "incoming-quality-control",
+      "lot-acceptance",
+      "lot-traceability"
+    ],
+    "summary": "Bale storage check at the Plant 2 raw material store The store team checked the natural rubber bales received in October. Three lots were close to the maximum storage time of ninety days and were issued first, two bales with torn wrapping were set aside under the foreign matter control rule, and the per-lot trending sheet now holds the dirt content and volatile matter results of every lot.",
+    "body": "Bale storage check at the Plant 2 raw material store\n\nThe store team checked the natural rubber bales received in October. Three lots were close to the maximum storage time of ninety days and were issued first, two bales with torn wrapping were set aside under the foreign matter control rule, and the per-lot trending sheet now holds the dirt content and volatile matter results of every lot.\nWhat was checked\n\nEvery lot went through incoming inspection at the gate: the delivery note, the wrapping and the moisture of the outer bales were looked at before the lot was accepted. Lot acceptance was recorded per lot, with the supplier code and the receipt date on the lot card, so lot traceability from the bale to the mixing batch is kept.\nWhat was found\n\nThe three old lots came from one supplier. They were issued first, as FIFO storage requires, and each got a storage ageing check before mixing. The dirt content and volatile matter results were added to the per-lot trending sheet, so a drift of this supplier shows before the material reaches the mixer.\n\nThe two bales with torn wrapping were set aside, the wrapping was replaced and the bales were marked for use within two weeks.\nWhat changes\nMaterial handling in the covered bay: bales stay on pallets, off the floor and out of sunlight, with the oldest lot nearest the issue door.\nThe supplier scorecard of the supplier with the three old lots gets a note on delivery timing, and the next joint visit will look at the supplier's own storage.\nA lot that passes ninety days is reported to the store lead on the same day.\n\nSynthetic sample written for the demonstration of 2026-11-10. It is not a CEAT record and holds no recipe data.",
+    "concepts": [
+      "concept:contamination-control",
+      "concept:incoming-quality-control",
+      "concept:lot-acceptance",
+      "concept:lot-quality-trending",
+      "concept:lot-traceability",
+      "concept:material-ageing",
+      "concept:materials-handling",
+      "concept:raw-material-storage",
+      "concept:supplier-feedback-loop",
+      "concept:time-to-use-limit"
+    ]
+  },
+  "concept_matches": {
+    "concept:contamination-control": "phrase",
+    "concept:incoming-quality-control": "phrase",
+    "concept:lot-acceptance": "phrase",
+    "concept:lot-quality-trending": "phrase",
+    "concept:lot-traceability": "phrase",
+    "concept:material-ageing": "phrase",
+    "concept:materials-handling": "phrase",
+    "concept:raw-material-storage": "phrase",
+    "concept:supplier-feedback-loop": "phrase",
+    "concept:time-to-use-limit": "phrase"
+  },
+  "source_id": "test-doc-1",
+  "revision_number": 1,
+  "ingestion": {
+    "outcome": "INDEXED",
+    "source_id": "test-doc-1",
+    "revision_number": 1
+  },
+  "kind_detected": {
+    "by": "rules",
+    "reason": "the words \"note\" in the first lines"
+  },
+  "upload": {
+    "file": "CEAT_sample_input_bale_storage_check.md",
+    "format": "markdown",
+    "chars": 1692,
+    "sha256": "480e031782af1008e72c3dbc0be9c6ca341a98d49ada9d529470a46273b9ea86",
+    "by_role": "Mesh admin",
+    "by_company": "zensar",
+    "at": "2026-12-24T09:24:58+00:00"
+  },
+  "removed": {
+    "by_role": "Mesh admin",
+    "by_company": "zensar",
+    "at": "2026-12-24T09:28:24+00:00"
+  }
+}
