@@ -83,6 +83,31 @@
         "concept:time-to-use-limit"
       ],
       "body_file": "contributions/C-03-U003.json"
+    },
+    {
+      "id": "ceat:C-03-U004",
+      "datapoint": "ceat:C-03",
+      "title": "Plant Rubber Storage Check",
+      "kind": "report",
+      "version": "2026-12-24",
+      "tags": [],
+      "summary": "Plant Rubber Storage Check Natural rubber lots are stored on clean pallets in the covered warehouse. The receiving team records each lot number and checks the packaging before storage. Lots are issued in first-in, first-out order, and the shift lead reviews the storage log at the end of each week.",
+      "body_file": "contributions/C-03-U004.json"
+    },
+    {
+      "id": "ceat:C-03-U005",
+      "datapoint": "ceat:C-03",
+      "title": "Check - Reviewed",
+      "kind": "note",
+      "version": "2026-12-24",
+      "tags": [],
+      "summary": "Plant Rubber Storage Check Natural rubber lots are stored on clean pallets in the covered warehouse. The receiving team records each lot number and checks the packaging before storage. Lots are issued in first-in, first-out order, and the shift lead reviews the storage log at the end of each week.",
+      "supersedes": "ceat:C-03-U004",
+      "concepts": [
+        "concept:responsible-ai-use",
+        "concept:supplier-quality"
+      ],
+      "body_file": "contributions/C-03-U005.json"
     }
   ],
   "test_fixtures": {

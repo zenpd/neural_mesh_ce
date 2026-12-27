@@ -1,0 +1,54 @@
+{
+  "status": "accepted",
+  "synthetic": false,
+  "context_graph": {
+    "id": "g-ba5f1a6b",
+    "name": "Plant Rubber Storage Check"
+  },
+  "document": {
+    "id": "ceat:C-03-U005",
+    "datapoint": "ceat:C-03",
+    "title": "Check - Reviewed",
+    "kind": "note",
+    "version": "2026-12-24",
+    "tags": [],
+    "summary": "Plant Rubber Storage Check Natural rubber lots are stored on clean pallets in the covered warehouse. The receiving team records each lot number and checks the packaging before storage. Lots are issued in first-in, first-out order, and the shift lead reviews the storage log at the end of each week.",
+    "body": "Plant Rubber Storage Check\n\nNatural rubber lots are stored on clean pallets in the covered warehouse. The receiving team records each lot number and checks the packaging before storage. Lots are issued in first-in, first-out order, and the shift lead reviews the storage log at the end of each week.\n\nBefore a new delivery is accepted, staff compare the supplier label with the purchase record and note the delivery date, quantity, and condition of each package. Any torn wrapping, moisture, unusual odor, or missing identification is recorded and reported to the warehouse supervisor. Affected material is kept separate until the quality team decides whether it can be used.\n\nThe storage area is kept dry, ventilated, and away from direct sunlight, heat sources, oils, and chemicals that could damage the rubber. Aisles remain clear so operators can inspect pallets and move material safely. The warehouse team checks the area each morning and records any leaks, condensation, pest activity, or damaged pallets in the maintenance log.\n\nEach pallet carries a visible lot label. When material is moved, the operator updates its location in the inventory record before the end of the shift. The weekly review checks that physical stock matches the recorded quantity and that older lots are selected first. Differences are investigated and corrected with a note identifying who made the change and when.\n\nIf a lot passes its review date or shows signs of deterioration, it is marked for inspection and is not issued to production until the responsible quality lead approves it. The team records the inspection result, any restrictions, and the next review date. These records help the plant trace material from receipt through storage and use.",
+    "supersedes": "ceat:C-03-U004",
+    "concepts": [
+      "concept:responsible-ai-use",
+      "concept:supplier-quality"
+    ]
+  },
+  "concept_matches": {
+    "concept:responsible-ai-use": "phrase",
+    "concept:supplier-quality": "words"
+  },
+  "source_id": "auto:ceat:C-03-U004",
+  "revision_number": 2,
+  "ingestion": {
+    "outcome": "METADATA_UPDATED",
+    "source_id": "auto:ceat:C-03-U004",
+    "revision_number": 2
+  },
+  "kind_detected": {
+    "by": "rules",
+    "reason": "the words \"note\" in the first lines"
+  },
+  "upload": {
+    "file": "phase3_upload_sample.txt",
+    "format": "text",
+    "chars": 1740,
+    "sha256": "59a7c4cf877cdbbe18bd9a68c526a2e45b369e7d4e128d21358034c6b52eaa0a",
+    "text_sha256": "a0d3811bf9c5ac85b892ffadc85a8739d8ef8923492e6b517f5d5b0938adbe49",
+    "by_role": "Mesh admin",
+    "by_company": "zensar",
+    "at": "2026-12-24T12:55:26+00:00"
+  },
+  "fit": {
+    "kept": true,
+    "by_company": "zensar",
+    "by_role": "Mesh admin",
+    "at": "2026-12-24T12:57:09+00:00"
+  }
+}

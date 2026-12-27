@@ -104,9 +104,10 @@ def test_quality_notes_name_an_input_with_no_concept_and_a_repeated_file(mesh):
     _clean()
     client = TestClient(app)
     first = _upload(client, "Zorbly quint flaxen tessellate wobbling yurt, and more zorbly quint words that name nothing known.",
-                    graph_name="Quality check", tags="", datapoint="E-02").json()
+                    graph_name="Quality check", tags="", datapoint="E-02", source_id="quality-input-one").json()
     graph_id = first["context_graph"]["id"]
-    _upload(client, "Zorbly quint flaxen tessellate wobbling yurt, and more zorbly quint words that name nothing known.", title="Copy", graph_id=graph_id, tags="", datapoint="E-02")
+    _upload(client, "Zorbly quint flaxen tessellate wobbling yurt, and more zorbly quint words that name nothing known.",
+            title="Copy", graph_id=graph_id, tags="", datapoint="E-02", source_id="quality-input-two")
     texts = [q["text"] for q in client.get(f"/api/v1/mesh/uploads/graphs/{graph_id}", headers=ADMIN).json()["quality"]]
     assert any(t.startswith("2 inputs link to no known concept") for t in texts), texts
     assert any("are the same file" in t for t in texts), texts

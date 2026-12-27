@@ -218,6 +218,21 @@ def _latest_source_revision(node: str, code: str, source_id: str) -> dict | None
                default=None)
 
 
+def _next_revision_number(node: str, code: str, source_id: str) -> int:
+    revisions = [
+        record.get("revision_number", 0)
+        for status in ("accepted", "removed")
+        for record in packgen.contributions_of(node, status)
+        if record.get("source_id") == source_id
+        and record.get("document", {}).get("datapoint") == f"{node}:{code}"
+    ]
+    return max(revisions, default=0) + 1
+
+
+def normalized_text_sha256(text: str) -> str:
+    return hashlib.sha256(" ".join(text.split()).encode("utf-8")).hexdigest()
+
+
 def concepts_in(rt: Any, text: str, tags: list[str] | None = None) -> dict[str, str]:
     """The concepts of the group vocabulary the text is linked to, each with how it matched: "phrase" when the label or
     an alias appears in the text as a whole phrase, "words" when every word of the label appears somewhere in the text,
@@ -475,8 +490,8 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
                  synthetic: bool, source_id: str | None) -> tuple[dict, dict[str, Any]]:
     """Keep one uploaded file as a document of ``node``'s item ``code`` in a context graph, and rebuild the pack of its
     domain. Returns the record without the body, with the rebuild counts. Raises UploadRefused with the reason when
-    nothing was kept. A supplied ``source_id`` is stable within a node and catalogue item: equal bytes are a no-op,
-    changed bytes create a new revision, and uploads without one retain the append-only behavior. ``synthetic`` says
+    nothing was kept. A supplied or automatically matched ``source_id`` is stable within a node and catalogue item:
+    unchanged bytes and metadata are a no-op, metadata-only changes update in place, and changed text creates a revision. ``synthetic`` says
     the file is invented data. The record keeps it, and a file sent without it is real (the real data plan, step 1)."""
     if node not in node_ids():
         raise UploadRefused(f"{node} is not a registered company.")
@@ -495,23 +510,15 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
             raise UploadRefused(f"{node} has no catalogue item {code}.")
         if items[code]["ceiling"] == "LIVE":
             raise UploadRefused(f"{code} is a live item, answered from the company's own system. A document is not kept under it.")
-    version = (version or datetime.now(timezone.utc).strftime("%Y-%m")).strip()
-    if not re.fullmatch(r"\d{4}-\d{2}", version):
-        raise UploadRefused("The version is a month, written as YYYY-MM.")
-    source_revision = _latest_source_revision(node, code, source_id) if source_id and not new_item else None
+    explicit_version = (version or "").strip() or None
+    if explicit_version and not re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?", explicit_version):
+        raise UploadRefused("The version is written as YYYY-MM or YYYY-MM-DD.")
     raw_sha256 = hashlib.sha256(data).hexdigest()
-    if source_revision and source_revision.get("upload", {}).get("sha256") == raw_sha256:
-        unchanged = public(source_revision, node)
-        unchanged["ingestion"] = {
-            "outcome": "UNCHANGED",
-            "source_id": source_id,
-            "revision_number": source_revision.get("revision_number", 1),
-        }
-        return source_revision, unchanged
     from services import upload_suggest
     text, fmt = extract_text(filename, data)
-    title = " ".join((title or "").split()) or upload_suggest.title_of(filename, text, fmt)  # empty: the title the file gives itself
-    graph = _graph_for(graph_id, graph_name, title[:200])
+    resolved_title = " ".join((title or "").split()) or upload_suggest.title_of(filename, text, fmt)
+    resolved_title = resolved_title[:200]
+    graph = _graph_for(graph_id, graph_name, resolved_title)
     item_file: Path | None = None
     if new_item:  # named last, so that a refusal above leaves no item behind
         code, dp, item_file = _new_item(node, str(new_item_title), str(new_item_area or ""), user, synthetic)
@@ -520,12 +527,117 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     detected = None
     if kind == AUTO_KIND:
         from services import upload_kind
-        detected = upload_kind.detect(title[:200], Path(filename).name, text, KINDS, fmt=fmt, call_model=_kind_caller(rt, dp.get("sensitivity"), synthetic))
+        detected = upload_kind.detect(resolved_title, Path(filename).name, text, KINDS, fmt=fmt, call_model=_kind_caller(rt, dp.get("sensitivity"), synthetic))
         kind, kind_label = detected["kind"], detected["label"]
+    text_sha256 = normalized_text_sha256(text)
+    source_revision = _latest_source_revision(node, code, source_id) if source_id and not new_item else None
+    if not source_id and not new_item:
+        for _, candidate in _all_records():
+            candidate_doc = candidate.get("document", {})
+            candidate_upload = candidate.get("upload", {})
+            if candidate_doc.get("datapoint") != f"{node}:{code}":
+                continue
+            same_graph_input = (
+                graph_ref(candidate).get("id") == graph.get("id")
+                and candidate_upload.get("file") == Path(filename).name
+                and str(candidate_doc.get("title", "")).casefold() == resolved_title.casefold()
+            )
+            if (
+                candidate_upload.get("sha256") == raw_sha256
+                or candidate_upload.get("text_sha256") == text_sha256
+                or (not candidate_upload.get("text_sha256")
+                    and normalized_text_sha256(candidate_doc.get("body") or "") == text_sha256)
+                or same_graph_input
+            ):
+                source_revision = candidate
+                source_id = candidate.get("source_id") or f"auto:{candidate_doc['id']}"
+                if not candidate.get("source_id"):
+                    candidate["source_id"] = source_id
+                    candidate["revision_number"] = candidate.get("revision_number") or 1
+                    candidate["ingestion"] = {
+                        "outcome": candidate.get("ingestion", {}).get("outcome", "INDEXED"),
+                        "source_id": source_id,
+                        "revision_number": candidate["revision_number"],
+                    }
+                    _write_atomic(_folder(node) / f"{candidate_doc['id'].split(':', 1)[1]}.json", candidate)
+                break
+        if source_revision and source_id:
+            source_revision = _latest_source_revision(node, code, source_id)
+
+    provided_tags = _tags(tags)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if source_revision:
+        existing_doc = source_revision["document"]
+        stored_tags = existing_doc.get("tags", [])
+        metadata_changed = (
+            existing_doc.get("title") != resolved_title
+            or existing_doc.get("kind") != kind
+            or (bool(provided_tags) and provided_tags != stored_tags)
+            or (explicit_version is not None and explicit_version != existing_doc.get("version"))
+        )
+        if source_revision.get("upload", {}).get("sha256") == raw_sha256 and not metadata_changed:
+            unchanged = public(source_revision, node)
+            unchanged["ingestion"] = {
+                "outcome": "UNCHANGED",
+                "source_id": source_id,
+                "revision_number": source_revision.get("revision_number", 1),
+            }
+            return source_revision, unchanged
+        same_text = source_revision.get("upload", {}).get("text_sha256") == text_sha256
+        if not source_revision.get("upload", {}).get("text_sha256"):
+            same_text = normalized_text_sha256(existing_doc.get("body") or "") == text_sha256
+        if same_text:
+            updated = json.loads(json.dumps(source_revision))
+            doc = updated["document"]
+            doc["title"] = resolved_title
+            doc["kind"] = kind
+            if provided_tags:
+                doc["tags"] = provided_tags
+            if explicit_version is not None:
+                doc["version"] = explicit_version
+            if kind == "other":
+                doc["kind_label"] = kind_label
+            else:
+                doc.pop("kind_label", None)
+            matches = concepts_in(rt, doc.get("body") or "", doc.get("tags", []))
+            doc.pop("concepts", None)
+            if matches:
+                doc["concepts"] = list(matches)
+            doc.pop("topics", None)
+            matched_topics = topics_in(rt, node, dp["domain"], doc.get("body") or "", doc.get("tags", []))
+            if matched_topics:
+                doc["topics"] = matched_topics
+            updated["concept_matches"] = matches
+            updated["upload"].update({
+                "file": Path(filename).name,
+                "format": fmt,
+                "chars": len(text),
+                "sha256": raw_sha256,
+                "text_sha256": text_sha256,
+                "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            })
+            updated["ingestion"] = {
+                "outcome": "METADATA_UPDATED",
+                "source_id": source_id,
+                "revision_number": updated.get("revision_number", 1),
+            }
+            path = _folder(node) / f"{doc['id'].split(':', 1)[1]}.json"
+            previous = path.read_bytes()
+            _write_atomic(path, updated)
+            try:
+                built = packgen.rebuild_domain_pack(node, dp["domain"], build_vectors=build_vectors)
+            except Exception:
+                _write_raw_atomic(path, previous)
+                packgen.rebuild_domain_pack(node, dp["domain"], build_vectors=False)
+                raise
+            return updated, {**public(updated, node), "rebuild": built}
+
+    source_id = source_id or f"auto:{_next_id(node, code)}"
+    revision_number = _next_revision_number(node, code, source_id)
     doc_id = _next_id(node, code)
-    document: dict[str, Any] = {"id": doc_id, "datapoint": f"{node}:{code}", "title": title[:200], "kind": kind, "version": version,
-                                "tags": _tags(tags), "summary": summary_of(text), "body": text}
-    revision_number = source_revision.get("revision_number", 1) + 1 if source_revision else 1
+    version = explicit_version or today
+    document: dict[str, Any] = {"id": doc_id, "datapoint": f"{node}:{code}", "title": resolved_title, "kind": kind, "version": version,
+                                "tags": provided_tags, "summary": summary_of(text), "body": text}
     if source_revision:
         document["supersedes"] = source_revision["document"]["id"]
     if kind == "other":
@@ -538,13 +650,12 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     matched_topics = topics_in(rt, node, dp["domain"], text, document["tags"])
     if matched_topics:
         document["topics"] = matched_topics
-    ingestion = {"outcome": "NEW_REVISION" if source_revision else "INDEXED",
-                 **({"source_id": source_id, "revision_number": revision_number} if source_id else {})}
+    ingestion = {"outcome": "NEW_REVISION" if revision_number > 1 else "INDEXED",
+                 "source_id": source_id, "revision_number": revision_number}
     record = {"status": "accepted", "synthetic": bool(synthetic), "context_graph": graph, "document": document, "concept_matches": matches,
-              **({"source_id": source_id, "revision_number": revision_number} if source_id else {}),
-              **({"ingestion": ingestion} if source_id else {}),
+              "source_id": source_id, "revision_number": revision_number, "ingestion": ingestion,
               **({"kind_detected": {"by": detected["by"], "reason": detected["reason"]}} if detected else {}),
-              "upload": {"file": Path(filename).name, "format": fmt, "chars": len(text), "sha256": raw_sha256,
+              "upload": {"file": Path(filename).name, "format": fmt, "chars": len(text), "sha256": raw_sha256, "text_sha256": text_sha256,
                          "by_role": "Mesh admin", "by_company": str(user.get("company", "")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
     path = _folder(node) / f"{doc_id.split(':', 1)[1]}.json"
     _write_atomic(path, record)

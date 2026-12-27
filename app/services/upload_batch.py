@@ -30,7 +30,7 @@ from services.context_graph_ingest import company_of
 MAX_FILES = 100
 MAX_TOTAL_BYTES = 200_000_000  # all files together, unpacked
 LIST_FILE = "inputs.csv"
-LIST_COLUMNS = ("file", "topic", "title", "company", "item", "real_data")
+LIST_COLUMNS = ("file", "topic", "title", "company", "item", "real_data", "source_id")
 READ = (".txt", ".md", ".csv", ".json", ".pdf", ".docx")
 
 
@@ -137,7 +137,7 @@ def _list(files: list[tuple[str, bytes]]) -> tuple[dict[str, dict[str, str]], li
 
 
 def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_item_title: str = "", new_item_area: str = "",
-         graph_name: str = "") -> dict[str, Any]:
+         graph_name: str = "", update_existing: bool = False) -> dict[str, Any]:
     """What a save would do with each file. Nothing is kept. Each entry carries "data" for save, which the route leaves
     out of its answer. ``new_item_title`` and ``new_item_area`` name a new catalogue item of the form's company: the
     first file kept opens it and the others go under it. ``graph_name`` replaces the name taken from the folder or the
@@ -190,7 +190,10 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
                 raise uploads.UploadRefused(f"{entry_code} is a live item. A document is not kept under it.")
             text, fmt = uploads.extract_text(name, data)
             sha = hashlib.sha256(data).hexdigest()
-            if sha in by_sha:
+            source_id = row.get("source_id") or (
+                f"batch:{entry_node}:{entry_code}:{path}" if update_existing else None
+            )
+            if sha in by_sha and not source_id:
                 raise uploads.UploadRefused(f'The same file is already an input of "{uploads.graph_ref(by_sha[sha])["name"]}".')
             if sha in seen:
                 raise uploads.UploadRefused(f"The same file as {seen[sha]}.")
@@ -206,7 +209,7 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
             entry.update(graph=existing["name"] if existing else graph, graph_id=existing["id"] if existing else None, title=title[:200], kind=kind,
                          node_id=entry_node, company=uploads.company_label(entry_node), item=entry_code, new_item=new_item, chars=len(text),
                          title_from="list" if row.get("title") else "file",
-                         synthetic=row.get("real_data", "").lower() in ("no", "false", "0"), data=data)
+                         synthetic=row.get("real_data", "").lower() in ("no", "false", "0"), source_id=source_id, data=data)
         except uploads.UploadRefused as exc:
             entry.update(status="refused", reason=str(exc))
         entries.append(entry)
@@ -229,10 +232,10 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
     return {"name": set_name, "new_item": {"title": new_item_title, "area": new_item_area} if new_item_title else None, "entries": entries, "graphs": list(graphs.values()), "ok": len(ok), "refused": len(entries) - len(ok), "notes": notes}
 
 
-def save(rt: Any, user: dict[str, Any], planned: dict[str, Any]) -> dict[str, Any]:
+def save(rt: Any, user: dict[str, Any], planned: dict[str, Any], update_existing: bool = False) -> dict[str, Any]:
     """Keep every file of the plan that can be kept. The first file of a new graph opens it and the next ones join it."""
     ids = {g["name"].casefold(): g["id"] for g in planned["graphs"]}
-    saved, refused = [], [x for x in planned["entries"] if x["status"] != "ok"]
+    saved, skipped, refused = [], [], [x for x in planned["entries"] if x["status"] != "ok"]
     item_code = ""  # the code of the new catalogue item, once the first file opened it
     made = None
     for x in (e for e in planned["entries"] if e["status"] == "ok"):
@@ -242,19 +245,27 @@ def save(rt: Any, user: dict[str, Any], planned: dict[str, Any]) -> dict[str, An
             record = uploads.add_upload(rt, user, x["node_id"], item_code if x.get("new_item") and item_code else x["item"] or "new", uploads.AUTO_KIND,
                                         x["title"], x["file"], x["data"], graph_id=graph_id, graph_name=None if graph_id else x["graph"],
                                         synthetic=x["synthetic"], new_item_title=planned["new_item"]["title"] if opens else None,
-                                        new_item_area=planned["new_item"]["area"] if opens else None)
+                                        new_item_area=planned["new_item"]["area"] if opens else None,
+                                        source_id=x.get("source_id") or (
+                                            f"batch:{x['node_id']}:{x['item']}:{x['path']}" if update_existing else None
+                                        ))
         except uploads.UploadRefused as exc:
             refused.append({**x, "status": "refused", "reason": str(exc)})
             continue
         if opens and record.get("new_item"):
             item_code, made = record["new_item"]["code"], record["new_item"]
         ids[x["graph"].casefold()] = record["context_graph"]["id"]
-        saved.append({"path": x["path"], **record})
+        result = {"path": x["path"], **record}
+        if record.get("ingestion", {}).get("outcome") == "UNCHANGED":
+            skipped.append(result)
+        else:
+            saved.append(result)
     graphs: dict[str, dict[str, Any]] = {}
     for r in saved:
         g = graphs.setdefault(r["context_graph"]["id"], {**r["context_graph"], "files": 0})
         g["files"] += 1
-    return {"saved": saved, "refused": [public(x) for x in refused], "graphs": list(graphs.values()), "new_item": made, "notes": planned["notes"]}
+    return {"saved": saved, "skipped": skipped, "refused": [public(x) for x in refused], "graphs": list(graphs.values()),
+            "new_item": made, "notes": planned["notes"]}
 
 
 def public(entry: dict[str, Any]) -> dict[str, Any]:

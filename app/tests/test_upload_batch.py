@@ -115,3 +115,61 @@ def test_a_new_catalogue_item_a_graph_name_and_file_names_for_a_shared_heading(m
     assert len({r["document"]["datapoint"] for r in body["saved"]}) == 1 and body["saved"][0]["document"]["datapoint"] == f"ceat:{body['new_item']['code']}"
     assert len(list((DATA / "ceat" / "added_items").glob("*.json"))) == before + 1  # one item for the three files
     assert [g["name"] for g in body["graphs"]] == ["Onboarding buddy"] and body["graphs"][0]["files"] == 3
+
+
+def test_batch_update_existing_skips_unchanged_files_and_versions_edits(mesh):
+    client = TestClient(app)
+    original = LEAVE + " Initial batch content."
+    first = _send(
+        client,
+        [("leave.txt", original)],
+        paths=["plant/leave.txt"],
+        update_existing="true",
+    )
+    assert first.status_code == 200, first.text
+    first_record = first.json()["saved"][0]
+    assert first_record["ingestion"]["revision_number"] == 1
+
+    retry = _send(
+        client,
+        [("leave.txt", original)],
+        paths=["plant/leave.txt"],
+        update_existing="true",
+    )
+    assert retry.status_code == 200, retry.text
+    assert retry.json()["saved"] == []
+    assert retry.json()["skipped"][0]["ingestion"]["outcome"] == "UNCHANGED"
+    assert retry.json()["refused"] == []
+
+    revised = _send(
+        client,
+        [("leave.txt", original + " A revised approval step is required.")],
+        paths=["plant/leave.txt"],
+        update_existing="true",
+    )
+    assert revised.status_code == 200, revised.text
+    assert revised.json()["saved"][0]["ingestion"]["outcome"] == "NEW_REVISION"
+    assert revised.json()["saved"][0]["ingestion"]["revision_number"] == 2
+
+
+def test_batch_inputs_csv_source_id_versions_files_and_skips_retries(mesh):
+    client = TestClient(app)
+    source_id = "batch:from-inputs-csv"
+    listing = f"file,topic,title,source_id\npolicy.txt,Plant leave rules,Leave policy,{source_id}\n"
+    original = LEAVE + " CSV source content."
+    files = [("inputs.csv", listing), ("policy.txt", original)]
+    paths = ["inputs.csv", "policy.txt"]
+
+    first = _send(client, files, paths=paths)
+    assert first.status_code == 200, first.text
+    assert first.json()["saved"][0]["source_id"] == source_id
+
+    retry = _send(client, files, paths=paths)
+    assert retry.status_code == 200, retry.text
+    assert retry.json()["saved"] == []
+    assert retry.json()["skipped"][0]["ingestion"]["outcome"] == "UNCHANGED"
+
+    revised = _send(client, [("inputs.csv", listing), ("policy.txt", original + " Updated approval process.")], paths=paths)
+    assert revised.status_code == 200, revised.text
+    assert revised.json()["saved"][0]["ingestion"]["outcome"] == "NEW_REVISION"
+    assert revised.json()["saved"][0]["ingestion"]["revision_number"] == 2

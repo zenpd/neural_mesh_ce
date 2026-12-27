@@ -161,6 +161,7 @@ export interface ExpertMatch {
   evidence_titles?: string[]
   match_score: number
   name?: string
+  intro_status?: 'pending' | 'approved'
   name_available_after_intro_approval: boolean
 }
 
@@ -293,7 +294,7 @@ export const getMeshNodes = () => api.get<{ nodes: MeshNodeInfo[] }>('/mesh/node
 export const searchExperts = (payload: { query: string; purpose: string; nodes: CompanyId[] }) =>
   api.post<{ nodes: { node_id: CompanyId; status: string; experts: ExpertMatch[] }[]; experts: ExpertMatch[] }>('/mesh/experts/search', payload)
 export const requestExpertIntroduction = (nodeId: CompanyId, payload: { expert_id: string; purpose: string; justification: string }) =>
-  api.post(`/mesh/experts/${nodeId}/intro`, payload)
+  api.post<{ status: string; reason?: string }>(`/mesh/experts/${nodeId}/intro`, payload)
 export const getGovernanceSnapshot = () => api.get<{ pending: GovernanceRequest[]; audit: AuditEntry[]; mode: string }>('/mesh/governance')
 export const reviewAccessRequest = (nodeId: CompanyId, requestId: string, decision: 'approve' | 'deny', hours = 24) =>
   api.post(`/mesh/governance/${nodeId}/requests/${requestId}/review`, { decision, hours })

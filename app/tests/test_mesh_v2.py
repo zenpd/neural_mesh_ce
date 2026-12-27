@@ -630,6 +630,72 @@ def test_vector_store_updates_scope_metadata_without_reembedding(tmp_path, monke
     assert store.search(query, superseded_only=True) == []
 
 
+def test_vector_index_reuses_chunk_embeddings_across_document_ids_and_ordinals(tmp_path, monkeypatch):
+    import numpy as np
+
+    from knowledge import vector_index
+    from knowledge.vector_index import ChunkRow, VectorIndex
+
+    monkeypatch.setattr(vector_index, "embedding_model_name", lambda: "model-a")
+    embedded = []
+
+    def fake_embed(texts):
+        embedded.extend(texts)
+        return np.asarray([[float(len(embedded) + i)] * 384 for i, _ in enumerate(texts)], dtype="float32")
+
+    monkeypatch.setattr(vector_index.embedder, "embed", fake_embed)
+    store = VectorIndex(tmp_path)
+
+    def row(key, text):
+        return ChunkRow(key, "E-03", "SUM", "Confidential", "2026-03-01", 0, text, "Storage title")
+
+    store.build([row("ceat:E-03-U001#1", "Unchanged chunk text."), row("ceat:E-03-U001#2", "Removed chunk text.")])
+    collection = vector_index._collection(store.path, create=False)
+    old = collection.get(ids=["ceat:E-03-U001#1"], include=["embeddings"])["embeddings"][0].tolist()
+    embedded.clear()
+
+    store.build([
+        row("ceat:E-03-U002#2", "Unchanged chunk text."),
+        row("ceat:E-03-U002#3", "A genuinely edited chunk."),
+    ])
+
+    assert embedded == ["Storage title. A genuinely edited chunk."]
+    new = collection.get(ids=["ceat:E-03-U002#2"], include=["embeddings"])["embeddings"][0].tolist()
+    assert new == old
+
+
+def test_vector_index_rejects_reuse_for_model_or_dimension_mismatch(tmp_path, monkeypatch):
+    import numpy as np
+
+    from knowledge import vector_index
+    from knowledge.vector_index import ChunkRow, VectorIndex
+
+    model = ["model-a"]
+    monkeypatch.setattr(vector_index, "embedding_model_name", lambda: model[0])
+    embedded = []
+
+    def fake_embed(texts):
+        embedded.extend(texts)
+        return np.ones((len(texts), 384), dtype="float32")
+
+    monkeypatch.setattr(vector_index.embedder, "embed", fake_embed)
+    store = VectorIndex(tmp_path)
+
+    def row(key):
+        return ChunkRow(key, "E-03", "SUM", "Confidential", "2026-03-01", 0, "Same content.", "Same title")
+
+    store.build([row("ceat:E-03-U001#1")])
+    embedded.clear()
+    model[0] = "model-b"
+    store.build([row("ceat:E-03-U002#1")], pack_embedding_model="model-b")
+    assert embedded == ["Same title. Same content."]
+
+    embedded.clear()
+    monkeypatch.setattr(vector_index.embedder, "DIMENSIONS", 385)
+    store.build([row("ceat:E-03-U003#1")], pack_embedding_model="model-b")
+    assert embedded == ["Same title. Same content."]
+
+
 def test_legacy_vector_store_fallback_applies_topic_and_revision_scope(monkeypatch, tmp_path):
     import numpy as np
     from types import SimpleNamespace

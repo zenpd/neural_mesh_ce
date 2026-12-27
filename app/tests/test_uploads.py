@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -110,7 +111,88 @@ def test_an_uploaded_text_becomes_a_document_of_the_item_in_the_pack_the_index_a
     assert item["in_graph"] is True and item["sharing"]["ceiling"] == "SUM" and item["sharing"]["never_leave"] is False
     assert "note" in listed["kinds"] and listed["export_formats"][:6] == ["json", "graphml", "csv", "pack", "cypher", "mermaid"]
     # a second upload under the same item gets the next number
-    assert _upload(client, text, title="Second note").json()["document"]["id"] == "ceat:E-03-U002"
+    second = client.post(
+        "/api/v1/mesh/uploads",
+        data={"node_id": "ceat", "datapoint": "E-03", "kind": "note", "title": "Second note", "tags": "storage, rubber"},
+        files={"file": ("plant_note_copy.txt", (text + " A separate note with distinct content.").encode(), "text/plain")},
+        headers=ADMIN,
+    )
+    assert second.json()["document"]["id"] == "ceat:E-03-U002"
+
+
+def test_upload_dates_are_full_by_default_and_unchanged_retries_keep_the_original_date(mesh, monkeypatch):
+    from services import uploads
+
+    class FrozenDateTime(datetime):
+        current = datetime(2026, 1, 2, tzinfo=timezone.utc)
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.current
+
+    monkeypatch.setattr(uploads, "datetime", FrozenDateTime)
+    client = TestClient(app)
+    text = "Natural rubber storage guidance remains unchanged between upload attempts. " * 2
+    first = _upload(client, text).json()
+    assert first["document"]["version"] == "2026-01-02"
+    FrozenDateTime.current = datetime(2027, 5, 6, tzinfo=timezone.utc)
+    retry = _upload(client, text).json()
+    assert retry["ingestion"]["outcome"] == "UNCHANGED"
+    assert retry["document"]["version"] == "2026-01-02"
+    revised = _upload(client, text + " A newly added inspection step applies. ", version="2026-03").json()
+    assert revised["document"]["version"] == "2026-03"
+
+
+def test_automatic_upload_deduplication_metadata_updates_revisions_and_graph_scoping(mesh):
+    client = TestClient(app)
+    original = "Rubber lots are stored in the covered bay and checked before mixing. " * 2
+    first = _upload(client, original, title="Automatic storage note", graph_name="Automatic graph").json()
+    assert first["ingestion"] == {
+        "outcome": "INDEXED",
+        "source_id": f"auto:{first['document']['id']}",
+        "revision_number": 1,
+    }
+    graph_id = first["context_graph"]["id"]
+    retry = _upload(client, original, title="Automatic storage note", graph_id=graph_id).json()
+    assert retry["ingestion"]["outcome"] == "UNCHANGED"
+    assert retry["document"]["id"] == first["document"]["id"]
+
+    same_text = original.replace("  ", " ").replace("bay and", "bay  and")
+    updated = _upload(client, same_text, title="Renamed storage note", graph_id=graph_id).json()
+    assert updated["ingestion"]["outcome"] == "METADATA_UPDATED"
+    assert updated["document"]["id"] == first["document"]["id"]
+    assert updated["document"]["title"] == "Renamed storage note"
+
+    revised = _upload(
+        client,
+        "Updated rubber storage guidance now requires a climate-controlled bay. " * 2,
+        title="Renamed storage note",
+        graph_id=graph_id,
+    ).json()
+    assert revised["ingestion"]["outcome"] == "NEW_REVISION"
+    assert revised["ingestion"]["revision_number"] == 2
+    assert revised["document"]["supersedes"] == first["document"]["id"]
+
+    removed = client.delete(f"/api/v1/mesh/uploads/{first['document']['id']}", headers=ADMIN)
+    assert removed.status_code == 200, removed.text
+    next_revision = _upload(
+        client,
+        "Updated again: rubber storage guidance now requires a daily bay temperature check. " * 2,
+        title="Renamed storage note",
+        graph_id=graph_id,
+    ).json()
+    assert next_revision["ingestion"]["revision_number"] == 3
+    assert next_revision["document"]["supersedes"] == revised["document"]["id"]
+
+    other_graph = _upload(
+        client,
+        "A distinct file body about rubber lots and the covered bay inspection process. " * 2,
+        title="Renamed storage note",
+        graph_name="Separate graph",
+    ).json()
+    assert other_graph["context_graph"]["id"] != graph_id
+    assert other_graph["document"]["id"] not in {first["document"]["id"], revised["document"]["id"], next_revision["document"]["id"]}
+    assert other_graph["ingestion"]["revision_number"] == 1
 
 
 def test_source_id_retries_are_idempotent_and_changed_content_becomes_a_revision(mesh):
@@ -276,7 +358,7 @@ def test_rebuild_updates_index_scope_and_vectors_before_publishing_pack(mesh, mo
         events.append("scope")
         return result
 
-    def build_vectors(self, rows):
+    def build_vectors(self, rows, pack_embedding_model=None):
         events.append("vectors")
         return len(rows)
 
@@ -454,7 +536,7 @@ def test_an_upload_opens_a_named_context_graph_and_a_second_upload_adds_to_it(me
     assert client.get("/api/v1/mesh/uploads/graphs/g-00000000", headers=ADMIN).status_code == 404
     assert "at most 80" in _upload(client, text, title="Third", graph_name="x" * 81).json()["detail"]
     # without a graph, an upload is its own graph, named after its title
-    alone = _upload(client, text, title="A note on its own").json()
+    alone = _upload(client, text + " This separate note uses a different inspection sequence.", title="A note on its own").json()
     assert alone["context_graph"]["name"] == "A note on its own" and alone["context_graph"]["id"] != ref["id"]
 
 

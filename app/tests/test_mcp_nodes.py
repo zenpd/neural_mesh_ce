@@ -313,6 +313,13 @@ def test_search_flags_injection_and_handles_fts_operators_safely():
     assert empty["status"] == "empty_query"
 
 
+def test_search_accepts_full_date_exact_version_queries():
+    from mcp_nodes.search import _revision_intent
+
+    assert _revision_intent("show version 2026-03-14") == ("all", "2026-03-14")
+    assert _revision_intent("show version 2026-03") == ("all", "2026-03")
+
+
 def test_search_caps_result_count():
     config = load_node_config("harrisons")
     caller = CallerContext("user-1", "Harrisons", frozenset({"group_user"}), "problem_solving")
@@ -541,12 +548,28 @@ def test_find_experts_hides_opted_out_people_and_reveals_name_after_intro_approv
     )
     assert request["status"] == "pending"
     assert request["approver"] == "CHRO"
+    pending = find_experts_node(config, caller, "natural rubber lot acceptance", caller.purpose, store)
+    pending_expert = next(item for item in pending["experts"] if item["expert_id"] == "CE-1")
+    assert pending_expert["intro_status"] == "pending"
+
+    duplicate = request_intro_node(
+        config,
+        store,
+        caller,
+        "CE-1",
+        caller.purpose,
+        "Request another introduction to discuss natural rubber quality controls.",
+    )
+    assert duplicate["request_id"] == request["request_id"]
+    assert len(store.pending()) == 1
+
     approved = store.review(request["request_id"], "CHRO", "approve", hours=12)
     store.append_event(approved["audit_event"])
 
     after = find_experts_node(config, caller, "natural rubber lot acceptance", caller.purpose, store)
     expert = next(item for item in after["experts"] if item["expert_id"] == "CE-1")
     assert expert["name"] == "Rohan Deshmukh (fictional)"
+    assert expert["intro_status"] == "approved"
     other_caller = CallerContext("user-2", caller.company, caller.roles, caller.purpose)
     other_result = find_experts_node(
         config,
@@ -556,7 +579,27 @@ def test_find_experts_hides_opted_out_people_and_reveals_name_after_intro_approv
         store,
     )
     assert all("name" not in item for item in other_result["experts"])
+    assert all("intro_status" not in item for item in other_result["experts"])
     assert "Rohan Deshmukh" not in store.audit_path.read_text(encoding="utf-8")
+
+    with store._connect() as connection:
+        connection.execute(
+            "UPDATE access_requests SET expires_at='2000-01-01T00:00:00+00:00' WHERE request_id=?",
+            (request["request_id"],),
+        )
+    expired = find_experts_node(config, caller, "natural rubber lot acceptance", caller.purpose, store)
+    expired_expert = next(item for item in expired["experts"] if item["expert_id"] == "CE-1")
+    assert "name" not in expired_expert
+    assert "intro_status" not in expired_expert
+    retry = request_intro_node(
+        config,
+        store,
+        caller,
+        "CE-1",
+        caller.purpose,
+        "Request a renewed introduction to discuss natural rubber quality controls.",
+    )
+    assert retry["status"] == "pending"
 
 
 def test_intro_request_for_opted_out_expert_is_blocked(tmp_path):
@@ -575,6 +618,35 @@ def test_intro_request_for_opted_out_expert_is_blocked(tmp_path):
 
     assert result["status"] == "BLOCKED_BY_POLICY"
     assert store.pending() == []
+
+
+def test_denied_intro_can_be_retried(tmp_path):
+    config = load_node_config("ceat")
+    store = AccessStore(tmp_path / "grants.db", tmp_path / "audit.jsonl", config)
+    caller = CallerContext("user-1", "GroupCo", frozenset({"group_user"}), "problem_solving")
+
+    request = request_intro_node(
+        config,
+        store,
+        caller,
+        "CE-1",
+        caller.purpose,
+        "Request an introduction to discuss natural rubber quality controls.",
+    )
+    store.review(request["request_id"], "CHRO", "deny")
+
+    after_denial = find_experts_node(config, caller, "natural rubber lot acceptance", caller.purpose, store)
+    expert = next(item for item in after_denial["experts"] if item["expert_id"] == "CE-1")
+    assert "intro_status" not in expert
+    retry = request_intro_node(
+        config,
+        store,
+        caller,
+        "CE-1",
+        caller.purpose,
+        "Request a renewed introduction to discuss natural rubber quality controls.",
+    )
+    assert retry["status"] == "pending"
 
 
 def test_approved_grant_expiry_and_revocation_are_enforced(tmp_path):

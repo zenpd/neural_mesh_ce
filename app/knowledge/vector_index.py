@@ -20,6 +20,7 @@ from typing import Any
 import numpy as np
 
 from knowledge import embedder
+from shared.registry import embedding_model_name
 
 STORE_DIR = "chroma"
 COLLECTION = "chunks"
@@ -101,7 +102,7 @@ class VectorIndex:
     def exists(self) -> bool:
         return (self.path / "chroma.sqlite3").is_file()
 
-    def build(self, rows: list[ChunkRow]) -> int:
+    def build(self, rows: list[ChunkRow], pack_embedding_model: str | None = None) -> int:
         """Add new and changed chunks, delete removed ones. Returns the number of chunks in the store."""
         self.build_dir.mkdir(parents=True, exist_ok=True)
         marker = self.build_dir / ".scope-version"
@@ -109,18 +110,54 @@ class VectorIndex:
         for name in OLD_FILES:
             (self.build_dir / name).unlink(missing_ok=True)
         col = _collection(self.path, create=True)
-        stored = col.get(include=["documents", "metadatas"])
-        before = {i: (d, m) for i, d, m in zip(stored["ids"], stored["documents"], stored["metadatas"])}
+        current_model = embedding_model_name()
+        pack_embedding_model = pack_embedding_model or current_model
+        stored = col.get(include=["documents", "metadatas", "embeddings"])
+        before = {
+            i: (d, m or {}, e)
+            for i, d, m, e in zip(stored["ids"], stored["documents"], stored["metadatas"], stored["embeddings"])
+        }
+        existing_vectors: dict[str, list[float]] = {}
+        same_row_vectors: dict[str, list[float]] = {}
+        for row_key, (_, metadata, embedding) in before.items():
+            if embedding is None or len(embedding) != embedder.DIMENSIONS:
+                continue
+            stored_model = metadata.get("embedding_model")
+            compatible = stored_model == current_model or (stored_model is None and pack_embedding_model == current_model)
+            if not compatible:
+                continue
+            vector = embedding.tolist() if hasattr(embedding, "tolist") else list(embedding)
+            chunk_hash = metadata.get("chunk_hash")
+            if chunk_hash:
+                existing_vectors.setdefault(chunk_hash, vector)
+            same_row_vectors[row_key] = vector
         wanted = {r.row_key: r for r in rows}
-        changed = [
-            r for r in sorted(rows, key=lambda r: r.row_key)
-            if r.row_key not in before
-            or before[r.row_key][0] != r.text
-            or (before[r.row_key][1] or {}).get("title") != r.title
-        ]
+        changed: list[ChunkRow] = []
+        reusable: dict[str, list[float]] = {}
+        for row in sorted(rows, key=lambda r: r.row_key):
+            previous = before.get(row.row_key)
+            if previous is None:
+                changed.append(row)
+            elif row.row_key in same_row_vectors and " ".join((previous[0] or "").split()) == " ".join(row.text.split()):
+                if previous[0] != row.text or previous[1].get("title") != row.title:
+                    changed.append(row)
+                    reusable[row.row_key] = same_row_vectors[row.row_key]
+            elif (
+                previous[0] != row.text
+                or previous[1].get("title") != row.title
+                or row.row_key not in same_row_vectors
+            ):
+                changed.append(row)
+            else:
+                row_hash = self._meta(row)["chunk_hash"]
+                reusable[row.row_key] = existing_vectors.get(row_hash, same_row_vectors[row.row_key])
         if changed:
-            vectors = embedder.embed([f"{r.title}. {r.text}" for r in changed])
-            col.upsert(ids=[r.row_key for r in changed], embeddings=[v.tolist() for v in vectors],
+            to_embed = [r for r in changed if r.row_key not in reusable and self._meta(r)["chunk_hash"] not in existing_vectors]
+            embedded = embedder.embed([f"{r.title}. {r.text}" for r in to_embed]) if to_embed else []
+            new_vectors = {r.row_key: v.tolist() for r, v in zip(to_embed, embedded)}
+            vectors = [reusable.get(r.row_key) or existing_vectors.get(self._meta(r)["chunk_hash"]) or new_vectors[r.row_key]
+                       for r in changed]
+            col.upsert(ids=[r.row_key for r in changed], embeddings=vectors,
                        documents=[r.text for r in changed], metadatas=[self._meta(r) for r in changed])
         metadata_changed = [
             r for r in sorted(rows, key=lambda r: r.row_key)
@@ -151,6 +188,8 @@ class VectorIndex:
     def _meta(r: ChunkRow) -> dict[str, Any]:
         row = asdict(r)
         metadata = {k: row[k] for k in _FIELDS}
+        metadata["chunk_hash"] = hashlib.sha256(f"{r.title}\n{r.text}".encode("utf-8")).hexdigest()
+        metadata["embedding_model"] = embedding_model_name()
         for topic_id in r.topic_ids:
             key = "topic_" + hashlib.sha256(topic_id.encode("utf-8")).hexdigest()[:16]
             metadata[key] = True

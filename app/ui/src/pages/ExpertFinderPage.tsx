@@ -15,7 +15,6 @@ export default function ExpertFinderPage() {
   const [experts, setExperts] = useState<ExpertMatch[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [requested, setRequested] = useState<string[]>([])
 
   const search = async () => {
     if (!query.trim() || !selectedNodes.length || busy) return
@@ -35,12 +34,19 @@ export default function ExpertFinderPage() {
     const nodeId = expert.node_id
     if (!nodeId) return
     try {
-      await requestExpertIntroduction(nodeId, {
+      const { data } = await requestExpertIntroduction(nodeId, {
         expert_id: expert.expert_id,
         purpose,
         justification: `Request an introduction to discuss ${expert.skills.slice(0, 2).join(' and ')} for a cross-subsidiary pilot question.`,
       })
-      setRequested((items) => [...items, expert.expert_id])
+      if (data.status !== 'pending' && data.status !== 'approved') {
+        setError(data.reason ?? 'Could not request the introduction.')
+        return
+      }
+      const introStatus: 'pending' | 'approved' = data.status
+      setExperts((items) => items.map((item) => item.expert_id === expert.expert_id && item.node_id === nodeId
+        ? { ...item, intro_status: introStatus }
+        : item))
     } catch (reason) {
       setError((reason as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Could not request the introduction.')
     }
@@ -69,7 +75,11 @@ export default function ExpertFinderPage() {
           </div>
           <div className="expert-result-action">
             {expert.name && <span className="expert-revealed-name">{expert.name}</span>}
-            {requested.includes(expert.expert_id) ? <span className="mesh-result-state success">Introduction requested</span> : <button type="button" className="mesh-outline-action" onClick={() => void requestIntro(expert)}><UserRoundPlus size={14} />Request intro <ArrowRight size={13} /></button>}
+            {expert.intro_status === 'pending'
+              ? <span className="mesh-result-state success">Introduction requested</span>
+              : !expert.name && expert.intro_status !== 'approved'
+                ? <button type="button" className="mesh-outline-action" onClick={() => void requestIntro(expert)}><UserRoundPlus size={14} />Request intro <ArrowRight size={13} /></button>
+                : null}
           </div>
         </article>)}
         {!busy && query && experts.length === 0 && !error && <div className="ask-empty-results">No expert matched. Try a related skill or select more companies.</div>}

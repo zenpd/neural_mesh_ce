@@ -108,6 +108,29 @@ class AccessStore:
         request_id = f"AR-{uuid.uuid4().hex[:12].upper()}"
         requested_at = _now()
         with self._connect() as connection:
+            if kind == "intro":
+                connection.execute("BEGIN IMMEDIATE")
+                existing = connection.execute(
+                    """SELECT request_id, status, datapoint_id, mode
+                       FROM access_requests
+                       WHERE requester_sub = ? AND requester_company = ?
+                         AND kind = 'intro' AND datapoint_id = ? AND mode = ? AND target_id = ?
+                         AND (status = 'pending' OR
+                              (status = 'approved' AND purpose = ? AND expires_at > ?))
+                       ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, requested_at DESC
+                       LIMIT 1""",
+                    (
+                        caller.subject,
+                        caller.company,
+                        datapoint_id,
+                        mode,
+                        target_id,
+                        purpose,
+                        _now(),
+                    ),
+                ).fetchone()
+                if existing is not None:
+                    return dict(existing)
             connection.execute(
                 """INSERT INTO access_requests
                    (request_id, requester_sub, requester_company, kind, datapoint_id,
@@ -127,6 +150,21 @@ class AccessStore:
                 ),
             )
         return {"request_id": request_id, "status": "pending", "datapoint_id": datapoint_id, "mode": mode}
+
+    def intro_status(self, caller: CallerContext, target_id: str, purpose: str) -> str | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT status
+                   FROM access_requests
+                   WHERE requester_sub = ? AND requester_company = ?
+                     AND kind = 'intro' AND datapoint_id = 'F-04' AND mode = 'INTRO' AND target_id = ?
+                     AND (status = 'pending' OR
+                          (status = 'approved' AND purpose = ? AND expires_at > ?))
+                   ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, requested_at DESC
+                   LIMIT 1""",
+                (caller.subject, caller.company, target_id, purpose, _now()),
+            ).fetchone()
+        return str(row["status"]) if row is not None else None
 
     def active_grant(
         self,

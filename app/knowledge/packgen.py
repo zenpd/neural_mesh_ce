@@ -455,7 +455,9 @@ def rebuild_domain_pack(node: str, domain: str, build_vectors: bool = True) -> d
                     doc_id, dp, mode, sens, str(version), int(stale), text or "", title or "",
                     tuple(document.get("topics", [])), document.get("id") not in superseded_by,
                 ))
-            vectors = VectorIndex(out_dir / "build").build(chunk_rows)
+            vectors = VectorIndex(out_dir / "build").build(
+                chunk_rows, pack_embedding_model=pack["pack"]["index"].get("embedding_model") or embedding_model_name()
+            )
         os.replace(tmp, out_dir / "pack.json")
     except Exception:
         tmp.unlink(missing_ok=True)

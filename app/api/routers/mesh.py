@@ -894,6 +894,7 @@ async def add_uploads(
     new_item_title: str = Form(""),
     new_item_area: str = Form(""),
     graph_name: str = Form(""),
+    update_existing: bool = Form(False),
     user: dict = Depends(require_role("mesh_admin")),
 ) -> dict:
     """Many inputs at once: several files, the files of a folder with their paths in ``paths``, or one .zip of a folder
@@ -917,12 +918,12 @@ async def add_uploads(
         given.append((paths[i] if i < len(paths) and paths[i] else file.filename or f"file_{i + 1}", data))
     try:
         planned = await asyncio.to_thread(upload_batch.plan, rt, given, node_id, datapoint, new_item_title=new_item_title,
-                                          new_item_area=new_item_area, graph_name=graph_name)
+                                          new_item_area=new_item_area, graph_name=graph_name, update_existing=update_existing)
     except upload_batch.BatchRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if check:
         return {**planned, "entries": [upload_batch.public(x) for x in planned["entries"]], "checked_only": True}
-    result = await asyncio.to_thread(upload_batch.save, rt, user, planned)
+    result = await asyncio.to_thread(upload_batch.save, rt, user, planned, update_existing=update_existing)
     refreshed = await rt.refresh_from_nodes() if result["saved"] else {}
     await _describe_again(rt, [g["id"] for g in result["graphs"]])
     return {**result, "refresh": {node: refreshed.get(node, "") for node in sorted({r["node_id"] for r in result["saved"]})}}

@@ -28,7 +28,7 @@ from shared.registry import node_ids
 
 from mcp_nodes.server_config import NodeConfig, SEARCH_LIMIT, _KIND_OF_MODE
 
-_EXACT_VERSION = re.compile(r"\b(?:version|v)\s*(\d{4}-\d{2})\b", re.IGNORECASE)
+_EXACT_VERSION = re.compile(r"\b(?:version|v)\s*(\d{4}-\d{2}(?:-\d{2})?)\b", re.IGNORECASE)
 _HISTORY_REQUEST = re.compile(
     r"\b(?:old|older|previous|prior|historical|superseded)\s+"
     r"(?:[\w-]+\s+){0,2}(?:version|policy|document|rule|guidance|procedure|sop|edition)\b"

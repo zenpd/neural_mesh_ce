@@ -104,6 +104,9 @@ def find_experts_node(
             "node": config.node_id,
             "citation": f"{config.display} · F-04 · {expert['id']}",
         }
+        intro_status = store.intro_status(caller, expert["id"], purpose)
+        if intro_status is not None:
+            item["intro_status"] = intro_status
         grant = store.active_grant(
             caller,
             "F-04",
@@ -171,6 +174,9 @@ def request_intro_node(
         )
     except ValueError as exc:
         return {"status": "invalid_request", "reason": str(exc)}
+
+    if request["status"] != "pending":
+        return {"node_id": config.node_id, **request}
 
     decision = PolicyDecision("NEEDS_APPROVAL", "R-EXPERT-INTRO", "Expert introduction requires owner approval", "MD")
     store.log_decision(
