@@ -1,6 +1,6 @@
 {
   "status": "accepted",
-  "synthetic": true,
+  "synthetic": false,
   "context_graph": {
     "id": "g-adb0b637",
     "name": "Knowledge transfer and handover playbook"

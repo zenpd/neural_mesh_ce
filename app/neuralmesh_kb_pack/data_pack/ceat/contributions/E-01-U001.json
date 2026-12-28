@@ -1,5 +1,5 @@
 {
-  "status": "removed",
+  "status": "accepted",
   "synthetic": true,
   "context_graph": {
     "id": "g-2f866293",
@@ -58,15 +58,5 @@
       "by": "model",
       "at": "2026-11-13T12:19:05+00:00"
     }
-  ],
-  "removed": {
-    "by_role": "Mesh admin",
-    "by_company": "zensar",
-    "at": "2026-12-24T09:22:27+00:00"
-  },
-  "cleared": {
-    "by_role": "Mesh admin",
-    "by_company": "zensar",
-    "at": "2026-12-24T09:22:47+00:00"
-  }
+  ]
 }

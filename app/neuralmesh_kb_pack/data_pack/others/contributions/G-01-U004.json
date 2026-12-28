@@ -1,6 +1,6 @@
 {
   "status": "accepted",
-  "synthetic": true,
+  "synthetic": false,
   "context_graph": {
     "id": "g-c92ba8ed",
     "name": "Tread compound formulation change request, restricted"

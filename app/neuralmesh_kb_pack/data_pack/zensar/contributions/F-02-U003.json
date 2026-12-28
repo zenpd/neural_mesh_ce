@@ -1,6 +1,6 @@
 {
   "status": "accepted",
-  "synthetic": true,
+  "synthetic": false,
   "context_graph": {
     "id": "g-cc6dd657",
     "name": "Onboarding AI Buddy Doc"

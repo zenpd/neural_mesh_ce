@@ -1,6 +1,6 @@
 {
   "status": "removed",
-  "synthetic": true,
+  "synthetic": false,
   "context_graph": {
     "id": "g-3dcdd022",
     "name": "Tyre Analysis"

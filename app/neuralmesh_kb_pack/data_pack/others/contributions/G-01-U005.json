@@ -1,6 +1,6 @@
 {
   "status": "removed",
-  "synthetic": true,
+  "synthetic": false,
   "context_graph": {
     "id": "g-077c8fcd",
     "name": "Final Knowledge Documents Zensar"
