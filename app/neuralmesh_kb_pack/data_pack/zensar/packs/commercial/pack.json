@@ -162,6 +162,74 @@
         "concept:overseas-mobilisation-terms"
       ],
       "body_file": "contributions/C-05-U001.json"
+    },
+    {
+      "id": "zensar:C-05-U003",
+      "datapoint": "zensar:C-05",
+      "title": "Invented Transition Playbook",
+      "kind": "playbook",
+      "version": "2026-12-28",
+      "tags": [
+        "process-ownership-before-system-cut-over"
+      ],
+      "summary": "Slide 1: Invented Transition Playbook Synthetic test content only. Before a system transition, record the process owner approval and verify the replacement workflow. Keep the prior workflow available until validation is complete.",
+      "concepts": [
+        "concept:integration-checklist",
+        "concept:knowledge-transfer",
+        "concept:process-ownership-before-cut-over"
+      ],
+      "body_file": "contributions/C-05-U003.json"
+    },
+    {
+      "id": "zensar:C-05-U004",
+      "datapoint": "zensar:C-05",
+      "title": "Demo Transition Checklist",
+      "kind": "playbook",
+      "version": "2026-12-28",
+      "tags": [
+        "process-ownership-before-system-cut-over"
+      ],
+      "summary": "Sheet: Demo Transition Checklist | Row: 2 Step ID: DEMO-TR-204 Phase: Readiness Owner role: Integration lead Required action: Record process-owner approval before cutover Sheet: Demo Transition Checklist | Row: 3 Step ID: DEMO-TR-208 Phase: Validation Owner role: Process owner Required action: Verify the new workflow before retiring the old one Sheet: Demo Rollback Checks | Row: 2 Check ID: DEMO-R…",
+      "concepts": [
+        "concept:acquisition-integration",
+        "concept:integration-checklist",
+        "concept:knowledge-transfer",
+        "concept:process-ownership-before-cut-over"
+      ],
+      "body_file": "contributions/C-05-U004.json"
+    },
+    {
+      "id": "zensar:C-05-U005",
+      "datapoint": "zensar:C-05",
+      "title": "Invented Inventory",
+      "kind": "report",
+      "version": "2026-12-28",
+      "tags": [],
+      "summary": "Invented Inventory Row 2: Lot ID: LOT-DEMO-742; Material: Blue polymer pellets; Storage Bay: Bay Cedar; Status: Ready for dispatch. Row 3: Lot ID: LOT-DEMO-981; Material: Amber resin drums; Storage Bay: Bay Juniper; Status: Inspection required.",
+      "body_file": "contributions/C-05-U005.json"
+    },
+    {
+      "id": "zensar:C-05-U006",
+      "datapoint": "zensar:C-05",
+      "title": "Sheet: Invented Inventory | Row: 2",
+      "kind": "report",
+      "version": "2026-12-28",
+      "tags": [],
+      "summary": "Sheet: Invented Inventory | Row: 2 Lot ID: LOT-DEMO-742 Material: Blue polymer pellets Storage Bay: Bay Cedar Status: Ready for dispatch Sheet: Invented Inventory | Row: 3 Lot ID: LOT-DEMO-981 Material: Amber resin drums Storage Bay: Bay Juniper Status: Inspection required Sheet: Invented Dispatch | Row: 2 Dispatch ID: SHIP-DEMO-208 Lot ID: LOT-DEMO-742 Destination: Fictional Site North Coordinato…",
+      "body_file": "contributions/C-05-U006.json"
+    },
+    {
+      "id": "zensar:C-05-U007",
+      "datapoint": "zensar:C-05",
+      "title": "Slide 1: Invented Warehouse Handling Guide",
+      "kind": "playbook",
+      "version": "2026-12-28",
+      "tags": [],
+      "summary": "Slide 1: Invented Warehouse Handling Guide Fictional demo only. Invented lot LOT-DEMO-742 is stored in Bay Cedar. The warehouse lead checks its seal before dispatch. Slide 2: Invented Inspection Table | Lot ID | Inspection | Action | | --- | --- | --- | | LOT-DEMO-981 | Seal intact | Release | | LOT-DEMO-315 | Label damaged | Hold in Bay Maple |",
+      "concepts": [
+        "concept:materials-handling"
+      ],
+      "body_file": "contributions/C-05-U007.json"
     }
   ],
   "entities": [

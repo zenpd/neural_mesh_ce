@@ -121,7 +121,7 @@ export default function ContextGraphPage({ mode = 'graphs' }: { mode?: 'graphs' 
     <div className="mesh-data-page">
       <header className="mesh-page-heading">
         {mode === 'ingest'
-          ? <div><div className="mesh-eyebrow">Generic data intake</div><h1>Data ingest</h1><p>Upload files (.txt, .md, .csv, .json, .pdf, .docx), folders, zips, or graph JSON once to update both the search index (Vector &amp; Keyword DB) and the Context graph.</p></div>
+          ? <div><div className="mesh-eyebrow">Generic data intake</div><h1>Data ingest</h1><p>Upload files (.txt, .md, .csv, .json, .pdf, .docx, .pptx, .xlsx), folders, zips, or graph JSON once to update both the search index (Vector &amp; Keyword DB) and the Context graph.</p></div>
           : <><div><div className="mesh-eyebrow">Knowledge in the graph</div><h1>Context graph</h1><p>The inputs uploaded into the mesh and the graphs ingested as JSON, with the part of the graph each one made. One search finds them and the topics, skills and documents you may see.</p></div>
             <button type="button" className="mesh-outline-action" onClick={() => void load()} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh</button></>}
       </header>
@@ -815,6 +815,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
   const item = items.find((i) => i.code === code)
   const open = isAdmin ? graphs.filter((g) => g.inputs > 0) : [] // graphs made from documents: only a mesh admin adds to them
   const chosen = open.find((g) => g.id === graphChoice)
+  const officeFile = /\.(?:pptx|xlsx)$/i.test(file?.name ?? '')
   const hasUploadSource = Boolean(file) || (sourceMode === 'website' && Boolean(urlSuggestion))
   const jsonOnly = sourceMode !== 'website' && !file && Boolean(held) // the form holds a checked JSON and no file
   const replaceable = ingested.filter((g) => g.can_change && !g.corrects) // graphs ingested as JSON that this person may replace
@@ -851,7 +852,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
     }).catch(() => undefined)
     return () => { stale = true }
   }, [chosenId])
-  const ready = Boolean(hasUploadSource && !reading && !urlReading && !replacing && !undecided && nodeId && code && (!isNewItem || (newItemTitle.trim().length >= 3 && newItemArea))
+  const ready = Boolean(hasUploadSource && (!reading || officeFile) && !urlReading && !replacing && !undecided && nodeId && code && (!isNewItem || (newItemTitle.trim().length >= 3 && newItemArea))
     && (!(edited && canChange) || templateOk)) // the template is sent only when it was changed here, so only then it has to be a JSON object
   const isNewGraph = graphChoice === NEW_GRAPH
   const oneGraph = batch && plan && plan.graphs.length === 1 ? plan.graphs[0] : null // a set that makes one graph may carry a JSON and a typed name
@@ -874,6 +875,10 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
 
   const submit = async (mode: 'add' | 'append') => {
     if (!(mode === 'add' ? canAdd : canAppend)) return
+    if (officeFile && reading) {
+      reads.current += 1
+      setReading(false)
+    }
     setBusy(true)
     setError('')
     if (batch) { // every file the check passed is kept, each in the graph of its folder
@@ -1024,17 +1029,17 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
           </> : <>
             <label htmlFor="context-file">File</label>
             <div className="context-file-row">
-              <input key="document-file" ref={fileInput} id="context-file" className="mesh-field" type="file" accept={isAdmin ? '.txt,.md,.csv,.json,.pdf,.docx,.zip' : '.json,application/json'} multiple={isAdmin} onChange={(event) => (isAdmin ? chooseFiles(event.target.files) : chooseFile(event.target.files?.[0] ?? null))} />
+              <input key="document-file" ref={fileInput} id="context-file" className="mesh-field" type="file" accept={isAdmin ? '.txt,.md,.csv,.json,.pdf,.docx,.pptx,.xlsx,.zip' : '.json,application/json'} multiple={isAdmin} onChange={(event) => (isAdmin ? chooseFiles(event.target.files) : chooseFile(event.target.files?.[0] ?? null))} />
               {isAdmin && <>
                 <label className="mesh-outline-action" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><FolderUp size={15} aria-hidden />Choose a folder<input ref={(el) => { folderInput.current = el; if (el) { el.setAttribute('webkitdirectory', ''); el.setAttribute('directory', '') } }} type="file" multiple hidden onChange={(event) => chooseFiles(event.target.files, true)} /></label>
                 {batch && <button type="button" className="mesh-outline-action" onClick={clearBatch}><X size={15} aria-hidden />Clear the files</button>}
               </>}
             </div>
             <span>{batch ? (planning ? `Reading ${batch.label}` : plan ? `Read ${batch.label}: ${plural(plan.ok, 'file')} for ${plural(plan.graphs.length, 'context graph')}${plan.refused ? `, ${plural(plan.refused, 'file')} cannot be kept` : ''}. Each subfolder is one graph` : code ? `Chosen: ${batch.label}` : `Chosen: ${batch.label}. Choose the catalogue item, then the files are checked`)
-              : reading ? 'Reading the file' : suggestion
+              : reading ? officeFile ? 'Reading suggestions; you can add the file using the fields shown' : 'Reading the file' : suggestion
               ? `Read from the file${suggestion.decided_by === 'model' ? ' and confirmed by the model' : ''}: kind ${KIND_WORDS[suggestion.kind.kind] ?? suggestion.kind.label ?? suggestion.kind.kind}, ${suggestion.concepts.length || 'no known'} ${suggestion.concepts.length === 1 ? 'concept' : 'concepts'}. ${replacing ? 'It takes the place of the earlier version' : suggestion.graph.mode === 'append' ? `It fits the context graph "${suggestion.graph.name}"${fitWords(suggestion)}` : 'No existing context graph fits, so it starts a new one'}. Every field below can be changed`
               : !isAdmin ? 'A graph JSON (.json) with nodes and edges. A mesh admin uploads documents'
-              : 'A document (.txt, .md, .csv, .json, .pdf or .docx), a folder, a .zip, or a graph JSON with nodes and edges'}</span>
+              : 'A document (.txt, .md, .csv, .json, .pdf, .docx, .pptx or .xlsx), a folder, a .zip, or a graph JSON with nodes and edges'}</span>
           </>}
         </div>
         {batch && plan && <div className="context-batch" aria-label="Files to add">
@@ -1250,7 +1255,7 @@ function IngestTab({ companyName, isAdmin, initialText, initialName, onChecked, 
       <form className="context-form" aria-label="Upload input" onSubmit={(event) => { event.preventDefault(); void check() }}>
         <div className="context-form-row">
           <label>File
-            <input className="mesh-field" type="file" accept={onDocument ? '.txt,.md,.csv,.json,.pdf,.docx' : '.json,application/json'} onChange={(event) => { chooseFile(event.target.files?.[0] ?? null); event.target.value = '' }} />
+            <input className="mesh-field" type="file" accept={onDocument ? '.txt,.md,.csv,.json,.pdf,.docx,.pptx,.xlsx' : '.json,application/json'} onChange={(event) => { chooseFile(event.target.files?.[0] ?? null); event.target.value = '' }} />
             <span>{fileName ? `Read from ${fileName}. It can be changed below` : 'A graph JSON (.json), or paste it below'}</span>
           </label>
           <div className="context-template-actions">

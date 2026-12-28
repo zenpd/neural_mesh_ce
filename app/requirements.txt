@@ -19,6 +19,8 @@ cryptography
 # ── Uploaded files (text extraction) ──
 pypdf
 python-docx
+python-pptx
+openpyxl
 # ── Knowledge packs, vector search, graph ──
 jsonschema
 chromadb

@@ -1,6 +1,6 @@
 """Documents a mesh admin uploads from the screens, grouped into named context graphs.
 
-A file (text, Markdown, CSV, PDF or Word) becomes one document of the catalogue item the admin chose, on the node of
+A file (text, Markdown, CSV, JSON, PDF, Word, PowerPoint or Excel) becomes one document of the catalogue item the admin chose, on the node of
 the company chosen, or on the shared inputs node ("Others") for a file that belongs to no one company. The text is read
 out of the file, cut into the rows the node indexes, and linked to the concepts of the group vocabulary whose names
 appear in it. The record is kept at ``data_pack/<node>/contributions/<doc>.json``, the pack of the item's domain is
@@ -42,7 +42,8 @@ NEW_ITEM_AREAS = {"E": "engineering", "O": "operations", "C": "commercial", "R":
 NEW_ITEM_TITLE_MAX = 120
 # A catalogue item named at upload starts with the strictest rule: nothing of it leaves the company.
 NEW_ITEM_RULE = {"sensitivity": "Restricted", "ceiling": "MD", "never_leave": True, "owner_role": "Node owner"}
-FORMATS = {".txt": "text", ".md": "markdown", ".csv": "csv", ".json": "json", ".pdf": "pdf", ".docx": "word"}
+FORMATS = {".txt": "text", ".md": "markdown", ".csv": "csv", ".json": "json", ".pdf": "pdf", ".docx": "word",
+           ".pptx": "powerpoint", ".xlsx": "excel"}
 MAX_BYTES = 20_000_000
 MIN_CHARS = 40
 SUMMARY_CHARS = 400
@@ -79,7 +80,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
     ext = Path(filename).suffix.lower()
     fmt = FORMATS.get(ext)
     if fmt is None:
-        raise UploadRefused(f"{ext or 'a file without an extension'} is not read. Upload .txt, .md, .csv, .json, .pdf or .docx.")
+        raise UploadRefused(f"{ext or 'a file without an extension'} is not read. Upload .txt, .md, .csv, .json, .pdf, .docx, .pptx or .xlsx.")
     if len(data) > MAX_BYTES:
         raise UploadRefused(f"The file is larger than {MAX_BYTES // 1_000_000} MB.")
     if fmt == "pdf":
@@ -117,6 +118,77 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                 if rows:
                     parts.append("\n".join(rows))
         text = "\n\n".join(parts)
+    elif fmt == "powerpoint":
+        from pptx import Presentation
+        from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+        try:
+            presentation = Presentation(io.BytesIO(data))
+            parts = []
+
+            def read_shapes(shapes, title_id=None):
+                found = []
+                for shape in shapes:
+                    if shape.shape_id == title_id:
+                        continue
+                    if shape.has_table:
+                        rows = []
+                        for row in shape.table.rows:
+                            cells = [" ".join(cell.text.split()).replace("|", r"\|") for cell in row.cells]
+                            if any(cells):
+                                rows.append("| " + " | ".join(cells) + " |")
+                        if rows:
+                            divider = "| " + " | ".join("---" for _ in shape.table.columns) + " |"
+                            found.append("\n".join((rows[0], divider, *rows[1:])))
+                    elif shape.has_text_frame and shape.text.strip():
+                        found.append(shape.text.strip())
+                    elif shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+                        found.extend(read_shapes(shape.shapes, title_id))
+                return found
+
+            for slide_number, slide in enumerate(presentation.slides, start=1):
+                if slide._element.get("show") == "0":
+                    continue
+                title_shape = slide.shapes.title
+                title = title_shape.text.strip() if title_shape is not None else ""
+                parts.append(f"Slide {slide_number}: {title or '(untitled)'}")
+                parts.extend(read_shapes(slide.shapes, title_shape.shape_id if title_shape is not None else None))
+            text = "\n\n".join(parts)
+        except Exception as exc:  # noqa: BLE001 - malformed office documents are refused with the parser's error type
+            raise UploadRefused(f"The PowerPoint file could not be read: {type(exc).__name__}.") from exc
+    elif fmt == "excel":
+        from openpyxl import load_workbook
+
+        workbook = None
+        try:
+            workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False)
+            parts = []
+            for worksheet in workbook.worksheets:
+                headers = None
+                sheet_name = " ".join(worksheet.title.split())
+                for row_number, row in enumerate(worksheet.iter_rows(values_only=True), start=1):
+                    values = [
+                        value.isoformat() if hasattr(value, "isoformat") else " ".join(str(value).split()) if value is not None else ""
+                        for value in row
+                    ]
+                    if headers is None:
+                        if not any(values):
+                            continue
+                        headers = [value or f"Column {index + 1}" for index, value in enumerate(values)]
+                        continue
+                    if not any(values):
+                        continue
+                    if len(values) > len(headers):
+                        headers.extend(f"Column {index + 1}" for index in range(len(headers), len(values)))
+                    values.extend([""] * (len(headers) - len(values)))
+                    cells = "\n".join(f"{header}: {value}" for header, value in zip(headers, values))
+                    parts.append(f"Sheet: {sheet_name} | Row: {row_number}\n{cells}")
+            text = "\n\n".join(parts)
+        except Exception as exc:  # noqa: BLE001 - malformed office documents are refused with the parser's error type
+            raise UploadRefused(f"The Excel workbook could not be read: {type(exc).__name__}.") from exc
+        finally:
+            if workbook is not None:
+                workbook.close()
     else:
         text = data.decode("utf-8", errors="replace")
         if fmt == "json":

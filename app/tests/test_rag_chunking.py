@@ -2,10 +2,76 @@ from __future__ import annotations
 
 from io import BytesIO
 
+from openpyxl import Workbook
 from docx import Document
+from pptx import Presentation
+from pptx.util import Inches
+import pytest
 
+from services.uploads import UploadRefused
 from knowledge.packgen import chunk_document
 from services.uploads import extract_text
+
+
+def powerpoint_bytes(
+    title: str = "Pump restart procedure",
+    body: str = "Inspect the cyan bypass pressure gauge before restarting the pump.",
+    *,
+    table: list[list[str]] | None = None,
+    hidden: bool = False,
+    notes: str = "",
+) -> bytes:
+    presentation = Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[1])
+    slide.shapes.title.text = title
+    textbox = slide.shapes.add_textbox(Inches(1), Inches(1.8), Inches(8), Inches(1))
+    textbox.text_frame.text = body
+    if table:
+        shape = slide.shapes.add_table(len(table), len(table[0]), Inches(1), Inches(3), Inches(8), Inches(1.5))
+        for row_index, row in enumerate(table):
+            for column_index, value in enumerate(row):
+                shape.table.cell(row_index, column_index).text = value
+    if notes:
+        slide.notes_slide.notes_text_frame.text = notes
+    if hidden:
+        hidden_slide = presentation.slides.add_slide(presentation.slide_layouts[1])
+        hidden_slide.shapes.title.text = "Hidden slide"
+        hidden_slide.placeholders[1].text = "Hidden slide content that must not be indexed."
+        hidden_slide._element.set("show", "0")
+        next_slide = presentation.slides.add_slide(presentation.slide_layouts[1])
+        next_slide.shapes.title.text = "Second visible slide"
+        next_slide.placeholders[1].text = "Visible content after the hidden slide."
+    stream = BytesIO()
+    presentation.save(stream)
+    return stream.getvalue()
+
+
+def excel_bytes(sheets: list[tuple[str, list[list[object]]]] | None = None) -> bytes:
+    workbook = Workbook()
+    default = workbook.active
+    supplied = sheets or [
+        ("Pump schedule", [
+            [],
+            ["Asset", "Action", "Marker code"],
+            ["Pump 7", "Inspect the bypass valve", "WORKSHEET-ROW-771"],
+            [None, None, None],
+            ["Pump 9", "Check the return line", "WORKSHEET-ROW-882"],
+        ]),
+        ("Valve checks", [
+            ["Valve", "Procedure"],
+            ["V-4", "Record the pressure before restart"],
+        ]),
+    ]
+    for index, (name, rows) in enumerate(supplied):
+        worksheet = default if index == 0 else workbook.create_sheet()
+        worksheet.title = name
+        for row_index, row in enumerate(rows, start=1):
+            for column_index, value in enumerate(row, start=1):
+                if value is not None:
+                    worksheet.cell(row_index, column_index, value)
+    stream = BytesIO()
+    workbook.save(stream)
+    return stream.getvalue()
 
 
 def test_document_chunks_keep_section_context_on_deep_paragraphs():
@@ -81,6 +147,57 @@ def test_word_extraction_keeps_tables_between_their_surrounding_sections():
         "Following inspection section\n\n"
         "Record the pallet identifier and notify the receiving lead."
     )
+
+
+def test_powerpoint_extraction_keeps_visible_slides_text_and_tables_only():
+    source = powerpoint_bytes(
+        title="Pump restart",
+        body="Check the cyan bypass gauge before restarting the pump.",
+        table=[["Equipment", "Required check"], ["PUMP-7", "Read the pressure gauge"]],
+        hidden=True,
+        notes="Speaker notes contain NOTES-SECRET-991 and must not be indexed.",
+    )
+
+    text, fmt = extract_text("maintenance.pptx", source)
+
+    assert fmt == "powerpoint"
+    assert "Slide 1: Pump restart" in text
+    assert "Check the cyan bypass gauge" in text
+    assert "| Equipment | Required check |" in text
+    assert "| PUMP-7 | Read the pressure gauge |" in text
+    assert "Slide 3: Second visible slide" in text
+    assert "Slide 2" not in text and "Hidden slide" not in text and "NOTES-SECRET-991" not in text
+
+
+def test_excel_extraction_keeps_sheet_order_headers_and_original_row_numbers():
+    text, fmt = extract_text("maintenance.xlsx", excel_bytes())
+
+    assert fmt == "excel"
+    assert text.index("Sheet: Pump schedule | Row: 3") < text.index("Sheet: Pump schedule | Row: 5")
+    assert text.index("Sheet: Pump schedule") < text.index("Sheet: Valve checks")
+    assert "Asset: Pump 7\nAction: Inspect the bypass valve\nMarker code: WORKSHEET-ROW-771" in text
+    assert "Sheet: Pump schedule | Row: 5\nAsset: Pump 9" in text
+
+
+@pytest.mark.parametrize(("filename", "data", "reason"), [
+    ("broken.pptx", b"not a PowerPoint", "The PowerPoint file could not be read"),
+    ("broken.xlsx", b"not an Excel workbook", "The Excel workbook could not be read"),
+])
+def test_malformed_office_files_are_refused(filename, data, reason):
+    with pytest.raises(UploadRefused, match=reason):
+        extract_text(filename, data)
+
+
+def test_empty_office_documents_and_unsupported_formats_are_refused():
+    stream = BytesIO()
+    Presentation().save(stream)
+    with pytest.raises(UploadRefused, match="At least 40"):
+        extract_text("empty.pptx", stream.getvalue())
+
+    with pytest.raises(UploadRefused, match="At least 40"):
+        extract_text("empty.xlsx", excel_bytes([("Empty", [])]))
+    with pytest.raises(UploadRefused, match="not read"):
+        extract_text("legacy.xls", b"unsupported spreadsheet")
 
 
 def test_markdown_extraction_keeps_section_boundaries_after_removing_heading_marks():

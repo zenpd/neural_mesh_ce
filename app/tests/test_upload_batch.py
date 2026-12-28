@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from api.main import app
 from services import upload_batch
 from tests.test_uploads import ADMIN, DATA, _headers, mesh  # noqa: F401 - mesh is the fixture
+from tests.test_rag_chunking import excel_bytes, powerpoint_bytes
 
 URL = "/api/v1/mesh/uploads/batch"
 LEAVE = "Leave policy for the plant. Rubber storage lots are issued first in, first out, and leave is approved by the shift lead every week."
@@ -36,6 +37,10 @@ def _count() -> int:
     return len(list((DATA / "ceat" / "contributions").glob("*.json")))
 
 
+def _invented_list(*paths: str) -> bytes:
+    return ("file,real_data\n" + "".join(f"{path},no\n" for path in paths)).encode()
+
+
 def test_a_zip_of_a_folder_is_checked_then_kept_as_one_graph_for_each_subfolder(mesh):
     client = TestClient(app)
     packed = _zip({"onboarding_buddy/leave_and_attendance/leave_policy.txt": LEAVE, "onboarding_buddy/leave_and_attendance/attendance_faq.md": ATTEND,
@@ -49,7 +54,7 @@ def test_a_zip_of_a_folder_is_checked_then_kept_as_one_graph_for_each_subfolder(
     assert plan["checked_only"] and plan["name"] == "Onboarding buddy" and plan["ok"] == 3 and plan["refused"] == 2 and _count() == before
     assert {(g["name"], g["files"], g["new"]) for g in plan["graphs"]} == {("Leave and attendance", 2, True), ("First week", 1, True)}
     reasons = {e["path"]: e["reason"] for e in plan["entries"] if e["status"] == "refused"}
-    assert ".xlsx is not read" in reasons["notes.xlsx"] and reasons["first_week/joining_day.txt"] == "The same file as first_week/copy_of_joining_day.txt."
+    assert "Excel workbook could not be read" in reasons["notes.xlsx"] and reasons["first_week/joining_day.txt"] == "The same file as first_week/copy_of_joining_day.txt."
     assert all("data" not in e for e in plan["entries"])
     kept = _send(client, [("onboarding_buddy.zip", packed)])
     assert kept.status_code == 200, kept.text
@@ -173,3 +178,63 @@ def test_batch_inputs_csv_source_id_versions_files_and_skips_retries(mesh):
     assert revised.status_code == 200, revised.text
     assert revised.json()["saved"][0]["ingestion"]["outcome"] == "NEW_REVISION"
     assert revised.json()["saved"][0]["ingestion"]["revision_number"] == 2
+
+
+def test_batch_accepts_powerpoint_and_excel_files(mesh):
+    client = TestClient(app)
+    deck = powerpoint_bytes(body="Batch upload invented cyan pump inspection procedures.")
+    sheet = excel_bytes([("Invented pump batch", [["Asset", "Action"], ["PUMP-BATCH", "Inspect the cyan pump valve"]])])
+    files = [
+        ("deck.pptx", deck),
+        ("schedule.xlsx", sheet),
+        ("inputs.csv", _invented_list("deck.pptx", "schedule.xlsx")),
+    ]
+
+    checked = _send(client, files, check=True)
+    assert checked.status_code == 200, checked.text
+    assert checked.json()["ok"] == 2 and checked.json()["refused"] == 0
+    saved = _send(client, files)
+    assert saved.status_code == 200, saved.text
+    assert len(saved.json()["saved"]) == 2 and saved.json()["refused"] == []
+    assert {item["upload"]["format"] for item in saved.json()["saved"]} == {"powerpoint", "excel"}
+    assert all(item["synthetic"] for item in saved.json()["saved"])
+
+
+def test_folder_upload_accepts_powerpoint_and_excel_paths(mesh):
+    client = TestClient(app)
+    deck = powerpoint_bytes(body="Folder upload invented cyan pump inspection procedures.")
+    sheet = excel_bytes([("Invented folder sheet", [["Asset", "Action"], ["PUMP-FOLDER", "Inspect the cyan pump valve"]])])
+    files = [
+        ("deck.pptx", deck),
+        ("schedule.xlsx", sheet),
+        ("inputs.csv", _invented_list("slides/deck.pptx", "sheets/schedule.xlsx")),
+    ]
+    paths = ["handoff/slides/deck.pptx", "handoff/sheets/schedule.xlsx", "handoff/inputs.csv"]
+
+    response = _send(client, files, paths=paths)
+
+    assert response.status_code == 200, response.text
+    assert len(response.json()["saved"]) == 2 and response.json()["refused"] == []
+    assert {item["upload"]["format"] for item in response.json()["saved"]} == {"powerpoint", "excel"}
+    assert {graph["name"] for graph in response.json()["graphs"]} == {"Slides", "Sheets"}
+    assert all(item["synthetic"] for item in response.json()["saved"])
+
+
+def test_zip_upload_accepts_powerpoint_and_excel_entries(mesh):
+    client = TestClient(app)
+    deck = powerpoint_bytes(body="ZIP upload invented cyan pump inspection procedures.")
+    sheet = excel_bytes([("Invented zip sheet", [["Asset", "Action"], ["PUMP-ZIP", "Inspect the cyan pump valve"]])])
+    packed = _zip({
+        "handoff/slides/deck.pptx": deck,
+        "handoff/sheets/schedule.xlsx": sheet,
+        "handoff/inputs.csv": _invented_list("slides/deck.pptx", "sheets/schedule.xlsx"),
+    })
+
+    checked = _send(client, [("handoff.zip", packed)], check=True)
+    assert checked.status_code == 200, checked.text
+    assert checked.json()["ok"] == 2 and checked.json()["refused"] == 0
+    saved = _send(client, [("handoff.zip", packed)])
+    assert saved.status_code == 200, saved.text
+    assert len(saved.json()["saved"]) == 2 and saved.json()["refused"] == []
+    assert {item["upload"]["format"] for item in saved.json()["saved"]} == {"powerpoint", "excel"}
+    assert all(item["synthetic"] for item in saved.json()["saved"])
