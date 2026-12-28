@@ -35,20 +35,6 @@
       ],
       "never_leave": true,
       "rule_id": "R-NL-03"
-    },
-    {
-      "id": "ceat:C-01",
-      "catalogue_id": "C-01",
-      "title": "buy tyres",
-      "sensitivity": "Restricted",
-      "ceiling": "MD",
-      "owner_role": "Node owner",
-      "purposes_allowed": [
-        "problem_solving",
-        "compliance",
-        "bid_support"
-      ],
-      "never_leave": true
     }
   ],
   "documents": [
@@ -68,22 +54,6 @@
       "concepts": [
         "concept:pricing"
       ]
-    },
-    {
-      "id": "ceat:C-01-U001",
-      "datapoint": "ceat:C-01",
-      "title": "Best Tyre for Car, Bike & Scooter Online | CEAT Tyres | Buy Tyre Online",
-      "kind": "report",
-      "version": "2026-12-28",
-      "tags": [],
-      "summary": "Best Tyre for Car, Bike & Scooter Online | CEAT Tyres | Buy Tyre Online Finding the right tyre for your vehicle. We are almost there... Finding the right tyre for your vehicle. We are almost there...",
-      "concepts": [
-        "concept:materials-handling",
-        "concept:monsoon-operations",
-        "concept:overseas-mobilisation-terms",
-        "concept:pricing"
-      ],
-      "body_file": "contributions/C-01-U001.json"
     }
   ],
   "test_fixtures": {

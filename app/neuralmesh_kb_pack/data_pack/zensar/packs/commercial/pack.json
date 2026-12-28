@@ -34,34 +34,6 @@
         "bid_support",
         "learning"
       ]
-    },
-    {
-      "id": "zensar:C-01",
-      "catalogue_id": "C-01",
-      "title": "Facility Power and Safety SOPs",
-      "sensitivity": "Restricted",
-      "ceiling": "MD",
-      "owner_role": "Node owner",
-      "purposes_allowed": [
-        "problem_solving",
-        "compliance",
-        "bid_support"
-      ],
-      "never_leave": true
-    },
-    {
-      "id": "zensar:C-02",
-      "catalogue_id": "C-02",
-      "title": "inventory",
-      "sensitivity": "Restricted",
-      "ceiling": "MD",
-      "owner_role": "Node owner",
-      "purposes_allowed": [
-        "problem_solving",
-        "compliance",
-        "bid_support"
-      ],
-      "never_leave": true
     }
   ],
   "documents": [
