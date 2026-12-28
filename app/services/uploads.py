@@ -92,16 +92,30 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
         text = "\n\n".join(p for p in pages if p)
     elif fmt == "word":
         import docx
+        from docx.oxml.table import CT_Tbl
+        from docx.oxml.text.paragraph import CT_P
+        from docx.table import Table
+        from docx.text.paragraph import Paragraph
+
         try:
             document = docx.Document(io.BytesIO(data))
         except Exception as exc:  # noqa: BLE001
             raise UploadRefused(f"The Word file could not be read: {type(exc).__name__}.") from exc
-        parts = [p.text.strip() for p in document.paragraphs if p.text.strip()]
-        for table in document.tables:
-            for row in table.rows:
-                cells = [c.text.strip() for c in row.cells if c.text.strip()]
-                if cells:
-                    parts.append(" | ".join(cells))
+        parts = []
+        for child in document.element.body.iterchildren():
+            if isinstance(child, CT_P):
+                paragraph = Paragraph(child, document)
+                if paragraph.text.strip():
+                    parts.append(paragraph.text.strip())
+            elif isinstance(child, CT_Tbl):
+                table = Table(child, document)
+                rows = []
+                for row in table.rows:
+                    cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
+                    if cells:
+                        rows.append(" | ".join(cells))
+                if rows:
+                    parts.append("\n".join(rows))
         text = "\n\n".join(parts)
     else:
         text = data.decode("utf-8", errors="replace")
@@ -120,7 +134,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                 raise UploadRefused(TOO_DEEP) from exc
         elif fmt == "markdown":
             # heading marks, list markers and emphasis are layout, not words: the summary and the index keep the words only
-            text = re.sub(r"^\s{0,3}#{1,6}\s+", "", text, flags=re.M)
+            text = re.sub(r"^[ \t]{0,3}#{1,6}[ \t]+", "", text, flags=re.M)
             text = _LIST_MARK.sub("", text)
             text = text.replace("**", "").replace("__", "")
     text = text.replace("\r\n", "\n").translate(JOINED_LETTERS).strip()

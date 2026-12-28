@@ -1,0 +1,70 @@
+{
+ "document": "ceat:O-01-U004",
+ "made": "2026-12-28T14:12:04+00:00",
+ "model": "made, 2 of 2 parts read",
+ "entities": [
+  {
+   "id": "entity:ceat:o-01-u004-decision-8b3dc542",
+   "type": "Decision",
+   "name": "And cleared by both the HVAC lead and shift supervisor",
+   "sentence": "Verify main electrical disconnect lockouts are signed off and cleared by both the HVAC lead and shift supervisor.",
+   "by": "code"
+  }
+ ],
+ "links": [
+  {
+   "id": "x-4dba060b45",
+   "source": "ceat:O-01-U004",
+   "target": "entity:ceat:o-01-u004-decision-8b3dc542",
+   "type": "HAS_DECISION",
+   "evidence": "Verify main electrical disconnect lockouts are signed off and cleared by both the HVAC lead and shift supervisor.",
+   "by": "code",
+   "sentences": 1,
+   "status": "proposed",
+   "check": {
+    "verdict": "unsure",
+    "keep": true,
+    "reason": "a name is missing",
+    "by": "model",
+    "at": "2026-12-28T14:12:04+00:00"
+   }
+  }
+ ],
+ "model_counts": {
+  "parts": 2,
+  "parts_read": 2,
+  "entities_proposed": 15,
+  "entities_kept": 0,
+  "links_proposed": 0,
+  "links_kept": 0,
+  "statements_proposed": 0,
+  "statements_kept": 0
+ },
+ "made_by": {
+  "policy": "model_policy.dev-standin.json",
+  "steps": {
+   "extract": {
+    "model": "standin-evidence-v1",
+    "tier": "local",
+    "prompt": "mesh_extract_v6",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 5194,
+    "tokens_out": 150
+   },
+   "verify": {
+    "model": "standin-evidence-v1",
+    "tier": "local",
+    "prompt": "mesh_verify_v2",
+    "made": 2,
+    "blocked": 0,
+    "skipped": 0,
+    "failed": 0,
+    "tokens_in": 1138,
+    "tokens_out": 62
+   }
+  }
+ }
+}

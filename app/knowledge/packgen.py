@@ -301,7 +301,7 @@ def contribution_rows(node: str, pack: dict) -> list[tuple]:
         elif ceiling == "SUM":
             texts, mode = [(doc.get("summary", ""), doc["id"])], "SUM"
         elif ceiling == "RAG":
-            texts, mode = [(c, f"{doc['id']}#{i}") for i, c in enumerate(chunk_text(bodies.get(doc["id"]) or doc.get("body", "")))], "RAG"
+            texts, mode = [(c, f"{doc['id']}#{i}") for i, c in enumerate(chunk_document(bodies.get(doc["id"]) or doc.get("body", "")))], "RAG"
         else:
             texts, mode = [], "LIVE"
         for text, key in texts:
@@ -320,6 +320,161 @@ def chunk_text(body: str, size: int = 600) -> list[str]:
             para = para[cut:].strip()
         if para:
             out.append(para)
+    return out
+
+
+def chunk_document(body: str, size: int = 600) -> list[str]:
+    """Split an uploaded document without separating its section headings, lists, or table rows from their context."""
+    if size < 1:
+        raise ValueError("size must be positive")
+
+    blocks = [block.strip() for block in re.split(r"\n\s*\n", body) if block.strip()]
+    lines_by_block = [[line.strip() for line in block.splitlines() if line.strip()] for block in blocks]
+
+    def table_rows(lines: list[str]) -> list[str] | None:
+        pipe_lines = [line for line in lines if " | " in line or line.startswith("|")]
+        if len(pipe_lines) < 2:
+            return None
+        divider = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$")
+        rows = [line for line in pipe_lines if not divider.fullmatch(line)]
+        return rows or None
+
+    def list_intro(lines: list[str]) -> str | None:
+        if len(lines) != 1 or len(lines[0]) > 120 or not lines[0].endswith(":"):
+            return None
+        return lines[0]
+
+    def is_list(lines: list[str]) -> bool:
+        return len(lines) >= 2 and table_rows(lines) is None
+
+    def is_heading_candidate(lines: list[str]) -> str | None:
+        if len(lines) != 1:
+            return None
+        heading = re.sub(r"^\s{0,3}#{1,6}\s+", "", lines[0]).strip()
+        if not 3 <= len(heading) <= 120 or heading[-1] in ".?!,;":
+            return None
+        if " | " in heading or heading.startswith("|") or re.match(r"(?:[-*+]|\d+[.)])\s+", heading):
+            return None
+        return heading
+
+    candidates = []
+    for index, lines in enumerate(lines_by_block):
+        candidate = is_heading_candidate(lines)
+        if (candidate and list_intro(lines) and index + 1 < len(lines_by_block)
+                and is_list(lines_by_block[index + 1])):
+            candidate = None
+        candidates.append(candidate)
+    headings = [
+        heading if index + 1 < len(candidates) else None
+        for index, heading in enumerate(candidates)
+    ]
+
+    def heading_prefix(heading: str | None) -> str:
+        if not heading:
+            return ""
+        limit = min(100, max(0, min(size // 4, size - 3)))
+        if not limit:
+            return ""
+        if len(heading) > limit:
+            shortened = heading[:limit].rsplit(" ", 1)[0].rstrip()
+            heading = (shortened or heading[:limit]).rstrip() + "..."
+        return f"{heading}: "
+
+    def split_at_words(text: str, budget: int) -> list[str]:
+        words = text.split()
+        chunks: list[str] = []
+        current = ""
+        for word in words:
+            if current and len(current) + 1 + len(word) > budget:
+                chunks.append(current)
+                current = word
+            else:
+                current = f"{current} {word}".strip()
+        if current:
+            chunks.append(current)
+        return chunks
+
+    def prose_chunks(text: str, prefix: str) -> list[str]:
+        budget = max(1, size - len(prefix))
+        sentences = [sentence.strip() for sentence in re.split(r"(?<=\.)\s+", " ".join(text.split())) if sentence.strip()]
+        chunks: list[str] = []
+        current = ""
+        for sentence in sentences:
+            pieces = split_at_words(sentence, budget) if len(sentence) > budget else [sentence]
+            for piece in pieces:
+                if current and len(current) + 1 + len(piece) > budget:
+                    chunks.append(prefix + current)
+                    current = piece
+                else:
+                    current = f"{current} {piece}".strip()
+        if current:
+            chunks.append(prefix + current)
+        return chunks
+
+    def list_chunks(lines: list[str], prefix: str, intro: str | None) -> list[str]:
+        intro_text = f"{intro}\n" if intro and len(prefix) + len(intro) + 1 < size else ""
+        base = prefix + intro_text
+        chunks: list[str] = []
+        current_lines: list[str] = []
+
+        def render(items: list[str]) -> str:
+            return base + "\n".join(items) if base else "\n".join(items)
+
+        for line in lines:
+            candidate = render([*current_lines, line])
+            if current_lines and len(candidate) > size:
+                chunks.append(render(current_lines))
+                current_lines = [line]
+            else:
+                current_lines.append(line)
+        if current_lines:
+            chunks.append(render(current_lines))
+        return chunks
+
+    def table_chunks(rows: list[str], prefix: str) -> list[str]:
+        header = rows[0]
+        base = f"{prefix}{header}"
+        chunks: list[str] = []
+        current = base
+        for row in rows[1:]:
+            candidate = f"{current}\n{row}"
+            if len(candidate) > size and current != base:
+                chunks.append(current)
+                current = f"{prefix}{header}\n{row}"
+            else:
+                current = candidate
+        if current:
+            chunks.append(current)
+        return chunks
+
+    out: list[str] = []
+    active_heading: str | None = None
+    consumed_intros: set[int] = set()
+    for index, (block, lines) in enumerate(zip(blocks, lines_by_block)):
+        if index in consumed_intros:
+            continue
+        if headings[index]:
+            active_heading = headings[index]
+            continue
+
+        prefix = heading_prefix(active_heading)
+        rows = table_rows(lines)
+        if rows:
+            out.extend(table_chunks(rows, prefix))
+            continue
+        if is_list(lines):
+            intro = None
+            if index > 0 and index - 1 not in consumed_intros and not headings[index - 1]:
+                intro = list_intro(lines_by_block[index - 1])
+                if intro:
+                    consumed_intros.add(index - 1)
+            out.extend(list_chunks(lines, prefix, intro))
+            continue
+
+        if index + 1 < len(blocks) and is_list(lines_by_block[index + 1]) and list_intro(lines):
+            continue
+        out.extend(prose_chunks(block, prefix))
+
     return out
 
 

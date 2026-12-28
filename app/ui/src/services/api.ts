@@ -400,6 +400,28 @@ export interface UploadSuggestion {
   decided_by: 'model' | 'code'
 }
 export const suggestUpload = (form: FormData) => api.post<UploadSuggestion>('/mesh/uploads/suggest', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120_000 })
+export interface UploadUrlSuggestion extends UploadSuggestion { url: string; chars: number }
+export interface AddUploadUrlRequest {
+  url: string
+  node_id: CompanyId
+  datapoint: string
+  kind?: string
+  title?: string
+  tags?: string | string[] | null
+  version?: string | null
+  graph_id?: string | null
+  graph_name?: string | null
+  kind_label?: string | null
+  replaces?: string | null
+  keep_both?: boolean
+  new_item_title?: string | null
+  new_item_area?: string | null
+  synthetic?: boolean
+}
+export const suggestUploadUrl = (payload: { url: string; node_id?: CompanyId; datapoint?: string }) =>
+  api.post<UploadUrlSuggestion>('/mesh/uploads/url/suggest', payload, { timeout: 120_000 })
+export const addUploadUrl = (payload: AddUploadUrlRequest) =>
+  api.post<UploadRecord>('/mesh/uploads/url', payload, { timeout: 300_000 })
 export interface GraphTemplate { template: unknown; own: boolean; suggested: unknown; fields: Record<string, Record<string, string>>; can_change: boolean }
 // the JSON structure of a context graph: its own when one is kept with it, else the standard one. Without an id, the standard one
 export const getGraphTemplate = (graphId?: string) => api.get<GraphTemplate>('/mesh/uploads/json-templates', { params: graphId ? { graph_id: graphId } : {} })

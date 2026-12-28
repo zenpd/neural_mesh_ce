@@ -828,6 +828,99 @@ def test_rebuilding_one_pack_keeps_the_index_rows_of_uploads_in_the_other_packs(
     packgen.rebuild_domain_pack("ceat", "operations", build_vectors=False)
 
 
+def test_uploaded_markdown_rag_search_returns_deep_list_and_table_passages(mesh, monkeypatch):
+    from knowledge import packgen
+    from mcp_nodes import knowledge_view
+    from mcp_nodes.search import search_node
+    from services import uploads
+
+    assert mesh.orchestrator.backend is None
+    monkeypatch.setattr(uploads, "extract_record", lambda *args: None)
+    monkeypatch.setattr(knowledge_view.embedder, "available", lambda: False)
+    filler = "Routine inspection keeps equipment records current and prevents avoidable line delays. " * 10
+    list_items = [
+        f"- ITEM-{index:02d} inspect the cyan bypass pressure gauge before restarting the pump."
+        for index in range(10)
+    ]
+    table_rows = [
+        f"| SENSOR-{index:02d} | vibration limit is {index + 10} units during cold startup and inspection |"
+        for index in range(10)
+    ]
+    text = (
+        "## Bearing inspection\n\n"
+        f"Paragraph one describes receiving checks. {filler}\n\n"
+        f"Paragraph two records ORBIT-AXLE calibration limits. {filler}\n\n"
+        f"Paragraph three records NIGHT-SHIFT vibration checks. {filler}\n\n"
+        "## Pump restart\n\nRequired checks:\n\n"
+        + "\n".join(list_items)
+        + "\n\n## Vibration limits\n\n| Component | Limit |\n|---|---|\n"
+        + "\n".join(table_rows)
+    )
+    saved_doc_id = None
+    try:
+        saved = uploads.add_upload(
+            mesh,
+            {"company": "CEAT"},
+            "ceat",
+            "O-01",
+            "note",
+            "Invented maintenance notes",
+            "invented_maintenance.md",
+            text.encode("utf-8"),
+            tags=["invented", "maintenance"],
+            build_vectors=False,
+            synthetic=True,
+        )
+        saved_doc_id = saved["document"]["id"]
+        config = load_node_config("ceat", DATA)
+        caller = CallerContext("rag-test-user", "CEAT", frozenset({"group_user"}), "problem_solving")
+        questions = [
+            ("Bearing inspection ORBIT-AXLE calibration limits", "ORBIT-AXLE", "Bearing inspection: "),
+            ("Bearing inspection NIGHT-SHIFT vibration checks", "NIGHT-SHIFT", "Bearing inspection: "),
+        ]
+        questions.extend(
+            (f"Pump restart ITEM-{index:02d} cyan bypass pressure gauge", f"ITEM-{index:02d}",
+             "Pump restart: Required checks:\n")
+            for index in range(10)
+        )
+        questions.extend(
+            (f"Vibration limits SENSOR-{index:02d} cold startup vibration", f"SENSOR-{index:02d}",
+             "Vibration limits: | Component | Limit |")
+            for index in range(10)
+        )
+
+        def top_results():
+            return [
+                search_node(config, caller, question, "problem_solving")["results"]
+                for question, _, _ in questions
+            ]
+
+        after = top_results()
+        pack = json.loads((DATA / "ceat" / "packs" / "operations" / "pack.json").read_text())
+        with monkeypatch.context() as baseline:
+            baseline.setattr(packgen, "chunk_document", packgen.chunk_text)
+            packgen.write_index_rows("ceat", pack)
+            before = top_results()
+        packgen.write_index_rows("ceat", pack)
+
+        def expected_top_hits(results):
+            return sum(
+                bool(found)
+                and found[0]["doc_id"].startswith(saved_doc_id + "#")
+                and marker in found[0]["text"]
+                and found[0]["text"].startswith(context)
+                for found, (_, marker, context) in zip(results, questions)
+            )
+
+        assert expected_top_hits(before) == 0
+        assert expected_top_hits(after) == len(questions)
+    finally:
+        if saved_doc_id:
+            local_id = saved_doc_id.split(":", 1)[1]
+            (DATA / "ceat" / "contributions" / f"{local_id}.json").unlink(missing_ok=True)
+            packgen.rebuild_domain_pack("ceat", "operations", build_vectors=False)
+
+
 def test_the_form_is_filled_from_the_file_and_nothing_is_kept(mesh):
     client = TestClient(app)
     labels = [d["label"] for n, d in mesh.mesh.graph.nodes(data=True) if d.get("type") == "Concept" and d.get("label")][:3]

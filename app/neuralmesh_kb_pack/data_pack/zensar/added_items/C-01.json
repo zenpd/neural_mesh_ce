@@ -1,0 +1,14 @@
+{
+  "code": "C-01",
+  "title": "Facility Power and Safety SOPs",
+  "sensitivity": "Restricted",
+  "ceiling": "MD",
+  "never_leave": true,
+  "owner_role": "Node owner",
+  "synthetic": false,
+  "added": {
+    "by_role": "Mesh admin",
+    "by_company": "zensar",
+    "at": "2026-12-28T12:34:16+00:00"
+  }
+}

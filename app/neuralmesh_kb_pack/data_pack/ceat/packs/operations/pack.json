@@ -119,6 +119,35 @@
         "concept:near-miss-pattern",
         "concept:recurring-pattern"
       ]
+    },
+    {
+      "id": "ceat:O-01-U003",
+      "datapoint": "ceat:O-01",
+      "title": "Server Hall Power and Chiller Operations Manual",
+      "kind": "sop",
+      "version": "2026-12-28",
+      "tags": [],
+      "summary": "Server Hall Power and Chiller Operations Manual Standard Operating Procedure (`SOP-DC-402`) covering standby diesel power, battery room air handling, precision chilled-water loops, containment airflow, fire-agent interlocks, and critical threshold audits for enterprise server halls.",
+      "concepts": [
+        "concept:integration-checklist",
+        "concept:materials-handling"
+      ],
+      "body_file": "contributions/O-01-U003.json"
+    },
+    {
+      "id": "ceat:O-01-U004",
+      "datapoint": "ceat:O-01",
+      "title": "Server Hall Power and Chiller Operations Manual",
+      "kind": "sop",
+      "version": "2026-12-28",
+      "tags": [],
+      "summary": "Server Hall Power and Chiller Operations Manual Standard Operating Procedure (`SOP-DC-402`) covering standby diesel power, battery room air handling, precision chilled-water loops, containment airflow, fire-agent interlocks, and critical threshold audits for enterprise server halls.",
+      "supersedes": "ceat:O-01-U003",
+      "concepts": [
+        "concept:integration-checklist",
+        "concept:materials-handling"
+      ],
+      "body_file": "contributions/O-01-U004.json"
     }
   ]
 }

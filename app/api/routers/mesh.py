@@ -57,6 +57,30 @@ class IntroRequest(BaseModel):
     justification: str = Field(min_length=10, max_length=500)
 
 
+class UrlUploadSuggestionRequest(BaseModel):
+    url: str
+    node_id: str | None = None
+    datapoint: str | None = None
+
+
+class UrlUploadRequest(BaseModel):
+    url: str
+    node_id: str
+    datapoint: str
+    kind: str = "auto"
+    title: str = ""
+    tags: str | list[str] | None = None
+    version: str | None = None
+    graph_id: str | None = None
+    graph_name: str | None = None
+    kind_label: str | None = None
+    replaces: str | None = None
+    keep_both: bool = False
+    new_item_title: str | None = None
+    new_item_area: str | None = None
+    synthetic: bool = False
+
+
 class ApprovalReviewRequest(BaseModel):
     decision: Literal["approve", "deny"]
     hours: int = Field(default=24, ge=1, le=168)
@@ -808,6 +832,49 @@ async def suggest_upload(file: UploadFile = File(...), node_id: str = Form(""), 
         return await asyncio.to_thread(uploads.suggest, rt, file.filename or "upload.txt", data, node_id or None, datapoint or None)
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+
+
+@router.post("/uploads/url/suggest")
+async def suggest_upload_url(body: UrlUploadSuggestionRequest,
+                             user: dict = Depends(require_role("mesh_admin"))) -> dict:
+    from services import uploads, url_ingest
+    rt = await asyncio.to_thread(runtime)
+    try:
+        source_url, filename, data = await asyncio.to_thread(url_ingest.fetch_official_url, body.url)
+        suggestion = await asyncio.to_thread(
+            uploads.suggest, rt, filename, data, body.node_id or None, body.datapoint or None,
+        )
+    except uploads.UploadRefused as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return {**suggestion, "url": source_url, "chars": suggestion["chars"]}
+
+
+@router.post("/uploads/url", status_code=status.HTTP_201_CREATED)
+async def add_upload_url(body: UrlUploadRequest,
+                         user: dict = Depends(require_role("mesh_admin"))) -> dict:
+    from services import uploads, url_ingest
+    rt = await asyncio.to_thread(runtime)
+    try:
+        source_url, filename, data = await asyncio.to_thread(url_ingest.fetch_official_url, body.url)
+        record = await asyncio.to_thread(
+            uploads.add_upload,
+            rt, user, body.node_id, body.datapoint, body.kind, body.title, filename, data,
+            body.tags, body.version or None, True, body.graph_id or None, body.graph_name or None,
+            body.kind_label or None, body.new_item_title or None, body.new_item_area or None,
+            synthetic=body.synthetic, source_id=source_url, replaces=body.replaces or None,
+            keep_both=body.keep_both,
+        )
+    except uploads.UploadRefused as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    refreshed = await rt.refresh_from_nodes()
+    await _describe_again(rt, [record["context_graph"]["id"]])
+    company, roles = _person(user)
+    graph = None
+    try:
+        graph = await asyncio.to_thread(uploads.graph_of, rt, record["document"]["id"], company, roles)
+    except KeyError:
+        pass
+    return {**record, "refresh": refreshed.get(record["node_id"], ""), "graph": graph}
 
 
 @router.post("/uploads/formats", status_code=status.HTTP_201_CREATED)

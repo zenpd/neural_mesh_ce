@@ -1,13 +1,12 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Braces, Check, Copy, Download, FilePlus2, FileUp, FolderUp, LoaderCircle, Pencil, RefreshCw, Upload, X, Search, Trash2, Waypoints } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Braces, Check, Copy, Download, FilePlus2, FileUp, FolderUp, LoaderCircle, Network, Pencil, RefreshCw, Upload, X, Search, Trash2, Waypoints } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import MeshGraphExplorer, { TYPE_COLOURS } from '../components/MeshGraphExplorer'
-import { addUpload, addUploads, checkGraph, checkUploads, clearContextGraph, decideLink, describeGraph, downloadContextGraph, dropContextGraph, dropIngestedGraph, getContextGraph, getGraphEntity, getIngestedGraph, getIngestedGraphs, getIngestedGraphView, getIngestSample, getMeshNodes, getGraphTemplate, getUploadItems, getUploads, ingestGraph, keepInput, removeUpload, renderJsonTemplate, searchGraph, suggestUpload } from '../services/api'
-import type { BatchPlan, BatchResult, CompanyId, ContextGraphSummary, GraphDescription, ExportFormat, UploadSuggestion, ContextGraphView, GraphEntity, GraphSearchResult, IngestedGraphSummary, IngestRefusal, IngestResult, MeshNodeInfo, NewItemArea, UploadItem, UploadRecord } from '../services/api'
+import { addUpload, addUploadUrl, addUploads, checkGraph, checkUploads, clearContextGraph, decideLink, describeGraph, downloadContextGraph, dropContextGraph, dropIngestedGraph, getContextGraph, getGraphEntity, getIngestedGraph, getIngestedGraphs, getIngestedGraphView, getIngestSample, getMeshNodes, getGraphTemplate, getUploadItems, getUploads, ingestGraph, keepInput, removeUpload, renderJsonTemplate, searchGraph, suggestUpload, suggestUploadUrl } from '../services/api'
+import type { AddUploadUrlRequest, BatchPlan, BatchResult, CompanyId, ContextGraphSummary, GraphDescription, ExportFormat, UploadSuggestion, UploadUrlSuggestion, ContextGraphView, GraphEntity, GraphSearchResult, IngestedGraphSummary, IngestRefusal, IngestResult, MeshNodeInfo, NewItemArea, UploadItem, UploadRecord } from '../services/api'
 import { formatDateTime, linkWords, sharingWords, typeWords } from '../lib/format'
 
-type Tab = 'inputs' | 'upload'
 interface Focus { graph: string; doc: string | null }
 const KIND_WORDS: Record<string, string> = {
   sop: 'Procedure', rca: 'Root cause analysis', playbook: 'Playbook', post_mortem: 'Post-mortem', standard: 'Standard', report: 'Report',
@@ -75,10 +74,14 @@ const mostLinked = (view: ContextGraphView) => {
   return [...new Set([...hubs, ...hubs.flatMap((hub) => byDegree(near.get(hub) ?? []))])].slice(0, START_MOST_LINKED)
 }
 
-export default function ContextGraphPage() {
+export default function ContextGraphPage({ mode = 'graphs' }: { mode?: 'graphs' | 'ingest' }) {
   const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const routeState = location.state as { addTarget?: string; focusGraphId?: string } | null
+  const addTarget = mode === 'ingest' ? routeState?.addTarget ?? null : null
+  const focusGraphId = mode === 'graphs' ? routeState?.focusGraphId ?? null : null
   const isAdmin = user?.roles.includes('mesh_admin') ?? false
-  const [tab, setTab] = useState<Tab>('inputs')
   const [uploads, setUploads] = useState<UploadRecord[]>([])
   const [graphs, setGraphs] = useState<ContextGraphSummary[]>([])
   const [ingested, setIngested] = useState<IngestedGraphSummary[]>([])
@@ -88,7 +91,6 @@ export default function ContextGraphPage() {
   const [error, setError] = useState('')
   const [focus, setFocus] = useState<Focus | null>(null)
   const clearFocus = useCallback(() => setFocus(null), [])
-  const [addTarget, setAddTarget] = useState<string | null>(null) // the graph chosen with "Upload input to this graph"
 
   const load = async () => {
     setLoading(true)
@@ -108,21 +110,25 @@ export default function ContextGraphPage() {
     }
   }
   useEffect(() => { void load() }, [])
+  useEffect(() => {
+    if (mode === 'graphs' && !loading && focusGraphId) {
+      setFocus({ graph: focusGraphId, doc: null })
+      navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null })
+    }
+  }, [mode, loading, focusGraphId, navigate, location.pathname, location.search, location.hash])
 
   return (
     <div className="mesh-data-page">
       <header className="mesh-page-heading">
-        <div><div className="mesh-eyebrow">Knowledge in the graph</div><h1>Context graph</h1><p>The inputs uploaded into the mesh and the graphs ingested as JSON, with the part of the graph each one made. One search finds them and the topics, skills and documents you may see.</p></div>
-        <button type="button" className="mesh-outline-action" onClick={() => void load()} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh</button>
+        {mode === 'ingest'
+          ? <div><div className="mesh-eyebrow">Generic data intake</div><h1>Data ingest</h1><p>Upload files (.txt, .md, .csv, .json, .pdf, .docx), folders, zips, or graph JSON once to update both the search index (Vector &amp; Keyword DB) and the Context graph.</p></div>
+          : <><div><div className="mesh-eyebrow">Knowledge in the graph</div><h1>Context graph</h1><p>The inputs uploaded into the mesh and the graphs ingested as JSON, with the part of the graph each one made. One search finds them and the topics, skills and documents you may see.</p></div>
+            <button type="button" className="mesh-outline-action" onClick={() => void load()} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh</button></>}
       </header>
       {error && <div role="alert" className="mesh-alert error">{error}</div>}
-      <div className="mesh-tabs" role="tablist" aria-label="Context graph views">
-        <button type="button" role="tab" aria-selected={tab === 'inputs'} className={tab === 'inputs' ? 'active' : ''} onClick={() => setTab('inputs')}><Waypoints size={15} />Uploaded graphs <span>{graphs.length + ingested.filter((g) => !correctionOf(g, graphs)).length}</span></button>
-        <button type="button" role="tab" aria-selected={tab === 'upload'} className={tab === 'upload' ? 'active' : ''} onClick={() => setTab('upload')}><FileUp size={15} />Upload input</button>
-      </div>
-      {tab === 'inputs' && <UploadsTab uploads={uploads} graphs={graphs} ingested={ingested} loading={loading} isAdmin={isAdmin} company={user?.company ?? ''} focus={focus} onFocusUsed={clearFocus} onChanged={() => void load()} onAddTo={(graphId) => { setAddTarget(graphId); setTab('upload') }} />}
-      {tab === 'upload' && <UploadInputTab isAdmin={isAdmin} companyName={user?.company_name ?? ''} graphs={graphs} ingested={ingested} initialGraph={addTarget}
-        onSaved={() => { setAddTarget(null); void load() }} onOpen={(graphId) => { setFocus({ graph: graphId, doc: null }); setTab('inputs') }} />}
+      {mode === 'graphs' && <UploadsTab uploads={uploads} graphs={graphs} ingested={ingested} loading={loading} isAdmin={isAdmin} company={user?.company ?? ''} focus={focus} onFocusUsed={clearFocus} onChanged={() => void load()} onAddTo={(graphId) => navigate('/data-ingest', { state: { addTarget: graphId } })} />}
+      {mode === 'ingest' && <UploadInputTab isAdmin={isAdmin} companyName={user?.company_name ?? ''} graphs={graphs} ingested={ingested} initialGraph={addTarget}
+        onSaved={() => { void load() }} onOpen={(graphId) => navigate('/context-graph', { state: { focusGraphId: graphId } })} />}
     </div>
   )
 }
@@ -444,21 +450,33 @@ const fitWords = (s: UploadSuggestion) => {
 // and held. Add to the graph or Append to the graph then keeps what the form holds: the file, the JSON, or both
 type Checked = { kind: 'upload'; record: UploadRecord } | { kind: 'ingested'; result: IngestResult } | { kind: 'batch'; result: BatchResult }
 interface Held { text: string; name: string; result: IngestResult } // a graph JSON that passed the check and is not kept yet
+type IngestSource = 'files' | 'website' | 'json'
 
 function UploadInputTab({ isAdmin, companyName, graphs, ingested, initialGraph, onSaved, onOpen }: { isAdmin: boolean; companyName: string; graphs: ContextGraphSummary[]; ingested: IngestedGraphSummary[]; initialGraph: string | null; onSaved: () => void; onOpen: (graphId: string) => void }) {
+  const [source, setSource] = useState<IngestSource>(isAdmin ? 'files' : 'json')
+  const activeSource = isAdmin ? source : 'json'
   const [pasting, setPasting] = useState<{ text: string; name: string } | null>(null) // the JSON box is open
   const [held, setHeld] = useState<Held | null>(null)
   const [handoff, setHandoff] = useState<File | null>(null) // a document chosen in the JSON box, read by the form
   const [checked, setChecked] = useState<Checked | null>(null) // what was just kept, shown below the form for a quick check
   return <>
+    <div className="mesh-tabs" role="tablist" aria-label="Source picker">
+      {isAdmin && <>
+        <button type="button" role="tab" aria-selected={activeSource === 'files'} className={activeSource === 'files' ? 'active' : ''} onClick={() => setSource('files')}><FileUp size={15} />Files / Folder / Zip</button>
+        <button type="button" role="tab" aria-selected={activeSource === 'website'} className={activeSource === 'website' ? 'active' : ''} onClick={() => setSource('website')}><Network size={15} />Website URL</button>
+      </>}
+      <button type="button" role="tab" aria-selected={activeSource === 'json'} className={activeSource === 'json' ? 'active' : ''} onClick={() => setSource('json')}><Braces size={15} />Graph JSON</button>
+    </div>
     {pasting && <IngestTab companyName={companyName} isAdmin={isAdmin} initialText={pasting.text} initialName={pasting.name}
       onChecked={(text, name, result) => { setHeld({ text, name, result }); setPasting(null) }} onCancel={() => setPasting(null)}
       onDocument={isAdmin ? (file) => { setHandoff(file); setPasting(null) } : undefined} />}
-    <div hidden={Boolean(pasting)}>{/* kept while the JSON box is open, so the file and the filled fields stay */}
-      <UploadTab isAdmin={isAdmin} graphs={graphs} ingested={ingested} initialGraph={initialGraph} initialFile={handoff} held={held}
+    {activeSource === 'json' && !pasting && !held && <IngestTab companyName={companyName} isAdmin={isAdmin} initialText="" initialName=""
+      onChecked={(text, name, result) => setHeld({ text, name, result })} onCancel={isAdmin ? () => setSource('files') : undefined} />}
+    {(activeSource !== 'json' || Boolean(held) || Boolean(pasting)) && <div hidden={Boolean(pasting)}>{/* kept while the JSON box is open, so the file and the filled fields stay */}
+      <UploadTab sourceMode={activeSource} isAdmin={isAdmin} graphs={graphs} ingested={ingested} initialGraph={initialGraph} initialFile={handoff} held={held}
         onPasteJson={(text, name) => { setHandoff(null); setPasting({ text, name }) }} onRemoveJson={() => setHeld(null)}
         onSaved={(what, keepJson) => { setChecked(what); if (!keepJson) setHeld(null); onSaved() }} />
-    </div>
+    </div>}
     {checked && (checked.kind === 'batch' ? <BatchOutcome result={checked.result} onOpen={onOpen} /> : <QuickCheck checked={checked} onOpen={onOpen} />)}
   </>
 }
@@ -576,7 +594,7 @@ function QuickCheck({ checked, onOpen }: { checked: Exclude<Checked, { kind: 'ba
   )
 }
 
-function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held, onPasteJson, onRemoveJson, onSaved }: { isAdmin: boolean; graphs: ContextGraphSummary[]; ingested: IngestedGraphSummary[]; initialGraph: string | null; initialFile: File | null; held: Held | null; onPasteJson: (text: string, name: string) => void; onRemoveJson: () => void; onSaved: (what: Checked, keepJson?: boolean) => void }) {
+function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initialFile, held, onPasteJson, onRemoveJson, onSaved }: { sourceMode: IngestSource; isAdmin: boolean; graphs: ContextGraphSummary[]; ingested: IngestedGraphSummary[]; initialGraph: string | null; initialFile: File | null; held: Held | null; onPasteJson: (text: string, name: string) => void; onRemoveJson: () => void; onSaved: (what: Checked, keepJson?: boolean) => void }) {
   const [nodes, setNodes] = useState<MeshNodeInfo[]>([])
   const [nodeId, setNodeId] = useState<CompanyId>('')
   const [items, setItems] = useState<UploadItem[]>([])
@@ -617,11 +635,17 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
   const [said, setSaid] = useState<{ about: string; replace: boolean } | null>(null)
   const [code, setCode] = useState('')
   const [graphChoice, setGraphChoice] = useState(initialGraph && graphs.some((g) => g.id === initialGraph && g.inputs > 0) ? initialGraph : '') // the graph Append to the graph adds to
+  useEffect(() => {
+    if (initialGraph && graphs.some((graph) => graph.id === initialGraph && graph.inputs > 0)) setGraphChoice(initialGraph)
+  }, [graphs, initialGraph])
   const [graphName, setGraphName] = useState('')
   const [title, setTitle] = useState('')
   const [tags, setTags] = useState('')
   const [sourceId, setSourceId] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [websiteUrl, setWebsiteUrl] = useState('')
+  const [urlSuggestion, setUrlSuggestion] = useState<UploadUrlSuggestion | null>(null)
+  const [urlReading, setUrlReading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [suggestion, setSuggestion] = useState<UploadSuggestion | null>(null) // what the file says about itself, read before the upload
@@ -630,6 +654,18 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
   const offered = useRef<UploadSuggestion | null>(null) // the last suggestion put into the fields. It stays when a file is taken away or cannot be read
   const fileInput = useRef<HTMLInputElement>(null)
   const folderInput = useRef<HTMLInputElement | null>(null)
+  useEffect(() => {
+    reads.current += 1
+    setFile(null)
+    setSuggestion(null)
+    setUrlSuggestion(null)
+    setWebsiteUrl('')
+    setUrlReading(false)
+    setReading(false)
+    setBatch(null)
+    setPlan(null)
+    setError('')
+  }, [sourceMode])
   // many files, a folder or one zip: checked by the server before anything is kept
   const [batch, setBatch] = useState<{ files: File[]; paths: string[]; label: string } | null>(null)
   const [plan, setPlan] = useState<BatchPlan | null>(null)
@@ -698,6 +734,17 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     }
     readDocument(picked, ++reads.current)
   }
+  const applySuggestion = (data: UploadSuggestion) => {
+    const last = offered.current
+    setTitle((t) => (!t || t === last?.title || Object.values(last?.earlier ?? {}).some((e) => e.title === t) ? data.title : t))
+    setTags((t) => (!t || t === last?.tags.join(', ') ? data.tags.join(', ') : t))
+    const lastSuggested = last ? (last.graph.mode === 'append' ? last.graph.id ?? '' : NEW_GRAPH) : ''
+    const follows = (c: string) => !c || c === lastSuggested
+    setGraphChoice((c) => (follows(c) ? (data.graph.mode === 'append' && data.graph.id ? data.graph.id : NEW_GRAPH) : c))
+    setGraphName((n) => (!n || n === last?.graph.name ? (data.graph.mode === 'new' ? data.graph.name : '') : n))
+    offered.current = data
+    setSuggestion(data)
+  }
   const readDocument = (picked: File | null, read: number) => {
     setFile(picked)
     setSuggestion(null)
@@ -711,19 +758,27 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     setError('')
     suggestUpload(form).then(({ data }) => {
       if (read !== reads.current) return
-      // a field still empty, or still holding the last suggestion, takes the new one. A field the person typed in stays
-      const last = offered.current
-      setTitle((t) => (!t || t === last?.title || Object.values(last?.earlier ?? {}).some((e) => e.title === t) ? data.title : t))
-      setTags((t) => (!t || t === last?.tags.join(', ') ? data.tags.join(', ') : t))
-      // a graph the person chose stays chosen: only an empty choice, or the one the last file suggested, follows the new file
-      const lastSuggested = last ? (last.graph.mode === 'append' ? last.graph.id ?? '' : NEW_GRAPH) : ''
-      const follows = (c: string) => !c || c === lastSuggested
-      setGraphChoice((c) => (follows(c) ? (data.graph.mode === 'append' && data.graph.id ? data.graph.id : NEW_GRAPH) : c))
-      setGraphName((n) => (!n || n === last?.graph.name ? (data.graph.mode === 'new' ? data.graph.name : '') : n))
-      offered.current = data
-      setSuggestion(data)
+      applySuggestion(data)
     }).catch((reason) => { if (read === reads.current) setError(detail(reason, 'The file could not be read.')) })
       .finally(() => { if (read === reads.current) setReading(false) })
+  }
+  const readWebsite = async () => {
+    if (!websiteUrl.trim() || !nodeId || !code || urlReading) return
+    const read = ++reads.current
+    setUrlReading(true)
+    setUrlSuggestion(null)
+    setSuggestion(null)
+    setError('')
+    try {
+      const { data } = await suggestUploadUrl({ url: websiteUrl.trim(), node_id: nodeId, datapoint: code })
+      if (read !== reads.current) return
+      setUrlSuggestion(data)
+      applySuggestion(data)
+    } catch (reason) {
+      if (read === reads.current) setError(detail(reason, 'The webpage could not be read.'))
+    } finally {
+      if (read === reads.current) setUrlReading(false)
+    }
   }
   useEffect(() => { // a document chosen on the JSON form is read here, and shown in the File field
     if (!initialFile) return
@@ -760,7 +815,8 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
   const item = items.find((i) => i.code === code)
   const open = isAdmin ? graphs.filter((g) => g.inputs > 0) : [] // graphs made from documents: only a mesh admin adds to them
   const chosen = open.find((g) => g.id === graphChoice)
-  const jsonOnly = !file && Boolean(held) // the form holds a checked JSON and no file
+  const hasUploadSource = Boolean(file) || (sourceMode === 'website' && Boolean(urlSuggestion))
+  const jsonOnly = sourceMode !== 'website' && !file && Boolean(held) // the form holds a checked JSON and no file
   const replaceable = ingested.filter((g) => g.can_change && !g.corrects) // graphs ingested as JSON that this person may replace
   const chosenKept = jsonOnly ? replaceable.find((g) => g.id === graphChoice) : undefined
   useEffect(() => { // a checked JSON fills the company and the context graph, unless a file already decided them
@@ -772,7 +828,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     else { setGraphChoice(NEW_GRAPH); setGraphName(g.name) }
   }, [held])
   const isNewItem = code === NEW_ITEM
-  const earlier = file && !batch ? suggestion?.earlier?.[nodeId] ?? null : null // a file is a version of a document of its own company only
+  const earlier = hasUploadSource && !batch ? suggestion?.earlier?.[nodeId] ?? null : null // an input is a version of a document of its own company only
   const newer = batch && plan ? plan.entries.filter((x) => x.replaces) : [] // the files of a folder that look like a new version
   const about = earlier && earlier.match !== 'same' ? earlier.id : newer.length ? batchKey : ''
   const answer = about && said?.about === about ? said.replace : null
@@ -795,12 +851,12 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     }).catch(() => undefined)
     return () => { stale = true }
   }, [chosenId])
-  const ready = Boolean(file && !reading && !replacing && !undecided && nodeId && code && (!isNewItem || (newItemTitle.trim().length >= 3 && newItemArea))
+  const ready = Boolean(hasUploadSource && !reading && !urlReading && !replacing && !undecided && nodeId && code && (!isNewItem || (newItemTitle.trim().length >= 3 && newItemArea))
     && (!(edited && canChange) || templateOk)) // the template is sent only when it was changed here, so only then it has to be a JSON object
   const isNewGraph = graphChoice === NEW_GRAPH
   const oneGraph = batch && plan && plan.graphs.length === 1 ? plan.graphs[0] : null // a set that makes one graph may carry a JSON and a typed name
   const graphNamePending = batchGraphText !== null && (!batchGraphText.trim() || (batchGraphText.trim() !== batchGraph && batchGraphText.trim() !== oneGraph?.name)) // typed and not checked yet, or emptied
-  const canAdd = batch ? Boolean(plan && plan.ok > 0 && !planning && !undecided && (code !== NEW_ITEM || batchItem === newItemTitle.trim()) && !graphNamePending) : (replacing && !reading) || (isNewGraph && Boolean(graphName.trim()) && (ready || jsonOnly))
+  const canAdd = batch ? Boolean(plan && plan.ok > 0 && !planning && !undecided && (code !== NEW_ITEM || batchItem === newItemTitle.trim()) && !graphNamePending) : (replacing && !reading && !urlReading) || (isNewGraph && Boolean(graphName.trim()) && (ready || jsonOnly))
   const canAppend = !batch && ((ready && Boolean(chosen)) || (jsonOnly && Boolean(chosen || chosenKept)))
   // the checked JSON as it is kept: the form's company and graph name win, and graph_id names the graph it replaces or corrects
   const jsonText = (graphId: string | null, name: string | null) => {
@@ -838,6 +894,51 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
         onSaved({ kind: 'batch', result: data }, true)
       } catch (reason) {
         setError(detail(reason, 'The files were not kept.'))
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+    if (sourceMode === 'website' && urlSuggestion) {
+      const payload: AddUploadUrlRequest = {
+        url: urlSuggestion.url,
+        node_id: nodeId,
+        datapoint: replacing ? earlier!.item : code,
+        kind: suggestion?.kind.kind ?? 'auto',
+        title,
+        tags,
+        ...(suggestion?.kind.kind === 'other' ? { kind_label: suggestion.kind.label } : {}),
+      }
+      if (replacing) payload.replaces = earlier!.id
+      else {
+        payload.keep_both = true
+        if (isNewItem) { payload.new_item_title = newItemTitle.trim(); payload.new_item_area = newItemArea }
+        if (mode === 'add') payload.graph_name = graphName.trim()
+        else payload.graph_id = graphChoice
+      }
+      setBusy(true)
+      setError('')
+      try {
+        const { data } = await addUploadUrl(payload)
+        if (mode === 'add') { setGraphName(''); setGraphChoice(data.context_graph.id) }
+        if (data.new_item) { setCode(data.new_item.code); setNewItemTitle(''); setItemsLoaded((n) => n + 1) }
+        setUrlSuggestion(null)
+        setSuggestion(null)
+        setWebsiteUrl('')
+        setTitle('')
+        setTags('')
+        reads.current += 1
+        if (!held) { onSaved({ kind: 'upload', record: data }); return }
+        try {
+          const { data: kept } = await ingestGraph(jsonText(data.context_graph.id, data.context_graph.name))
+          onSaved({ kind: 'ingested', result: kept })
+        } catch (reason) {
+          onSaved({ kind: 'upload', record: data }, true)
+          setGraphChoice(data.context_graph.id)
+          setError(`The webpage was kept in "${data.context_graph.name}", but your JSON was not. ${refusalWords(reason)} Change the JSON, then press Append to the graph with this graph chosen.`)
+        }
+      } catch (reason) {
+        setError(detail(reason, 'The webpage was not kept.'))
       } finally {
         setBusy(false)
       }
@@ -902,19 +1003,39 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     <section className="mesh-section-panel">
       <form className="context-form" onSubmit={(event) => { event.preventDefault(); void submit(canAdd ? 'add' : 'append') }} aria-label="Upload input">
         <div className="context-file-field">
-          <label htmlFor="context-file">File</label>
-          <div className="context-file-row">
-            <input ref={fileInput} id="context-file" className="mesh-field" type="file" accept={isAdmin ? '.txt,.md,.csv,.json,.pdf,.docx,.zip' : '.json,application/json'} multiple={isAdmin} onChange={(event) => (isAdmin ? chooseFiles(event.target.files) : chooseFile(event.target.files?.[0] ?? null))} />
-            {isAdmin && <>
-              <label className="mesh-outline-action" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><FolderUp size={15} aria-hidden />Choose a folder<input ref={(el) => { folderInput.current = el; if (el) { el.setAttribute('webkitdirectory', ''); el.setAttribute('directory', '') } }} type="file" multiple hidden onChange={(event) => chooseFiles(event.target.files, true)} /></label>
-              {batch && <button type="button" className="mesh-outline-action" onClick={clearBatch}><X size={15} aria-hidden />Clear the files</button>}
-            </>}
-          </div>
-          <span>{batch ? (planning ? `Reading ${batch.label}` : plan ? `Read ${batch.label}: ${plural(plan.ok, 'file')} for ${plural(plan.graphs.length, 'context graph')}${plan.refused ? `, ${plural(plan.refused, 'file')} cannot be kept` : ''}. Each subfolder is one graph` : code ? `Chosen: ${batch.label}` : `Chosen: ${batch.label}. Choose the catalogue item, then the files are checked`)
-            : reading ? 'Reading the file' : suggestion
-            ? `Read from the file${suggestion.decided_by === 'model' ? ' and confirmed by the model' : ''}: kind ${KIND_WORDS[suggestion.kind.kind] ?? suggestion.kind.label ?? suggestion.kind.kind}, ${suggestion.concepts.length || 'no known'} ${suggestion.concepts.length === 1 ? 'concept' : 'concepts'}. ${replacing ? 'It takes the place of the earlier version' : suggestion.graph.mode === 'append' ? `It fits the context graph "${suggestion.graph.name}"${fitWords(suggestion)}` : 'No existing context graph fits, so it starts a new one'}. Every field below can be changed`
-            : !isAdmin ? 'A graph JSON (.json) with nodes and edges. A mesh admin uploads documents'
-            : 'A document (.txt, .md, .csv, .json, .pdf or .docx, up to 20 MB), several documents, a .zip of a folder, or a graph JSON with nodes and edges'}</span>
+          {sourceMode === 'website' ? <>
+            <label htmlFor="official-website-url">Official website URL</label>
+            <div className="context-file-row">
+              <input key="official-website-url" id="official-website-url" className="mesh-field" type="url" placeholder="https://..." value={websiteUrl} onChange={(event) => {
+                reads.current += 1
+                setWebsiteUrl(event.target.value)
+                setUrlSuggestion(null)
+                setSuggestion(null)
+                setUrlReading(false)
+                setError('')
+              }} />
+              <button type="button" className="mesh-primary-action" disabled={!websiteUrl.trim() || !nodeId || !code || urlReading || busy} onClick={() => void readWebsite()}>
+                {urlReading ? <LoaderCircle size={15} className="animate-spin" /> : <Network size={15} />}{urlReading ? 'Reading URL' : 'Read URL'}
+              </button>
+            </div>
+            <span>{urlSuggestion ? `Read from the official website${suggestion?.decided_by === 'model' ? ' and confirmed by the model' : ''}: ${urlSuggestion.chars.toLocaleString()} characters. Check the suggested fields below before adding it`
+              : 'Only public HTTPS webpages that allow automated reading are accepted. Logins, paywalls, and anti-bot checks are not bypassed.'}</span>
+            {urlSuggestion && <small>Concepts found: {urlSuggestion.concepts.map((concept) => concept.label).join(', ') || 'No known concepts'}</small>}
+          </> : <>
+            <label htmlFor="context-file">File</label>
+            <div className="context-file-row">
+              <input key="document-file" ref={fileInput} id="context-file" className="mesh-field" type="file" accept={isAdmin ? '.txt,.md,.csv,.json,.pdf,.docx,.zip' : '.json,application/json'} multiple={isAdmin} onChange={(event) => (isAdmin ? chooseFiles(event.target.files) : chooseFile(event.target.files?.[0] ?? null))} />
+              {isAdmin && <>
+                <label className="mesh-outline-action" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><FolderUp size={15} aria-hidden />Choose a folder<input ref={(el) => { folderInput.current = el; if (el) { el.setAttribute('webkitdirectory', ''); el.setAttribute('directory', '') } }} type="file" multiple hidden onChange={(event) => chooseFiles(event.target.files, true)} /></label>
+                {batch && <button type="button" className="mesh-outline-action" onClick={clearBatch}><X size={15} aria-hidden />Clear the files</button>}
+              </>}
+            </div>
+            <span>{batch ? (planning ? `Reading ${batch.label}` : plan ? `Read ${batch.label}: ${plural(plan.ok, 'file')} for ${plural(plan.graphs.length, 'context graph')}${plan.refused ? `, ${plural(plan.refused, 'file')} cannot be kept` : ''}. Each subfolder is one graph` : code ? `Chosen: ${batch.label}` : `Chosen: ${batch.label}. Choose the catalogue item, then the files are checked`)
+              : reading ? 'Reading the file' : suggestion
+              ? `Read from the file${suggestion.decided_by === 'model' ? ' and confirmed by the model' : ''}: kind ${KIND_WORDS[suggestion.kind.kind] ?? suggestion.kind.label ?? suggestion.kind.kind}, ${suggestion.concepts.length || 'no known'} ${suggestion.concepts.length === 1 ? 'concept' : 'concepts'}. ${replacing ? 'It takes the place of the earlier version' : suggestion.graph.mode === 'append' ? `It fits the context graph "${suggestion.graph.name}"${fitWords(suggestion)}` : 'No existing context graph fits, so it starts a new one'}. Every field below can be changed`
+              : !isAdmin ? 'A graph JSON (.json) with nodes and edges. A mesh admin uploads documents'
+              : 'A document (.txt, .md, .csv, .json, .pdf or .docx), a folder, a .zip, or a graph JSON with nodes and edges'}</span>
+          </>}
         </div>
         {batch && plan && <div className="context-batch" aria-label="Files to add">
           <table><thead><tr><th>File</th><th>Context graph</th><th>Title</th><th>Kind</th><th></th></tr></thead>
@@ -935,7 +1056,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
         {isAdmin && !replacing && <div className="context-form-row">
           <label>Company
             <select className="mesh-field" value={nodeId} onChange={(event) => setNodeId(event.target.value)}>{nodes.map((n) => <option key={n.node_id} value={n.node_id}>{n.company}</option>)}</select>
-            <span>{jsonOnly ? 'The company that owns the graph, taken from your JSON' : node?.shared ? 'For a file that belongs to no single company' : 'The company that owns the file'}</span>
+            <span>{jsonOnly ? 'The company that owns the graph, taken from your JSON' : node?.shared ? `For a ${sourceMode === 'website' ? 'webpage' : 'file'} that belongs to no single company` : `The company that owns the ${sourceMode === 'website' ? 'webpage' : 'file'}`}</span>
           </label>
           {!jsonOnly && <label>Catalogue item
             <select className="mesh-field" value={code} onChange={(event) => setCode(event.target.value)}>
@@ -943,7 +1064,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
               {items.map((i) => <option key={i.code} value={i.code}>{i.code} · {i.title}</option>)}
               {areas.length > 0 && <option value={NEW_ITEM}>Other: a new item</option>}
             </select>
-            <span>{isNewItem ? sharingWords({ ceiling: 'MD', never_leave: true }, node?.company ?? nodeId) : item ? sharingWords({ ...item, shared: node?.shared }, node?.company ?? nodeId) : 'Decides how much of the file other companies can see'}</span>
+            <span>{isNewItem ? sharingWords({ ceiling: 'MD', never_leave: true }, node?.company ?? nodeId) : item ? sharingWords({ ...item, shared: node?.shared }, node?.company ?? nodeId) : `Decides how much of this ${sourceMode === 'website' ? 'webpage' : 'file'} other companies can see`}</span>
           </label>}
         </div>}
         {isAdmin && !jsonOnly && isNewItem && !replacing && <div className="context-form-row">
@@ -966,26 +1087,26 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
             </select>
             <span>{chosenKept ? `Append replaces this graph with your JSON`
               : chosen && jsonOnly ? 'Append keeps your JSON as the corrected drawing of this graph. Its inputs stay'
-              : chosen ? `Append adds the file to this graph${held ? ' and keeps your JSON as its drawing' : ''}. It has ${chosen.inputs} ${chosen.inputs === 1 ? 'input' : 'inputs'}${chosen.companies.length ? ` from ${chosen.companies.join(', ')}` : ''}`
-              : isNewGraph ? (file ? `Add creates a new graph with the file${held ? ' and keeps your JSON as its drawing' : ''}` : 'Add creates a new graph from your JSON')
-              : file || !isAdmin ? 'Chosen from the file once the file is read' : 'Choose a file, or paste a graph JSON'}</span>
+              : chosen ? `Append adds the ${sourceMode === 'website' ? 'webpage' : 'file'} to this graph${held ? ' and keeps your JSON as its drawing' : ''}. It has ${chosen.inputs} ${chosen.inputs === 1 ? 'input' : 'inputs'}${chosen.companies.length ? ` from ${chosen.companies.join(', ')}` : ''}`
+              : isNewGraph ? (hasUploadSource ? `Add creates a new graph with the ${sourceMode === 'website' ? 'webpage' : 'file'}${held ? ' and keeps your JSON as its drawing' : ''}` : 'Add creates a new graph from your JSON')
+              : hasUploadSource || !isAdmin ? `Chosen from the ${sourceMode === 'website' ? 'website' : 'file'} once it is read` : `Choose a ${sourceMode === 'website' ? 'webpage' : 'file'}, or paste a graph JSON`}</span>
           </label>
           {isNewGraph && <label>Name of the new graph
             <input className="mesh-field" value={graphName} maxLength={80} onChange={(event) => setGraphName(event.target.value)} />
-            <span>{suggestion && graphName === suggestion.graph.name ? 'Taken from the title of the file' : 'Needed before Add to the graph'}</span>
+            <span>{suggestion && graphName === suggestion.graph.name ? `Taken from the ${sourceMode === 'website' ? 'webpage' : 'file'} title` : 'Needed before Add to the graph'}</span>
           </label>}
         </div>}
         {isAdmin && !jsonOnly && !batch && <div className="context-form-row">
           <label>Title
             <input className="mesh-field" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
-            <span>{suggestion && title === suggestion.title ? 'Taken from the file' : 'Leave empty to take it from the file'}</span>
+            <span>{suggestion && title === suggestion.title ? `Taken from the ${sourceMode === 'website' ? 'webpage' : 'file'}` : `Leave empty to take it from the ${sourceMode === 'website' ? 'webpage' : 'file'}`}</span>
           </label>
           <label>Tags
             <input className="mesh-field" value={tags} onChange={(event) => setTags(event.target.value)} />
-            <span>{suggestion && tags === suggestion.tags.join(', ') ? 'The concepts found in the file' : 'Separated by commas. Leave empty to take them from the file'}</span>
+            <span>{suggestion && tags === suggestion.tags.join(', ') ? `The concepts found in the ${sourceMode === 'website' ? 'webpage' : 'file'}` : `Separated by commas. Leave empty to take them from the ${sourceMode === 'website' ? 'webpage' : 'file'}`}</span>
           </label>
         </div>}
-        {isAdmin && !jsonOnly && !batch && !replacing && <label>
+        {isAdmin && sourceMode !== 'website' && !jsonOnly && !batch && !replacing && <label>
           Stable source ID (optional)
           <input className="mesh-field" value={sourceId} maxLength={200} onChange={(event) => setSourceId(event.target.value)} />
           <span>For files that a script sends again and again: the same ID marks them as the same document. Leave it empty otherwise</span>
@@ -1026,7 +1147,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
         </div>}
         {error && <div role="alert" className="mesh-alert error">{error}</div>}
         <div className="context-form-actions">
-          <button type="button" className="mesh-primary-action" disabled={busy || !canAdd} title={undecided ? 'Answer the question about the earlier version first' : undefined} onClick={() => void submit('add')}>{busy ? <LoaderCircle size={15} className="animate-spin" /> : <FileUp size={15} />}{busy ? (file || batch ? 'Reading and linking' : 'Keeping the graph') : batch && plan ? `Add ${plural(plan.ok, 'file')} to the graph` : replacing ? 'Replace the earlier version' : 'Add to the graph'}</button>
+          <button type="button" className="mesh-primary-action" disabled={busy || !canAdd} title={undecided ? 'Answer the question about the earlier version first' : undefined} onClick={() => void submit('add')}>{busy ? <LoaderCircle size={15} className="animate-spin" /> : <FileUp size={15} />}{busy ? (hasUploadSource || batch ? 'Reading and linking' : 'Keeping the graph') : batch && plan ? `Add ${plural(plan.ok, 'file')} to the graph` : replacing ? 'Replace the earlier version' : 'Add to the graph'}</button>
           <button type="button" className="mesh-outline-action" disabled={busy || !canAppend} title={undecided ? 'Answer the question about the earlier version first' : undefined} onClick={() => void submit('append')}><FileUp size={15} />Append to the graph</button>
         </div>
       </form>
@@ -1077,7 +1198,7 @@ const MAX_JSON_BYTES = 8_000_000 // the largest JSON the server takes
 
 // The person owns the data: the JSON they wrote or chose is checked here and kept nothing of. Check names each place to fix,
 // or hands the JSON back to the form, where Add to the graph or Append to the graph keeps it as written
-function IngestTab({ companyName, isAdmin, initialText, initialName, onChecked, onCancel, onDocument }: { companyName: string; isAdmin: boolean; initialText: string; initialName: string; onChecked: (text: string, name: string, result: IngestResult) => void; onCancel: () => void; onDocument?: (file: File) => void }) {
+function IngestTab({ companyName, isAdmin, initialText, initialName, onChecked, onCancel, onDocument }: { companyName: string; isAdmin: boolean; initialText: string; initialName: string; onChecked: (text: string, name: string, result: IngestResult) => void; onCancel?: () => void; onDocument?: (file: File) => void }) {
   const [text, setText] = useState(initialText)
   const [fileName, setFileName] = useState(initialName)
   const [busy, setBusy] = useState(false)
@@ -1155,7 +1276,7 @@ function IngestTab({ companyName, isAdmin, initialText, initialName, onChecked, 
         </div>}
         <div className="context-form-actions">
           <button type="submit" className="mesh-primary-action" disabled={busy || !parsed.ok}>{busy ? <LoaderCircle size={15} className="animate-spin" /> : <Braces size={15} />}{busy ? 'Ingesting' : 'Ingest'}</button>
-          <button type="button" className="mesh-outline-action" onClick={onCancel}>Back to the form</button>
+          {onCancel && <button type="button" className="mesh-outline-action" onClick={onCancel}>Back to the form</button>}
         </div>
       </form>
     </section>

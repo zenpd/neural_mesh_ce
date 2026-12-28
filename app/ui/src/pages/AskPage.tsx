@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import type { CSSProperties } from 'react'
-import { AlertTriangle, Check, CircleCheck, GitBranch, LoaderCircle, LockKeyhole, Send, ServerOff, Waypoints } from 'lucide-react'
+import { AlertTriangle, Check, CircleCheck, GitBranch, LoaderCircle, LockKeyhole, Send, ServerOff } from 'lucide-react'
 import { getMeshNodes, queryMesh } from '../services/api'
 import type { CompanyId, EvidenceRecord, MeshPurpose, MeshQueryResponse } from '../services/api'
 import { useMeshScope } from '../context/MeshScopeContext'
@@ -24,8 +24,6 @@ const LINK_LABELS: Record<string, string> = {
   SUPERSEDES: 'replaces',
 }
 
-// what an input of a context graph states, by the link that carries it
-const STATED: Record<string, string> = { HAS_DECISION: 'Decision:', HAS_ACTION: 'Action:', HAS_RISK: 'Risk:' }
 const ROUTE_LABELS: Record<string, string> = {
   graph: 'Routed by the mesh graph',
   classifier: 'Routed from node profiles',
@@ -79,7 +77,6 @@ export default function AskPage() {
   const cards: Record<string, unknown>[] = response
     ? [...response.sources, ...linked.map((item) => asCard(item, {})), ...aggregates.map((item) => asCard(item, { aggregate: true }))]
     : []
-  const seconds = response ? response.steps.reduce((sum, step) => sum + step.ms, 0) / 1000 : 0
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const onlyChosen = chooseNodes || limited // Scope in the top bar and the list on this page choose the same companies
@@ -185,13 +182,9 @@ export default function AskPage() {
             {response.routing.question_check && response.routing.question_check.intent !== 'clear' && response.routing.question_check.suggestions.length > 0 && <div className="mesh-answer-panel"><div className="mesh-answer-title">Did you mean</div>
               <div className="ask-suggestions">{response.routing.question_check.suggestions.map((q) => <button type="button" key={q} className="mesh-outline-action" onClick={() => { setQuestion(q); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{q}</button>)}</div></div>}
             {response.routing.question_check?.intent === 'clear' && response.routing.question_check.understood_as && response.routing.question_check.understood_as.toLowerCase() !== response.question.toLowerCase() && <div className="mesh-alert note">Understood as: {response.routing.question_check.understood_as}</div>}
-            {(response.routing.context_graphs?.length ?? 0) > 0 && <div className="mesh-answer-panel"><div className="mesh-answer-title"><Waypoints size={13} /> Context graphs this question is about</div>
-              {response.routing.context_graphs!.map((g) => <p key={g.id}><strong>{g.name}</strong>{g.chosen ? (g.why ? ` · ${g.why}` : '') : ' · also touched by the question'}<br /><span className="ask-graph-description">{g.description}</span>
-                {g.answer && <span className="ask-graph-answer"><b>From this graph:</b> {g.answer}</span>}
-                {(g.found?.links.length ?? 0) > 0 && <span className="ask-graph-links">{g.found!.links.map((l, i) => STATED[l.type] ? <span key={i}><em>{STATED[l.type]}</em> {l.target} <span className="ask-graph-description">({l.source})</span></span> : <span key={i}>{l.source} <em>{l.type.toLowerCase().replace(/_/g, ' ')}</em> {l.target}</span>)}</span>}</p>)}</div>}
             {silent.length > 0 && <div className="mesh-alert note">{silent.join(' and ')} could not be reached, so {silent.length === 1 ? 'its' : 'their'} documents are missing here. Ask again later.</div>}
             {response.answer
-              ? <div className="mesh-answer-panel"><div className="mesh-answer-title">Answer · {seconds.toFixed(1)} s{response.cached ? ' · reused from the same question asked before' : ''}</div>{answerSentences(response.answer).map((sentence, index) => <p key={index} className={sentence.startsWith('[NOT IN EVIDENCE]') ? 'ask-not-in-evidence' : ''}>{shownSentence(sentence, cards.map((s) => String(s.doc_id ?? '')))}</p>)}</div>
+              ? <div className="mesh-answer-panel"><div className="mesh-answer-title">Answer{response.cached ? ' · reused from the same question asked before' : ''}</div>{answerSentences(response.answer).map((sentence, index) => <p key={index} className={sentence.startsWith('[NOT IN EVIDENCE]') ? 'ask-not-in-evidence' : ''}>{shownSentence(sentence, cards.map((s) => String(s.doc_id ?? '')))}</p>)}</div>
               : response.answer_reason && <div className="mesh-alert note">{response.answer_reason}</div>}
             {response.omitted > 0 && <div className="mesh-alert note">{response.omitted} {response.omitted === 1 ? 'item is' : 'items are'} not shown. An item is left out when the answer has no room for it or when a newer version replaced it.</div>}
             {shownLinks.length > 0 && <div className="mesh-answer-panel"><div className="mesh-answer-title">Approved links</div>
@@ -199,10 +192,6 @@ export default function AskPage() {
           </section>
 
           <aside className="ask-side-column">
-            {response.also_found.length > 0 && <section className="mesh-side-panel">
-              <div className="mesh-side-heading"><h2>Found, not used in the answer</h2><span>{response.also_found.length}</span></div>
-              <ul className="mesh-node-responses">{response.also_found.map((item) => <li key={item.evidence_id}><span className="mesh-response-copy"><strong title={item.title ?? item.evidence_id}>{item.title ?? item.evidence_id}</strong><small>{item.citation}</small></span></li>)}</ul>
-            </section>}
             <section className="mesh-side-panel">
               <div className="mesh-side-heading"><h2>Node responses</h2><span>{response.node_results.length}</span></div>
               <ul className="mesh-node-responses">
