@@ -41,9 +41,9 @@ class CallContext:
     trace_id: str
 
     def visible(self, node_id: str) -> bool:
-        """Whether this call may see the entity: a live entity of a type on the application's read list, a document or
-        datapoint only when its datapoint allows the purpose of the call (plan 2.1), and an entity of a never-leave
-        datapoint only for a person of the company that holds it."""
+        """Whether this call may see the entity: a live entity of a type on the application's read list, a document, a
+        course, a session or a datapoint only when its datapoint allows the purpose of the call (plan 2.1), and an entity
+        of a never-leave datapoint or of a course that is not shared only for a person of the company that holds it."""
         g = self.rt.mesh.graph
         d = g.nodes.get(node_id)
         if not d or d.get("retired") or d.get("type") == "Unknown":
@@ -51,15 +51,15 @@ class CallContext:
         kind = d.get("type")
         if self.app.reads and kind not in self.app.reads:
             return False
-        if kind == "Document" and self.purpose not in (g.nodes.get(d.get("datapoint"), {}).get("purposes_allowed") or []):
+        if kind in ("Document", "Course", "Session") and self.purpose not in (g.nodes.get(d.get("datapoint"), {}).get("purposes_allowed") or []):
             return False
         if kind == "Datapoint" and self.purpose not in (d.get("purposes_allowed") or []):
             return False
-        return not self.never_leave_hidden(node_id)
+        return not self.private(node_id)
 
-    def never_leave_hidden(self, node_id: str) -> bool:
-        """An entity of a never-leave datapoint of another company, or any such entity for a service call."""
-        owner = self.rt.mesh.never_leave_owner(node_id)
+    def private(self, node_id: str) -> bool:
+        """An entity that only the people of another company may see, or any such entity for a service call."""
+        owner = self.rt.mesh.private_owner(node_id)
         return owner is not None and (self.user is None or self.user.company != owner)
 
 
@@ -111,6 +111,8 @@ class SkillLevelIn(SkillIn):
 
 class LearningIn(SkillIn):
     level: Level = Field(description="The level the learner has to reach: L, M or A")
+    courses: bool = Field(default=False, description="Also the decks and labs of courses, each with its place. NeuralMesh knows the company "
+                          "of a person and not the courses the person joined, so the application filters them before it shows one")
 
 
 class AskContextIn(_In):
@@ -163,7 +165,24 @@ class RecordInspectionIn(_In):
 
 
 class ImportIn(_In):
-    packs: list[dict[str, Any]] = Field(min_length=1, max_length=20, description="Knowledge packs the registry allows this application to send")
+    packs: list[dict[str, Any]] = Field(default_factory=list, max_length=20, description="Knowledge packs the registry allows this application to send")
+    withdraw: list[str] = Field(default_factory=list, max_length=500, description="Ids of course packs to take out, for example "
+                                "zensar.course-208. A course that is not held counts as taken out")
+    published: list[str] | None = Field(default=None, max_length=20_000, description="The ids of all published courses. They are "
+                                        "compared with what is held, and nothing is changed")
+
+    @model_validator(mode="after")
+    def _something(self) -> "ImportIn":
+        if not self.packs and not self.withdraw and self.published is None:
+            raise ValueError("give packs, withdraw or published")
+        return self
+
+
+class FindCoursesIn(_In):
+    question: str = Field(min_length=2, max_length=1000, description="What the person wants to learn, in their own words")
+    limit: int = Field(default=10, ge=1, le=30, description="Sessions in the answer at most, over all courses")
+    courses: list[int] | None = Field(default=None, max_length=2000, description="Search only these courses, by their numbers. Without "
+                                      "it every course the person's company may see")
 
 
 # ── data models: what each tool puts in data, open to fields a minor version adds ─
@@ -310,6 +329,12 @@ class RecordInspectionData(_Data):
     revision: int
 
 
+class Passages(_Data):
+    new: int = 0
+    kept: int = 0
+    removed: int = 0
+
+
 class PackResult(_Data):
     pack_id: str
     kept_as: str | None = None
@@ -319,12 +344,57 @@ class PackResult(_Data):
     roles: int = 0
     skills: int = 0
     requirements: int = 0
+    # a course only
+    documents: int = 0
+    passages: Passages | None = None                 # how many got a new vector, stayed as they were, or left
+    contact_details_removed: int = 0                 # e-mail addresses and phone numbers taken out of the texts
+    skills_not_linked: list[str] = Field(default_factory=list)  # skills NeuralMesh does not know yet. The links follow with the skills
 
 
 class ImportData(_Data):
     packs: list[PackResult]
     revision: int | None = None
     graph: dict[str, Any] = Field(default_factory=dict)
+    withdrawn: list[str] = Field(default_factory=list)  # the courses of the order that are out
+    missing: list[str] = Field(default_factory=list)    # in the list of published courses and not held
+    extra: list[str] = Field(default_factory=list)      # held and not in the list
+
+
+class CourseDocument(_Data):
+    number: int
+    kind: Literal["deck", "lab"]
+    title: str
+    match: Literal["sure", "close"] | None = None  # only for a deck or lab beside the sessions, with the meaning it has for a session
+
+
+class CourseSession(_Data):
+    id: str
+    number: int
+    title: str
+    position: int
+    of: int
+    comes_after: list[dict[str, Any]] = Field(default_factory=list)  # the sessions before it in the course, in their order
+    match: Literal["sure", "close"]                                  # sure: it teaches what was asked. close: the nearest there is
+    matched: str | None = None                                       # the search name of the session that stands in the question
+    documents: list[CourseDocument] = Field(default_factory=list)
+
+
+class CourseRef(_Data):
+    id: str
+    number: int
+    title: str
+    company: str
+
+
+class FoundCourse(_Data):
+    course: CourseRef
+    sessions: list[CourseSession] = Field(default_factory=list)
+    documents: list[CourseDocument] = Field(default_factory=list)  # decks and labs beside the sessions that fit
+
+
+class FindCoursesData(_Data):
+    courses: list[FoundCourse] = Field(default_factory=list)
+    contact_details_removed: int = 0
 
 
 # ── suggestions for an unknown id: by code, never a document ───────────────
@@ -430,12 +500,12 @@ async def h_skill_context(ctx: CallContext, inp: SkillLevelIn) -> ToolResult:
 
 async def h_learning_sources(ctx: CallContext, inp: LearningIn) -> ToolResult:
     try:
-        out = await context_api.learning_sources(ctx.rt, ctx.user, inp.skill, inp.level)
+        out = await context_api.learning_sources(ctx.rt, ctx.user, inp.skill, inp.level, inp.courses)
     except NotFound as exc:
         return not_found(ctx, str(exc), "Skill")
     records = out["sources"]
     status, prob = released_status(records, out["not_released"])
-    return ToolResult(status=status, records=records, problem=prob,
+    return ToolResult(status=status, records=records, problem=prob, omitted=out["omitted"],
                       data={"skill": out["skill"], "level": out["target_level"], "not_released": out["not_released"], "dropped": out["dropped"]})
 
 
@@ -446,7 +516,7 @@ async def h_find_mentors(ctx: CallContext, inp: SkillIn) -> ToolResult:
         return not_found(ctx, str(exc), "Skill")
     for mentor in out["mentors"]:  # the evidence of an expert never names a never-leave document of another company
         expert = mentor.get("expert") or {}
-        expert["evidence"] = [doc for doc in expert.get("evidence", []) if not ctx.never_leave_hidden(doc)]
+        expert["evidence"] = [doc for doc in expert.get("evidence", []) if not ctx.private(doc)]
     return ToolResult(status="ok" if out["mentors"] else "no_evidence", records=out["mentors"],
                       data={"skill": out["skill"], "note": out["note"]})
 
@@ -456,6 +526,8 @@ async def h_vocabulary_export(ctx: CallContext, inp: NoInput) -> ToolResult:
 
 
 async def h_ask(ctx: CallContext, inp: AskIn) -> ToolResult:
+    """A written answer for an application draws on no course: it could name a session that is not open for the person,
+    and a text cannot be filtered. find_courses gives a list that can."""
     unknown = sorted(set(inp.nodes or []) - set(node_ids()))
     group = [n for n in unknown if n in ctx.app.companies]
     if group:
@@ -564,9 +636,14 @@ async def h_record_inspection(ctx: CallContext, inp: RecordInspectionIn) -> Tool
     return ToolResult(data=out)
 
 
+async def h_find_courses(ctx: CallContext, inp: FindCoursesIn) -> ToolResult:
+    from services import course_search
+    return await course_search.find(ctx, inp.question, inp.limit, inp.courses)
+
+
 async def h_import(ctx: CallContext, inp: ImportIn) -> ToolResult:
     from services import context_import
-    return await context_import.import_packs(ctx, inp.packs)
+    return await context_import.import_packs(ctx, inp.packs, inp.withdraw, inp.published)
 
 
 # ── the catalogue ───────────────────────────────────────────────────────────
@@ -598,6 +675,8 @@ CATALOGUE: dict[str, ToolSpec] = {s.name: s for s in [
              "plugin", "person", SkillLevelIn, SkillContextData, h_skill_context, records="released evidence records"),
     ToolSpec("learning_sources", "Study documents other companies allow for learning that reach the level, by reference",
              "plugin", "person", LearningIn, LearningData, h_learning_sources, purposes=("learning",), records="released study documents"),
+    ToolSpec("find_courses", "The sessions of courses that teach what is asked, with their place in the course. Names only, and no AI model",
+             "plugin", "person", FindCoursesIn, FindCoursesData, h_find_courses),
     ToolSpec("find_mentors", "Consented experts of a skill, without names", "plugin", "either", SkillIn, MentorsData, h_find_mentors,
              records="expert records"),
     ToolSpec("vocabulary_export", "The group vocabulary of skills and concepts with aliases, as one pack", "plugin", "service",
@@ -615,7 +694,8 @@ CATALOGUE: dict[str, ToolSpec] = {s.name: s for s in [
              h_inspection_history),
     ToolSpec("record_inspection", "Record one inspection as an event in the graph. Images stay with the application", "plugin",
              "person", RecordInspectionIn, RecordInspectionData, h_record_inspection, purposes=("inspection",)),
-    ToolSpec("import", "Send packs the registry allows. Each pack is loaded, unchanged or refused with its reason", "generic",
+    ToolSpec("import", "Send packs the registry allows. Each pack is loaded, unchanged or refused with its reason. Courses are also "
+             "withdrawn by an order and compared with a list", "generic",
              "service", ImportIn, ImportData, h_import),
 ]}
 

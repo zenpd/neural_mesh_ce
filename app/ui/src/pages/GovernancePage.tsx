@@ -30,6 +30,7 @@ export default function GovernancePage() {
       const { data } = await getGovernanceSnapshot()
       setPending(data.pending)
       setAudit(data.audit)
+      window.dispatchEvent(new Event('neuralmesh:decided')) // the mark in the menu follows
       setLinks((await getMeshLinks()).data.links)
       const proposals = (await getProposals()).data
       setGroups(proposals.groups)
@@ -112,7 +113,7 @@ export default function GovernancePage() {
       {!loading && tab === 'requests' && <section className="governance-list">
         {pending.map((item) => <article className="governance-request" key={item.request_id}>
           <div className="governance-request-heading"><span className="governance-request-id">{item.request_id}</span><span className="mesh-result-state warning">Pending</span><span className="governance-node-label">{item.company}</span></div>
-          <h2>{item.title}</h2>
+          <h2>{item.kind === 'intro' && item.target_role ? `Introduction: ${item.target_role}` : item.title}</h2>
           <div className="governance-request-meta"><span>Asked by {companyName(item.requester_company)}</span><span>{item.kind === 'intro' ? 'Introduction to an expert' : `Access: ${modeLabel(item.mode)}`}</span><span>Decided by the {item.owner_role}</span></div>
           <p>Purpose: {item.purpose.replace(/_/g, ' ')}</p>
           {item.target_id && <p>Expert profile {item.target_id}. After approval only the person who asked sees the name.</p>}

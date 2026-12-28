@@ -1,8 +1,9 @@
-"""The prompts of the three model steps, each a versioned file in config/prompts.
+"""Every instruction to the AI model, each a versioned file in config/prompts.
 
 One place names which file each step uses. The file stem is the prompt version, written to the audit with every
 model call and into the cache keys, so a prompt change never serves a cached answer written under the old text.
-To change a prompt: add mesh_<step>_v<n+1>.txt, point the step at it here, keep the old file.
+To change a prompt: add <name>_v<n+1>.txt, point the step at it here, keep the old file, and record its test cases again
+(evaluations/instructions.py). What each step takes and gives stands beside its test cases, in evaluations/instruction_cases.
 """
 from __future__ import annotations
 
@@ -16,11 +17,13 @@ FILES = {
     "rerank": "mesh_rerank_v2.txt",
     "classify": "mesh_classify_v1.txt",
     "kind": "mesh_kind_v1.txt",
-    "map": "mesh_map_v2.txt",
-    "extract": "mesh_extract_v5.txt",
+    "map": "mesh_map_v3.txt",
+    "extract": "mesh_extract_v6.txt",
     "describe": "mesh_describe_v1.txt",
     "verify": "mesh_verify_v2.txt",
     "choose": "mesh_choose_v2.txt",
+    "graph_answer": "graph_answer_v2.txt",  # the answer from one graph. The model is the one of "answer"
+    "help": "help_answer_v1.txt",           # the help chat. The model is the one of "help" in the policy file, else of "answer"
 }
 
 
@@ -31,7 +34,7 @@ class Prompt:
     text: str
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=32)
 def load(step: str) -> Prompt:
     name = FILES[step]
     return Prompt(step, Path(name).stem, (PROMPTS_DIR / name).read_text(encoding="utf-8").strip())

@@ -16,7 +16,7 @@ A first visit usually follows the menu in this order:
 
 The **Admin** page (node addresses, the model of each step, the guardrails) is shown to mesh admins only. An operator grants the mesh admin role on the server. Signing up never gives it.
 
-Use **Scope** in the top bar to choose which companies your questions go to. The help chat (this chat) answers questions about using the app at any time.
+Use **Scope** in the top bar to choose which companies your questions and your expert searches go to. With "All connected companies" NeuralMesh finds the right ones itself. The help chat (this chat) answers questions about using the app at any time.
 
 ## How to ask a question across RPG companies
 
@@ -30,7 +30,7 @@ Use **Scope** in the top bar to choose which companies your questions go to. The
 
 1. Open **Expert Finder** and describe the problem or skill, for example "supplier quality" or "overseas integration".
 2. The list shows people who opted in, with their role, skills, company and the documents that show their work. Names are not shown.
-3. Press **Request intro**. The owning company reviews the request. When it approves, the name is shown to you only, for 24 hours.
+3. Press **Request intro**. The owning company reviews the request, and **Governance** shows whether it still waits. When it approves, the name is shown to you only, for 24 hours.
 
 ## Why some information is withheld
 
@@ -46,7 +46,11 @@ The withheld list shows the reason for each item. Withheld is the company's deci
 
 ## How to share a document with other companies
 
-Open **Context graph**, choose **Upload input** and upload the file (.txt, .md, .csv, .json, .pdf or .docx, up to 20 MB) under your company and the right catalogue item. The catalogue item sets how far the document is shared: title only, approved summary or passages. Choose **Others** as the company only for material that belongs to no one company and may be read by every connected company. The document stays on your company's node and is linked to the topics named in it.
+A mesh admin adds documents. If you are not one, give the file to a mesh admin. In **Context graph**, on **Upload input**, the mesh admin chooses the file (.txt, .md, .csv, .json, .pdf or .docx, up to 20 MB), the company that owns it and the catalogue item. The catalogue item decides how far the document is shared: title only, approved summary or passages. It is chosen for every file, so nothing is shared by oversight. **Others** is for material that belongs to no one company, because every connected company may read it. The document stays on your company's node and is linked to the topics named in it.
+
+## How to replace a document with a new version
+
+A mesh admin chooses the new file on **Upload input**, under the company the document belongs to. When a document of this company has the same name or the same title, for example "note.md" for the file "note-v2.md", the form asks whether the file is a new version of it. With **Yes, replace it** questions use the new text, and the old one stays as an older version that you can still ask for. With **No, keep both** each one is a document of its own, such as the notes of two weeks. For a folder the form asks once for all its files. A file that is there already is not added again.
 
 ## How to upload many files at once
 

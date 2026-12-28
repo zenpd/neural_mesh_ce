@@ -548,8 +548,9 @@ function QuickCheck({ checked, onOpen }: { checked: Exclude<Checked, { kind: 'ba
   let notes: [string, string[]][] = []
   if (checked.kind === 'upload') {
     const r = checked.record
-    eyebrow = 'Added to the graph'
-    line = `${r.document.title} · ${r.document.id} · ${kindOf(r)} · ${plural(r.document.concepts?.length ?? 0, 'concept')} linked · ${plural(r.rebuild?.index_rows ?? 0, 'passage')} can be searched${r.extraction?.links ? ` · ${plural(r.extraction.links, 'link')} found in the text, to review` : ''}`
+    const outcome = r.ingestion?.outcome
+    eyebrow = outcome === 'UNCHANGED' ? 'Already there, nothing was added' : outcome === 'NEW_REVISION' ? 'New version kept, the old one is replaced' : 'Added to the graph'
+    line = outcome === 'UNCHANGED' ? `${r.document.title} · ${r.document.id} · here since ${formatDateTime(r.upload.at)}` : `${r.document.title} · ${r.document.id} · ${kindOf(r)} · ${plural(r.document.concepts?.length ?? 0, 'concept')} linked · ${plural(r.rebuild?.index_rows ?? 0, 'passage')} can be searched${r.extraction?.links ? ` · ${plural(r.extraction.links, 'link')} found in the text, to review` : ''}`
     notes = [['Notes', [r.new_item ? `New catalogue item ${r.new_item.code} · ${r.new_item.title}` : '', r.refresh && !r.refresh.startsWith('loaded') ? `The shared graph was not updated: ${r.refresh}` : ''].filter(Boolean)]]
   } else {
     const { result } = checked
@@ -611,6 +612,9 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     renderJsonTemplate(chosen.id, parsedTemplate).then(({ data }) => setPreview(JSON.stringify(data.output, null, 2)))
       .catch((reason) => { setPreview(''); setTemplateNote(detail(reason, 'The JSON structure could not be used.')) })
   }
+  const { user } = useAuth()
+  // what the person said about the earlier version that was found. It counts for that one only, so another file, company or folder asks again
+  const [said, setSaid] = useState<{ about: string; replace: boolean } | null>(null)
   const [code, setCode] = useState('')
   const [graphChoice, setGraphChoice] = useState(initialGraph && graphs.some((g) => g.id === initialGraph && g.inputs > 0) ? initialGraph : '') // the graph Append to the graph adds to
   const [graphName, setGraphName] = useState('')
@@ -641,6 +645,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     form.append('check', String(check))
     if (code === NEW_ITEM) { form.append('new_item_title', batchItem); form.append('new_item_area', newItemArea) }
     if (batchGraph) form.append('graph_name', batchGraph)
+    form.append('keep_both', String(answer === false))
     return form
   }
   const chooseFiles = (list: FileList | null, fromFolder = false) => {
@@ -655,6 +660,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     const paths = picked.map((f) => (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name)
     const label = picked.length === 1 ? picked[0].name : fromFolder ? `the folder ${paths[0].split('/')[0]}` : `${picked.length} files`
     setPlan(null)
+    setSaid(null)
     setBatchGraph('')
     setBatchGraphText(null)
     setBatch({ files: picked, paths, label })
@@ -695,6 +701,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
   const readDocument = (picked: File | null, read: number) => {
     setFile(picked)
     setSuggestion(null)
+    setSaid(null)
     if (!picked) { setReading(false); return }
     const form = new FormData()
     form.append('file', picked)
@@ -706,7 +713,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
       if (read !== reads.current) return
       // a field still empty, or still holding the last suggestion, takes the new one. A field the person typed in stays
       const last = offered.current
-      setTitle((t) => (!t || t === last?.title ? data.title : t))
+      setTitle((t) => (!t || t === last?.title || Object.values(last?.earlier ?? {}).some((e) => e.title === t) ? data.title : t))
       setTags((t) => (!t || t === last?.tags.join(', ') ? data.tags.join(', ') : t))
       // a graph the person chose stays chosen: only an empty choice, or the one the last file suggested, follows the new file
       const lastSuggested = last ? (last.graph.mode === 'append' ? last.graph.id ?? '' : NEW_GRAPH) : ''
@@ -729,13 +736,14 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
   }, [initialFile])
   useEffect(() => {
     getMeshNodes().then(({ data }) => {
-      const sorted = [...data.nodes].sort((a, b) => Number(Boolean(b.shared)) - Number(Boolean(a.shared))) // the shared node first, and chosen by default
+      const sorted = [...data.nodes].sort((a, b) => Number(Boolean(b.shared)) - Number(Boolean(a.shared))) // the shared node first in the list
       setNodes(sorted)
-      setNodeId((chosen) => chosen || sorted[0]?.node_id || '') // a company already chosen stays chosen
+      // a file belongs to the person's own company until they say otherwise. "Others" is read by every company, so it is chosen and never the start
+      setNodeId((chosen) => chosen || sorted.find((n) => n.node_id === user?.company)?.node_id || sorted[0]?.node_id || '')
     }).catch(() => undefined)
   }, [])
   useEffect(() => {
-    if (!nodeId) return
+    if (!nodeId || !isAdmin) return // only a mesh admin adds documents, so only they choose an item
     let stale = false // the items of a company left before its answer came are not shown
     getUploadItems(nodeId).then(({ data }) => {
       if (stale) return
@@ -743,7 +751,8 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
       setItems(usable)
       setAreas(data.new_item_areas ?? [])
       setNewItemArea((a) => (data.new_item_areas ?? []).some((x) => x.domain === a) ? a : data.new_item_areas?.[0]?.domain ?? '')
-      setCode((c) => (usable.some((i) => i.code === c) ? c : usable[0]?.code ?? ''))
+      // the item decides how far the file is shared, so the person chooses it. The shared node has one item only
+      setCode((c) => (usable.some((i) => i.code === c) ? c : usable.length === 1 ? usable[0].code : ''))
     }).catch(() => { if (!stale) { setItems([]); setAreas([]); setCode('') } })
     return () => { stale = true }
   }, [nodeId, itemsLoaded])
@@ -763,6 +772,17 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     else { setGraphChoice(NEW_GRAPH); setGraphName(g.name) }
   }, [held])
   const isNewItem = code === NEW_ITEM
+  const earlier = file && !batch ? suggestion?.earlier?.[nodeId] ?? null : null // a file is a version of a document of its own company only
+  const newer = batch && plan ? plan.entries.filter((x) => x.replaces) : [] // the files of a folder that look like a new version
+  const about = earlier && earlier.match !== 'same' ? earlier.id : newer.length ? batchKey : ''
+  const answer = about && said?.about === about ? said.replace : null
+  const undecided = Boolean(about) && answer === null
+  const replacing = Boolean(earlier && answer)
+  const say = (replace: boolean) => {
+    setSaid({ about, replace })
+    // a new version keeps the title of the document it replaces, unless the person typed one
+    if (earlier && suggestion) setTitle((t) => (t === (replace ? suggestion.title : earlier.title) ? (replace ? earlier.title : suggestion.title) : t))
+  }
   const chosenId = chosen?.id
   useEffect(() => {
     let stale = false // the template of a graph left before its answer came is not shown
@@ -775,12 +795,12 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     }).catch(() => undefined)
     return () => { stale = true }
   }, [chosenId])
-  const ready = Boolean(file && !reading && nodeId && code && (!isNewItem || (newItemTitle.trim().length >= 3 && newItemArea))
+  const ready = Boolean(file && !reading && !replacing && !undecided && nodeId && code && (!isNewItem || (newItemTitle.trim().length >= 3 && newItemArea))
     && (!(edited && canChange) || templateOk)) // the template is sent only when it was changed here, so only then it has to be a JSON object
   const isNewGraph = graphChoice === NEW_GRAPH
   const oneGraph = batch && plan && plan.graphs.length === 1 ? plan.graphs[0] : null // a set that makes one graph may carry a JSON and a typed name
   const graphNamePending = batchGraphText !== null && (!batchGraphText.trim() || (batchGraphText.trim() !== batchGraph && batchGraphText.trim() !== oneGraph?.name)) // typed and not checked yet, or emptied
-  const canAdd = batch ? Boolean(plan && plan.ok > 0 && !planning && (code !== NEW_ITEM || batchItem === newItemTitle.trim()) && !graphNamePending) : isNewGraph && Boolean(graphName.trim()) && (ready || jsonOnly)
+  const canAdd = batch ? Boolean(plan && plan.ok > 0 && !planning && !undecided && (code !== NEW_ITEM || batchItem === newItemTitle.trim()) && !graphNamePending) : (replacing && !reading) || (isNewGraph && Boolean(graphName.trim()) && (ready || jsonOnly))
   const canAppend = !batch && ((ready && Boolean(chosen)) || (jsonOnly && Boolean(chosen || chosenKept)))
   // the checked JSON as it is kept: the form's company and graph name win, and graph_id names the graph it replaces or corrects
   const jsonText = (graphId: string | null, name: string | null) => {
@@ -839,12 +859,16 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
     const form = new FormData()
     form.append('file', file)
     form.append('node_id', nodeId)
-    form.append('datapoint', code)
-    if (isNewItem) { form.append('new_item_title', newItemTitle.trim()); form.append('new_item_area', newItemArea) }
+    form.append('datapoint', replacing ? earlier!.item : code)
     form.append('title', title)
     form.append('tags', tags)
-    if (sourceId.trim()) form.append('source_id', sourceId.trim())
-    form.append(mode === 'add' ? 'graph_name' : 'graph_id', mode === 'add' ? graphName.trim() : graphChoice)
+    if (replacing) form.append('replaces', earlier!.id) // it takes the item and the graph of the earlier version
+    else {
+      form.append('keep_both', 'true') // a new version is what the person calls one: an input of the same name and title stays
+      if (isNewItem) { form.append('new_item_title', newItemTitle.trim()); form.append('new_item_area', newItemArea) }
+      if (sourceId.trim()) form.append('source_id', sourceId.trim())
+      form.append(mode === 'add' ? 'graph_name' : 'graph_id', mode === 'add' ? graphName.trim() : graphChoice)
+    }
     if (edited && canChange) form.append('output_template', templateText) // kept with the context graph, checked before the file is kept
     try {
       const { data } = await addUpload(form)
@@ -886,33 +910,43 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
               {batch && <button type="button" className="mesh-outline-action" onClick={clearBatch}><X size={15} aria-hidden />Clear the files</button>}
             </>}
           </div>
-          <span>{batch ? (planning ? `Reading ${batch.label}` : plan ? `Read ${batch.label}: ${plural(plan.ok, 'file')} for ${plural(plan.graphs.length, 'context graph')}${plan.refused ? `, ${plural(plan.refused, 'file')} cannot be kept` : ''}. Each subfolder is one graph` : `Chosen: ${batch.label}`)
+          <span>{batch ? (planning ? `Reading ${batch.label}` : plan ? `Read ${batch.label}: ${plural(plan.ok, 'file')} for ${plural(plan.graphs.length, 'context graph')}${plan.refused ? `, ${plural(plan.refused, 'file')} cannot be kept` : ''}. Each subfolder is one graph` : code ? `Chosen: ${batch.label}` : `Chosen: ${batch.label}. Choose the catalogue item, then the files are checked`)
             : reading ? 'Reading the file' : suggestion
-            ? `Read from the file${suggestion.decided_by === 'model' ? ' and confirmed by the model' : ''}: kind ${KIND_WORDS[suggestion.kind.kind] ?? suggestion.kind.label ?? suggestion.kind.kind}, ${suggestion.concepts.length || 'no known'} ${suggestion.concepts.length === 1 ? 'concept' : 'concepts'}. ${suggestion.graph.mode === 'append' ? `It fits the context graph "${suggestion.graph.name}"${fitWords(suggestion)}` : 'No existing context graph fits, so it starts a new one'}. Every field below can be changed`
+            ? `Read from the file${suggestion.decided_by === 'model' ? ' and confirmed by the model' : ''}: kind ${KIND_WORDS[suggestion.kind.kind] ?? suggestion.kind.label ?? suggestion.kind.kind}, ${suggestion.concepts.length || 'no known'} ${suggestion.concepts.length === 1 ? 'concept' : 'concepts'}. ${replacing ? 'It takes the place of the earlier version' : suggestion.graph.mode === 'append' ? `It fits the context graph "${suggestion.graph.name}"${fitWords(suggestion)}` : 'No existing context graph fits, so it starts a new one'}. Every field below can be changed`
             : !isAdmin ? 'A graph JSON (.json) with nodes and edges. A mesh admin uploads documents'
             : 'A document (.txt, .md, .csv, .json, .pdf or .docx, up to 20 MB), several documents, a .zip of a folder, or a graph JSON with nodes and edges'}</span>
         </div>
         {batch && plan && <div className="context-batch" aria-label="Files to add">
           <table><thead><tr><th>File</th><th>Context graph</th><th>Title</th><th>Kind</th><th></th></tr></thead>
             <tbody>{plan.entries.map((x) => x.status === 'ok'
-              ? <tr key={x.path}><td>{x.path}</td><td>{x.graph}{x.graph_id ? '' : ' (new)'}</td><td>{x.title}</td><td>{KIND_WORDS[x.kind ?? ''] ?? x.kind}</td><td><em className="approved">will be added</em></td></tr>
+              ? <tr key={x.path}><td>{x.path}</td><td>{x.graph}{x.graph_id ? '' : ' (new)'}</td><td>{x.title}</td><td>{KIND_WORDS[x.kind ?? ''] ?? x.kind}</td><td><em className="approved">{!x.replaces || answer === false ? 'will be added' : answer ? `replaces ${x.replaces.file}` : 'new version?'}</em></td></tr>
               : <tr key={x.path} className="refused"><td>{x.path}</td><td colSpan={3}>{x.reason}</td><td><em>not kept</em></td></tr>)}</tbody></table>
           {plan.notes.map((n) => <small key={n}>{n}</small>)}
         </div>}
-        {isAdmin && <div className="context-form-row">
+        {(earlier || newer.length > 0) && <fieldset className="context-earlier">
+          <legend>{earlier?.match === 'same' ? 'This file is already there' : earlier ? 'Is this a new version of this document?'
+            : newer.length === 1 ? 'Is this file a new version of a document that is there?' : `Are these ${newer.length} files new versions of documents that are there?`}</legend>
+          <span>{earlier ? `${earlier.title} · ${earlier.file} · ${earlier.graph.name} · ${formatDateTime(earlier.at)}` : newer.slice(0, 5).map((x) => (x.file === x.replaces!.file ? x.path : `${x.path} instead of ${x.replaces!.file}`)).join(' · ')}</span>
+          {about && <>
+            <label><input type="radio" name="context-earlier" checked={answer === true} onChange={() => say(true)} />Yes, replace {newer.length > 1 ? 'them' : 'it'}. Questions use the new text, and the old one stays as an older version</label>
+            <label><input type="radio" name="context-earlier" checked={answer === false} onChange={() => say(false)} />No, keep both</label>
+          </>}
+        </fieldset>}
+        {isAdmin && !replacing && <div className="context-form-row">
           <label>Company
             <select className="mesh-field" value={nodeId} onChange={(event) => setNodeId(event.target.value)}>{nodes.map((n) => <option key={n.node_id} value={n.node_id}>{n.company}</option>)}</select>
             <span>{jsonOnly ? 'The company that owns the graph, taken from your JSON' : node?.shared ? 'For a file that belongs to no single company' : 'The company that owns the file'}</span>
           </label>
           {!jsonOnly && <label>Catalogue item
             <select className="mesh-field" value={code} onChange={(event) => setCode(event.target.value)}>
+              {!code && <option value="">Choose how far it is shared</option>}
               {items.map((i) => <option key={i.code} value={i.code}>{i.code} · {i.title}</option>)}
               {areas.length > 0 && <option value={NEW_ITEM}>Other: a new item</option>}
             </select>
             <span>{isNewItem ? sharingWords({ ceiling: 'MD', never_leave: true }, node?.company ?? nodeId) : item ? sharingWords({ ...item, shared: node?.shared }, node?.company ?? nodeId) : 'Decides how much of the file other companies can see'}</span>
           </label>}
         </div>}
-        {isAdmin && !jsonOnly && isNewItem && <div className="context-form-row">
+        {isAdmin && !jsonOnly && isNewItem && !replacing && <div className="context-form-row">
           <label>Name of the new item
             <input className="mesh-field" value={newItemTitle} maxLength={120} onChange={(event) => setNewItemTitle(event.target.value)} onBlur={() => setBatchItem(newItemTitle.trim())} />
             <span>At least 3 letters</span>
@@ -922,7 +956,7 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
             <span>The knowledge area the new item belongs to</span>
           </label>
         </div>}
-        {!batch && <div className="context-form-row">
+        {!batch && !replacing && <div className="context-form-row">
           <label>Context graph
             <select className="mesh-field" value={graphChoice} onChange={(event) => setGraphChoice(event.target.value)}>
               <option value="">Choose a graph</option>
@@ -951,10 +985,10 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
             <span>{suggestion && tags === suggestion.tags.join(', ') ? 'The concepts found in the file' : 'Separated by commas. Leave empty to take them from the file'}</span>
           </label>
         </div>}
-        {isAdmin && !jsonOnly && !batch && <label>
+        {isAdmin && !jsonOnly && !batch && !replacing && <label>
           Stable source ID (optional)
           <input className="mesh-field" value={sourceId} maxLength={200} onChange={(event) => setSourceId(event.target.value)} />
-          <span>Reuse this ID for an updated file; unchanged bytes are skipped and changed bytes become a new revision. Leave empty to add a separate document.</span>
+          <span>For files that a script sends again and again: the same ID marks them as the same document. Leave it empty otherwise</span>
         </label>}
         {oneGraph && oneGraph.new && <div className="context-form-row">
           <label>Name of the graph
@@ -992,8 +1026,8 @@ function UploadTab({ isAdmin, graphs, ingested, initialGraph, initialFile, held,
         </div>}
         {error && <div role="alert" className="mesh-alert error">{error}</div>}
         <div className="context-form-actions">
-          <button type="button" className="mesh-primary-action" disabled={busy || !canAdd} onClick={() => void submit('add')}>{busy ? <LoaderCircle size={15} className="animate-spin" /> : <FileUp size={15} />}{busy ? (file || batch ? 'Reading and linking' : 'Keeping the graph') : batch && plan ? `Add ${plural(plan.ok, 'file')} to the graph` : 'Add to the graph'}</button>
-          <button type="button" className="mesh-outline-action" disabled={busy || !canAppend} onClick={() => void submit('append')}><FileUp size={15} />Append to the graph</button>
+          <button type="button" className="mesh-primary-action" disabled={busy || !canAdd} title={undecided ? 'Answer the question about the earlier version first' : undefined} onClick={() => void submit('add')}>{busy ? <LoaderCircle size={15} className="animate-spin" /> : <FileUp size={15} />}{busy ? (file || batch ? 'Reading and linking' : 'Keeping the graph') : batch && plan ? `Add ${plural(plan.ok, 'file')} to the graph` : replacing ? 'Replace the earlier version' : 'Add to the graph'}</button>
+          <button type="button" className="mesh-outline-action" disabled={busy || !canAppend} title={undecided ? 'Answer the question about the earlier version first' : undefined} onClick={() => void submit('append')}><FileUp size={15} />Append to the graph</button>
         </div>
       </form>
     </section>

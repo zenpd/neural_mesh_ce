@@ -1,0 +1,38 @@
+{
+ "04213d1a195724a741b08301": {
+  "answer": "[NOT IN EVIDENCE] The tread compound formulation. Withheld: Compound formulations, reason: formulation data never leaves CEAT [ceat:E-01-01]. Every tread compound runs 5,000 km on the test drum before release, and wear above 1.2 mm stops the release [ceat:E-02-01].",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   877,
+   74
+  ]
+ },
+ "688d47f0678189e79abb9fb8": {
+  "answer": "Systems are integrated within the first 30 days, so that nobody reports twice [ceat:L-01-01]. No system is cut over before the owner of the process has signed off, usually after day 60 [zensar:C-05-01].",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   906,
+   56
+  ]
+ },
+ "d9f2271a4fb4427daa8e81af": {
+  "answer": "The pilot with AI code review cost is not given in the evidence. [NOT IN EVIDENCE] The pilot with AI code review cost. The delivery head approved the pilot in March. [zensar:C-05-02]",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   843,
+   50
+  ]
+ },
+ "e925bc322e5278242a54b4b7": {
+  "answer": "Spoilage is reduced by adding ammonia within 30 minutes of collection, which cut spoilage from 6% to 2% in the note [harrisons:O-05-01]. Latex that waits more than four hours before processing shows pre-coagulation [harrisons:O-05-01].",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   903,
+   68
+  ]
+ }
+}

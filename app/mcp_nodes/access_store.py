@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -14,6 +13,7 @@ from typing import Any, Iterator
 from mcp_nodes.auth import CallerContext
 from mcp_nodes.policy import PolicyDecision
 from mcp_nodes.server_types import NodeAuthConfig
+from shared import chained_log
 
 _GENESIS = "0" * 64
 
@@ -352,26 +352,19 @@ class AccessStore:
         record = {**event}
         record.setdefault("timestamp", _now())
         record.setdefault("trace_id", str(uuid.uuid4()))
-        previous_hash = _GENESIS
-        with _file_lock(self.audit_path):
-            if self.audit_path.exists() and self.audit_path.stat().st_size:
-                if not verify_audit(self.audit_path):
-                    raise ValueError("Refusing to append to an invalid audit chain")
-                with self.audit_path.open("rb") as stream:
-                    stream.seek(max(0, self.audit_path.stat().st_size - 8192))
-                    lines = stream.read().splitlines()
-                if lines:
-                    previous_hash = json.loads(lines[-1])["entry_hash"]
-            hash_input = json.dumps(
-                {"event": record, "previous_hash": previous_hash},
-                sort_keys=True,
-                separators=(",", ":"),
-            ).encode("utf-8")
-            entry_hash = hashlib.sha256(hash_input).hexdigest()
-            record.update(previous_hash=previous_hash, entry_hash=entry_hash)
-            with self.audit_path.open("a", encoding="utf-8", newline="\n") as stream:
-                stream.write(json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n")
-        return entry_hash
+        unfinished = {"timestamp": record["timestamp"], "trace_id": record["trace_id"], "node_id": self.config.node_id,
+                      "action": "unfinished_entry_set_aside", "decision": "LOG_REPAIRED", "rule_id": "R-LOG-01"}
+        return chained_log.append(self.audit_path, record, _tie, unfinished, verify_audit)["entry_hash"]
+
+
+def _tie(event: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
+    previous_hash = previous["entry_hash"] if previous else _GENESIS
+    return {**event, "previous_hash": previous_hash, "entry_hash": _hash_of(event, previous_hash)}
+
+
+def _hash_of(event: dict[str, Any], previous_hash: str) -> str:
+    tied = json.dumps({"event": event, "previous_hash": previous_hash}, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(tied.encode("utf-8")).hexdigest()
 
 
 def verify_audit(path: Path) -> bool:
@@ -382,17 +375,7 @@ def verify_audit(path: Path) -> bool:
         for line in stream:
             record = json.loads(line)
             entry_hash = record.pop("entry_hash")
-            recorded_previous = record.pop("previous_hash")
-            if recorded_previous != previous_hash:
-                return False
-            expected = hashlib.sha256(
-                json.dumps(
-                    {"event": record, "previous_hash": previous_hash},
-                    sort_keys=True,
-                    separators=(",", ":"),
-                ).encode("utf-8")
-            ).hexdigest()
-            if entry_hash != expected:
+            if record.pop("previous_hash") != previous_hash or entry_hash != _hash_of(record, previous_hash):
                 return False
             previous_hash = entry_hash
     return True
@@ -400,37 +383,3 @@ def verify_audit(path: Path) -> bool:
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-@contextmanager
-def _file_lock(path: Path) -> Iterator[None]:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = path.with_suffix(path.suffix + ".lock")
-    lock_mode = "r+b" if lock_path.exists() else "w+b"
-    with lock_path.open(lock_mode) as lock_file:
-        if os.name == "nt":
-            import msvcrt
-
-            lock_file.seek(0)
-            if lock_file.read(1) == b"":
-                lock_file.seek(0)
-                lock_file.write(b"0")
-                lock_file.flush()
-            lock_file.seek(0)
-            msvcrt.locking(lock_file.fileno(), msvcrt.LK_LOCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            if os.name == "nt":
-                import msvcrt
-
-                lock_file.seek(0)
-                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)

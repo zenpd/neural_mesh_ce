@@ -119,7 +119,7 @@
       ]
     },
     "domain_id": {
-      "description": "The eight knowledge domains. The first seven follow the datapoint catalogue groups of the design plan (E, O, C, R, F, L, M) and 'talent' holds roles, skills and learning content (T).",
+      "description": "The knowledge domains. The first seven follow the datapoint catalogue groups of the design plan (E, O, C, R, F, L, M) and 'talent' holds roles, skills and learning content (T). 'courses' holds the courses an application sent.",
       "type": "string",
       "enum": [
         "engineering",
@@ -130,7 +130,8 @@
         "lessons",
         "mesh",
         "talent",
-        "general"
+        "general",
+        "courses"
       ]
     },
     "sensitivity": {
@@ -411,6 +412,14 @@
           ],
           "default": "listed",
           "description": "listed: titles and tags of this datapoint's documents may appear in the central mesh graph. hidden: only the datapoint itself appears."
+        },
+        "audience": {
+          "type": "string",
+          "enum": [
+            "company",
+            "group"
+          ],
+          "description": "Who may know that the item and its entries exist. company: people of the owning company only, and nobody else is told that something was withheld. group, or no value: people of every connected company."
         }
       },
       "allOf": [
@@ -488,7 +497,7 @@
         },
         "title": {
           "type": "string",
-          "minLength": 3,
+          "minLength": 1,
           "maxLength": 300
         },
         "kind": {
@@ -505,6 +514,7 @@
             "aggregate",
             "note",
             "study_material",
+            "lab",
             "role_profile",
             "other"
           ]
@@ -535,8 +545,8 @@
         },
         "body_file": {
           "type": "string",
-          "pattern": "^((source|gated)/[A-Za-z0-9_-]+\\.md|contributions/[A-Za-z0-9_-]+\\.json)$",
-          "description": "Full text in a file of the pack: a Markdown file under source/ or gated/, or the upload record under contributions/ that holds the text of an uploaded document. Files under gated/ are never indexed or embedded."
+          "pattern": "^((source|gated)/[A-Za-z0-9_-]+\\.md|contributions/[A-Za-z0-9_-]+\\.json|courses/[0-9]+\\.json)$",
+          "description": "Full text in a file of the pack: a Markdown file under source/ or gated/, the upload record under contributions/ that holds the text of an uploaded document, or the course file under courses/. Files under gated/ are never indexed or embedded."
         },
         "gated": {
           "type": "boolean",
@@ -587,6 +597,10 @@
           "minLength": 2,
           "maxLength": 60,
           "description": "The name of the kind when kind is other, as the person who uploaded the file typed it."
+        },
+        "part_of": {
+          "$ref": "#/$defs/id",
+          "description": "The session a deck or a lab belongs to, or the course for one that stands beside the sessions."
         }
       },
       "not": {
@@ -621,7 +635,7 @@
       ]
     },
     "entity": {
-      "description": "A node of the knowledge graph that is not a document or an expert: a concept, skill, role, asset, domain or subsidiary.",
+      "description": "A node of the knowledge graph that is not a document or an expert: a concept, skill, role, asset, domain, subsidiary, course or session.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -642,12 +656,14 @@
             "Topic",
             "Skill",
             "Role",
-            "Asset"
+            "Asset",
+            "Course",
+            "Session"
           ]
         },
         "label": {
           "type": "string",
-          "minLength": 2,
+          "minLength": 1,
           "maxLength": 200
         },
         "aliases": {
@@ -702,7 +718,47 @@
         "properties": {
           "type": "object"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Course"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "properties"
+            ],
+            "properties": {
+              "properties": {
+                "$ref": "#/$defs/course_properties"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Session"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "properties"
+            ],
+            "properties": {
+              "properties": {
+                "$ref": "#/$defs/session_properties"
+              }
+            }
+          }
+        }
+      ]
     },
     "expert": {
       "type": "object",
@@ -804,7 +860,11 @@
             "PREREQUISITE_OF",
             "HAS_SKILL",
             "EVIDENCED_BY",
-            "SIMILAR_TO"
+            "SIMILAR_TO",
+            "PART_OF_COURSE",
+            "COMES_AFTER",
+            "USED_IN",
+            "TEACHES"
           ]
         },
         "from": {
@@ -973,6 +1033,73 @@
                 "$ref": "#/$defs/id"
               }
             }
+          }
+        }
+      }
+    },
+    "course_properties": {
+      "description": "The fields of a course. A closed list: nothing about a person has a place here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "datapoint"
+      ],
+      "properties": {
+        "datapoint": {
+          "$ref": "#/$defs/id",
+          "description": "The catalogue item of the course: T-02 for the own company, T-03 for the whole group."
+        },
+        "goals": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "description": "What a person can do after the course.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      }
+    },
+    "session_properties": {
+      "description": "The fields of a session. A closed list, as for a course.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "datapoint",
+        "course",
+        "position"
+      ],
+      "properties": {
+        "datapoint": {
+          "$ref": "#/$defs/id"
+        },
+        "course": {
+          "$ref": "#/$defs/id",
+          "description": "The course the session belongs to."
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "description": "The place in the course, from 1 without a gap."
+        },
+        "week": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "description": "The week of the course plan."
+        },
+        "teaches": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "Search names: what the session teaches, in the words of the field. The first one is the main name.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
           }
         }
       }

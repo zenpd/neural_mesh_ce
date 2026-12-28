@@ -20,6 +20,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 from api.auth import issue_poc_token
+from services.context_catalogue import CATALOGUE
 from shared.registry import node_ids
 
 API = "http://127.0.0.1:8000/api/v1"
@@ -134,7 +135,7 @@ def main() -> None:
                                                                   "input": {"role": "ceat:role/quality-engineer"}})
                 body = result.structuredContent or {}
                 check("MCP gateway lists the catalogue and answers role_context in the contract",
-                      len(tools) == 13 and "import" not in tools and not result.isError and body.get("status") == "ok"
+                      tools == set(CATALOGUE) - {"import"} and not result.isError and body.get("status") == "ok"
                       and body.get("data", {}).get("required_skills"), str(sorted(tools)))
                 denied = await session.call_tool("role_context", {"purpose": "inspection", "caller": learner,
                                                                   "input": {"role": "ceat:role/quality-engineer"}})

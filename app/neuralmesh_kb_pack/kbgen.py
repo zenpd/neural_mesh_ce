@@ -269,13 +269,14 @@ def validate(results):
 
 def real_records(out: Path) -> list[Path]:
     """The files under the data folder that main() must not delete (the real data plan, step 1). Every file under a
-    node's contributions or added_items, the upload records and the catalogue items a person added, counts as real
+    node's contributions, added_items or courses, the upload records, the catalogue items a person added and the courses an
+    application sent, counts as real
     unless it is a .json record that says "synthetic": true. A missing mark, a file that cannot be read and a leftover
     .json.tmp of an interrupted write all count as real. A pack whose header does not say synthetic true counts as real
     too. The packs this application builds always say synthetic true, so for uploads the records are the protection,
     and the pack check stops a pack placed in the folder from elsewhere."""
     found: list[Path] = []
-    for path in sorted(p for folder in ("contributions", "added_items") for p in out.glob(f"*/{folder}/**/*") if p.is_file()):
+    for path in sorted(p for folder in ("contributions", "added_items", "courses") for p in out.glob(f"*/{folder}/**/*") if p.is_file()):
         try:
             if path.suffix != ".json" or json.loads(path.read_text(encoding="utf-8")).get("synthetic") is not True:
                 found.append(path)

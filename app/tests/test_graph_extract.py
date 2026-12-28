@@ -87,7 +87,8 @@ def test_the_model_part_keeps_only_what_the_text_holds(mesh):
     calls = []
     record = {"document": {"id": "ceat:E-03-U900", "body": text, "concepts": [next(n for n, d in mesh.mesh.graph.nodes(data=True) if d.get("label") == a)]}}
     out = graph_extract.extract(mesh, "ceat", record, lambda *args: calls.append(args) or json.dumps(reply))
-    assert calls and calls[0][0] == "extract" and calls[0][3] == "mesh_extract_v5"
+    from services.context import prompts
+    assert calls and calls[0][0] == "extract" and calls[0][3] == prompts.load("extract").version
     names = {e["name"]: e for e in out["entities"]}
     assert set(names) == {"RS-200", "Mixer M-01"} and names["RS-200"]["type"] == "Part" and names["Mixer M-01"]["type"] == "Asset" and names["RS-200"]["id"] == "entity:ceat:rs-200"
     kinds = {(link["type"], link["by"]) for link in out["links"]}

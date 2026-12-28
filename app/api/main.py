@@ -36,7 +36,12 @@ async def lifespan(app: FastAPI):
     if os.getenv("NEURALMESH_REFRESH_GRAPH_ON_START", "1") == "1":
         refresh = asyncio.create_task(rt.refresh_from_nodes())  # nodes may start after the API
         app.state.graph_refresh = refresh
+    from services import neo4j_view  # the API is the one process that writes the graph, so it writes the view as well
+
+    view = neo4j_view.start(rt.mesh)
     yield
+    if view is not None:
+        await asyncio.to_thread(view.stop)
     log.info("api.shutdown")
 
 

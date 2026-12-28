@@ -21,7 +21,8 @@ from services.ontology import ontology
 
 def _ref(rt: MeshRuntime, entity_id: str) -> dict[str, Any]:
     d = rt.mesh.graph.nodes.get(entity_id, {})
-    return {"id": entity_id, "type": d.get("type"), "label": d.get("label") or entity_id, "status": "retired" if d.get("retired") else "live"}
+    return {"id": entity_id, "type": d.get("type"), "label": d.get("label") or entity_id, "status": "retired" if d.get("retired") else "live",
+            **({"position": d.get("position")} if d.get("type") == "Session" else {})}
 
 
 def entity(rt: MeshRuntime, entity_id: str, visible: Visible | None = None) -> dict[str, Any]:
@@ -78,7 +79,7 @@ def related(rt: MeshRuntime, entity_id: str, edge_types: list[str] | None = None
                 seen.add(other)
                 groups.setdefault(key, []).append(item)
         frontier = next_frontier
-    return {"schema_version": "1.0", "entity": _ref(rt, entity_id), "depth": depth, "related": {k: sorted(v, key=lambda x: x["id"]) for k, v in sorted(groups.items())}}
+    return {"schema_version": "1.0", "entity": _ref(rt, entity_id), "depth": depth, "related": {k: sorted(v, key=lambda x: (x.get("position") or 0, x["id"])) for k, v in sorted(groups.items())}}
 
 
 def similar(rt: MeshRuntime, entity_id: str, k: int = 5, visible: Visible | None = None) -> dict[str, Any]:

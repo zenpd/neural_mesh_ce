@@ -58,6 +58,11 @@
       "label": "Shared inputs"
     },
     {
+      "id": "domain:courses",
+      "type": "Domain",
+      "label": "Courses"
+    },
+    {
       "id": "concept:incoming-quality-control",
       "type": "Concept",
       "label": "Incoming quality control",

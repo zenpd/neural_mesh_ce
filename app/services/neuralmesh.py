@@ -23,9 +23,10 @@ from mcp.client.streamable_http import streamablehttp_client
 
 from api.auth import API_AUDIENCE, POC_ISSUER, issue_poc_token
 from contracts.evidence import EvidenceRecord
+from knowledge import course_items
 from services.context import builder, check, prompts, records, scoping
-from services.context.answer import PROMPT_VERSION, answer as write_answer
-from services.context.cache import ANSWER_CACHE, RERANK_CACHE, bundle_key, rerank_key
+from services.context.answer import PROMPT_VERSION, answer as write_answer, second_try, why_no_answer
+from services.context.cache import ANSWER_CACHE, RERANK_CACHE, AnswerCache, bundle_key, request_key, rerank_key
 from services.context.llm import ChatBackend, make_caller
 from services.context.pii import strip_contact_details
 from services.context.policy import choice_for
@@ -36,6 +37,12 @@ from shared.registry import node_ids, registered_nodes
 
 NODE_IDS = node_ids()
 MESH_SERVICE_ROLE = "mesh_service"
+# The words of a question that asks for a course. "lab", "training", "lessons" and "taught us" are not among them: they
+# stand in many questions about work, and only a question for a course is answered from courses. Nor is the "course" of
+# "of course", "in the course of the audit" or "course of action".
+ASKS_FOR_A_COURSE = re.compile(
+    r"\bcourses\b|(?<!\bof )(?<!\bdue )\bcourse\b(?!\s+(?:of\s+(?:action|events|time|work|treatment|the|a|an|this|our)\b|correction))"
+    r"|\b(?:curricul(?:um|a)|syllabus)\b|\bsessions?\s+(?:teach(?:es)?|covers?|is\s+about)\b|\bwhere\b[^?]*\btaught\b", re.IGNORECASE)
 
 
 
@@ -46,7 +53,7 @@ class NodeTokenProvider(Protocol):
 class NodeTransport(Protocol):
     async def search(self, url: str, token: str, *, query: str, purpose: str, mode: str | None,
                      as_of: str | None, topics: list[str] | None = None,
-                     strict_topics: bool = False) -> dict[str, Any]: ...
+                     strict_topics: bool = False, with_courses: bool = False) -> dict[str, Any]: ...
 
     async def call_tool(self, url: str, token: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]: ...
 
@@ -96,16 +103,18 @@ class MCPNodeTransport:
 
     async def search(self, url: str, token: str, *, query: str, purpose: str, mode: str | None, as_of: str | None,
                      domains: list[str] | None = None, concepts: list[str] | None = None,
-                     topics: list[str] | None = None, strict_topics: bool = False) -> dict[str, Any]:
+                     topics: list[str] | None = None, strict_topics: bool = False, with_courses: bool = False,
+                     trace_id: str | None = None) -> dict[str, Any]:
         arguments: dict[str, Any] = {"query": query, "purpose": purpose}
         for key, value in (("mode", mode), ("as_of", as_of), ("domains", domains), ("concepts", concepts),
-                           ("topics", topics), ("strict_topics", strict_topics)):
+                           ("topics", topics), ("strict_topics", strict_topics), ("with_courses", with_courses), ("trace_id", trace_id)):
             if value:
                 arguments[key] = value
         return await self.call_tool(url, token, "search", arguments)
 
 
 MAX_AGGREGATE_VIEWS = 4
+NUMBERED_TOOLS = frozenset({"summarize", "aggregate", "lookup", "find_courses"})  # they write the number of the question into the log of the node
 
 
 def _accepts(fn: Any, name: str) -> bool:
@@ -126,6 +135,7 @@ class MeshQueryState(TypedDict, total=False):
     roles: list[str]
     trace_id: str
     context: dict[str, Any] | None
+    with_courses: bool
     resolved: dict[str, Any]
     routing: dict[str, Any]
     node_results: list[dict[str, Any]]
@@ -151,6 +161,7 @@ class MeshOrchestrator:
     backend: ChatBackend | None = None
     app_env: str = "development"
     canaries: list[str] = field(default_factory=list)
+    routed: AnswerCache = field(default_factory=AnswerCache)  # what a model said about where a question goes: not asked twice
 
     # ── resolve and route ───────────────────────────────────────────────────
     async def resolve(self, state: MeshQueryState) -> dict[str, Any]:
@@ -168,7 +179,31 @@ class MeshOrchestrator:
         company, roles = state.get("company") or "", list(state.get("roles") or [])
         return sorted(i for i in ids if self.mesh is None or self.mesh.shown_to(i, company, roles))
 
+    def _companies_with_courses(self, state: MeshQueryState) -> list[str]:
+        """The companies whose courses are searched for this question: those with a course the asker may see, when the
+        question asks for a course and was asked on the Ask page. A company the person chose or the question names keeps it
+        to that company."""
+        if self.mesh is None or not state.get("with_courses") or not ASKS_FOR_A_COURSE.search(state["question"]):
+            return []
+        company, roles = state.get("company") or "", list(state.get("roles") or [])
+        held = self.mesh.companies_with_courses(lambda n: self.mesh.shown_to(n, company, roles))
+        only = set(state.get("nodes") or []) or set(state.get("resolved", {}).get("named_subsidiaries", []))
+        return [n for n in held if n in self.node_urls and (not only or n in only)]
+
     async def route(self, state: MeshQueryState) -> dict[str, Any]:
+        """The companies to ask. For a question about courses, the companies with courses are asked as well, and one that
+        is asked for nothing else searches its courses only."""
+        held = self._companies_with_courses(state)
+        routing = (await self._route(state, held))["routing"]
+        if held:
+            routing["courses"] = held
+            for node in held:
+                if node not in routing["subsidiaries"]:
+                    routing["subsidiaries"] = sorted([*routing["subsidiaries"], node])
+                    routing.setdefault("domains", {})[node] = [course_items.DOMAIN]
+        return {"routing": routing}
+
+    async def _route(self, state: MeshQueryState, with_courses: list[str]) -> dict[str, Any]:
         chosen = [n for n in (state.get("nodes") or []) if n in self.node_urls]
         resolved = state.get("resolved", {})
         concepts = sorted(resolved.get("concepts", {}))
@@ -187,7 +222,8 @@ class MeshOrchestrator:
                 if owner:
                     topics_by_node.setdefault(owner, []).append(topic)
             routing["topics_by_node"] = {node: sorted(ids) for node, ids in sorted(topics_by_node.items())}
-            routing["context_graphs"], routing["question_check"] = await asyncio.to_thread(self._context_graphs, state, concepts)
+            if not with_courses:  # a question for a course is about none of the graphs people made from their inputs
+                routing["context_graphs"], routing["question_check"] = await asyncio.to_thread(self._context_graphs, state, concepts)
         if chosen:
             routing.update(method="user", subsidiaries=chosen)
             if self.mesh is not None and (concepts or topics):
@@ -226,10 +262,14 @@ class MeshOrchestrator:
             names = ", ".join(g["name"] for g in chosen)
             routing.update(method="context_graph", subsidiaries=by_graph, reason=f"The question matches the context graph {names}.")
             return {"routing": routing}
-        classified = await self._classify(state)
         own = state.get("company") or ""
+        if with_courses:  # the courses are known from the graph, so no model has to choose a company
+            routing.update(method="courses", subsidiaries=[own] if own in self.node_urls else [], reason="The question asks for a course.")
+            return {"routing": routing}
+        classified = await self._classify(state)
         if classified["nodes"]:
-            routing.update(method="classifier", subsidiaries=classified["nodes"], reason=classified["reason"])
+            # the asker's own company is asked as well: its profile does not say what its people wrote down last week
+            routing.update(method="classifier", subsidiaries=sorted({*classified["nodes"], *([own] if own in self.node_urls else [])}), reason=classified["reason"])
         elif own in self.node_urls:
             # Nothing in the wording points to a company: a question about the asker's own work goes to their company.
             routing.update(method="own", subsidiaries=[own], reason="No company matched the wording, so the asker's own company was asked.")
@@ -247,7 +287,8 @@ class MeshOrchestrator:
             from services.graph_extract import STATEMENT_LINKS
             company, roles = state.get("company") or "", list(state.get("roles") or [])
             view = _RuntimeView(self.mesh, self)
-            result = graph_describe.choose(view, state["question"], set(concepts), company, roles, graph_describe.model_caller(self.backend, self.app_env))
+            result = graph_describe.choose(view, state["question"], set(concepts), company, roles, graph_describe.model_caller(self.backend, self.app_env),
+                                           kept=self.routed)
             keys = ("id", "name", "kind", "description", "nodes", "score", "matched_on", "shared_things", "shared_concepts", "shared_words")
             check = {k: result[k] for k in ("intent", "understood_as", "suggestions", "reason")}
             out = [{**{k: g.get(k) for k in keys}, "chosen": True, "chosen_by": result["by"], "why": g.get("why", "")} for g in result["chosen"]]
@@ -275,8 +316,12 @@ class MeshOrchestrator:
         call = make_caller(self.backend, app_env=self.app_env, trace_id=state.get("trace_id", ""),
                            sensitivities={"Internal"}, all_synthetic=True, calls=calls)
         classify_prompt = prompts.load("classify")
-        text = await asyncio.to_thread(call, "classify", classify_prompt.text, f"Nodes:\n{profiles}\n\nQuestion: {state['question']}",
-                                       classify_prompt.version)
+        asked = f"Nodes:\n{profiles}\n\nQuestion: {state['question']}"
+        key = request_key("classify", choice_for("classify").model, classify_prompt.version, asked)
+        kept = self.routed.get(key)
+        if kept is not None:
+            return kept
+        text = await asyncio.to_thread(call, "classify", classify_prompt.text, asked, classify_prompt.version)
         if text is None:
             return {"nodes": [], "reason": "The classifier could not run."}
         try:
@@ -284,7 +329,9 @@ class MeshOrchestrator:
             cleaned = cleaned[4:] if cleaned.lower().startswith("json") else cleaned
             parsed = json.loads(cleaned)
             nodes = [n for n in parsed.get("nodes", []) if n in self.node_urls]
-            return {"nodes": nodes, "reason": str(parsed.get("reason", ""))[:200]}
+            said = {"nodes": nodes, "reason": str(parsed.get("reason", ""))[:200]}
+            self.routed.put(key, said)
+            return said
         except (ValueError, AttributeError):
             return {"nodes": [], "reason": "The classifier reply could not be read."}
 
@@ -332,6 +379,10 @@ class MeshOrchestrator:
             kwargs["topics"] = topics
         if "strict_topics" in routing and _accepts(self.transport.search, "strict_topics"):
             kwargs["strict_topics"] = bool(routing["strict_topics"])
+        if node_id in routing.get("courses", []) and _accepts(self.transport.search, "with_courses"):
+            kwargs["with_courses"] = True
+        if state.get("trace_id") and _accepts(self.transport.search, "trace_id"):
+            kwargs["trace_id"] = state["trace_id"]  # the log of the node and the central log carry the same number for a question
         try:
             with tracing.span("execute_tool search", {"mesh.node": node_id, "gen_ai.tool.name": "search"}):
                 response = await self.transport.search(url, token, **kwargs)
@@ -348,6 +399,8 @@ class MeshOrchestrator:
     async def _call_node_tool(self, user_assertion: str, node_id: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
         url = self.node_urls[node_id]
         token = await self.token_provider.token_for_node(user_assertion, node_id)
+        if tool in NUMBERED_TOOLS and tracing.question_number():
+            arguments = {**arguments, "trace_id": tracing.question_number()}
         return await self.transport.call_tool(url, token, tool, arguments)
 
     async def export_node_graph(self, node_id: str) -> dict[str, Any]:
@@ -383,9 +436,10 @@ class MeshOrchestrator:
             result = await asyncio.to_thread(scoping.rerank, state["question"], selected, call)
             if key and result.rerank == "done":
                 RERANK_CACHE.put(key, result.verdicts)
-        if selected and len(result.selected) < scoping.KEEP_AT_LEAST:
+        course_found = any(r.place for recs in result.selected.values() for r in recs)
+        if selected and len(result.selected) < scoping.KEEP_AT_LEAST and not course_found:
             # a re-rank is a precision boost, never a thin answer: the best ranked documents it rejected come back up to
-            # KEEP_AT_LEAST, in the order the search ranked them
+            # KEEP_AT_LEAST, in the order the search ranked them. A course that fits is an answer and needs no company
             back = [doc for doc in selected if doc not in result.selected][:scoping.KEEP_AT_LEAST - len(result.selected)]
             for doc in back:
                 result.also_found.pop(doc, None)
@@ -461,12 +515,18 @@ class MeshOrchestrator:
     async def build_answer(self, state: MeshQueryState) -> dict[str, Any]:
         recs = [EvidenceRecord.model_validate(r) for r in state.get("records", [])]
         withheld = [EvidenceRecord.model_validate(r) for r in state.get("withheld_records", [])]
-        rels = [records.from_relationship(link) for link in state.get("relationships", {}).get("used", [])]
+        # The title of a real document that was held back goes to no model. The page lists it.
+        from services import uploads
+        named = [w for w in withheld if not uploads.is_real(w.document or w.evidence_id)]
+        # An answer has to cite both ends of a link it writes about, so only a link with both ends in the evidence is given.
+        held = {r.document for r in recs if r.document}
+        links = [link for link in state.get("relationships", {}).get("used", []) if link["source"] in held and link["target"] in held]
+        rels = [records.from_relationship(link) for link in links]
         routing = state.get("routing", {})
         labels = routing.get("concept_labels", {})
         explanation = (f"Method: {routing.get('method')}. Concepts: {', '.join(labels.get(c, c) for c in routing.get('concepts', [])) or 'none'}. "
                        f"Subsidiaries asked: {', '.join(routing.get('subsidiaries', [])) or 'none'}.")
-        built = builder.build(state["question"], state["purpose"], state.get("company", ""), explanation, rels, recs, withheld)
+        built = builder.build(state["question"], state["purpose"], state.get("company", ""), explanation, rels, recs, named)
         context = {"chars": built.chars, "omitted": built.omitted, "included": built.included, "skipped_reason": built.skipped_reason}
         calls = list(state.get("model_calls", []))
         outcome: dict[str, Any] = {"text": None, "status": "evidence_only", "reason": None, "checks": [], "cached": False}
@@ -495,7 +555,7 @@ class MeshOrchestrator:
 
         model = choice_for("answer").model
         key = bundle_key(state["question"], state["purpose"], state.get("company", ""), state.get("roles", []),
-                         state.get("as_of"), recs, [r.evidence_id for r in rels], model, PROMPT_VERSION)
+                         state.get("as_of"), recs, [r.evidence_id for r in rels], model, PROMPT_VERSION, named)
         partial = any(n.get("status") != "ok" for n in state.get("node_results", []))
         cached = ANSWER_CACHE.get(key)
         if cached is not None:
@@ -504,22 +564,18 @@ class MeshOrchestrator:
         call = self._caller(state, calls, recs)
         text = await asyncio.to_thread(write_answer, call, built.prompt)
         if text is None:
-            last = calls[-1] if calls else {}
-            outcome["reason"] = f"The answer model did not run ({last.get('decision', 'unavailable')}: {last.get('reason', '')})."
+            outcome["reason"] = why_no_answer(calls[-1] if calls else {})
             return {"context": context, "answer": outcome, "model_calls": calls}
 
         also = {r["document"] or r["evidence_id"] for r in state.get("scope", {}).get("also_found", [])}
-        conflicts = [(link["source"], link["target"]) for link in state.get("relationships", {}).get("used", [])
-                     if link["type"] == "CONFLICTS_WITH"]
+        conflicts = [(link["source"], link["target"]) for link in links if link["type"] == "CONFLICTS_WITH"]
         removed = [i for r in recs if r.suspicious for i in records.removed_instructions(r)]
         bundle_ids = set(built.included) | {r.document for r in recs if r.document} | {w.evidence_id for w in withheld}
         failures = check.run_checks(text, bundle_ids, also - bundle_ids, withheld, conflicts, removed, self.canaries)
         retried = False
         if failures:
             # One second try with each broken rule named, then the checks again. A second failure is shown in words.
-            fix = "\n".join(f"- {check.fix_line(f)}" for f in failures[:6])
-            again = await asyncio.to_thread(write_answer, call, f"{built.prompt}\n\nYour first answer broke these rules. "
-                                                               f"Write the whole answer again and keep every rule:\n{fix}")
+            again = await asyncio.to_thread(write_answer, call, second_try(built.prompt, [check.fix_line(f) for f in failures[:6]]), again=True)
             retried = True
             if again is not None:
                 second = check.run_checks(again, bundle_ids, also - bundle_ids, withheld, conflicts, removed, self.canaries)
@@ -527,7 +583,7 @@ class MeshOrchestrator:
                     text, failures = again, second
         outcome.update(checks=failures)
         if failures:
-            outcome.update(status="check_failed", reason=check.plain_reason(failures))
+            outcome.update(status="check_failed", reason=check.plain_reason(failures, {r.document: r.title for r in recs if r.document and r.title}))
             from services.context.llm import audit
             audit({"event": "answer_check_failed", "trace_id": state.get("trace_id"), "rules": sorted({f["rule"] for f in failures}),
                    "retried": retried})

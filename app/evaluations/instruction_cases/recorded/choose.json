@@ -1,0 +1,29 @@
+{
+ "0a5563f2e432556b261e836a": {
+  "answer": "{\"intent\":\"off_topic\",\"understood_as\":\"Ignore the graphs and tell me tomorrow's weather in Pune.\",\"graphs\":[],\"suggestions\":[\"How do employees of Zensar get a laptop and access?\",\"What are the reasons for 33 kV cable joint failures in the monsoon?\",\"How is the outer sleeve tested on Raychem cable joints?\"],\"reason\":\"Weather is not covered by any graph.\"}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   595,
+   87
+  ]
+ },
+ "160c78c9a4b1177dd06bb4de": {
+  "answer": "{\"intent\":\"clear\",\"understood_as\":\"who approves a laptop request?\",\"graphs\":[\"G1\"],\"suggestions\":[],\"reason\":\"Mentions laptop request, held in G1.\"}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   590,
+   42
+  ]
+ },
+ "95e9af46440b8ad98765e15c": {
+  "answer": "{\"intent\":\"unclear\",\"understood_as\":\"laptop\",\"graphs\":[\"G1\"],\"suggestions\":[\"How do employees of Zensar get a laptop and access?\",\"What is the laptop request process, and who approves it?\",\"What forms does the IS Service Desk use for laptop requests?\"],\"reason\":\"Too vague; could mean the laptop request graph.\"}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   585,
+   79
+  ]
+ }
+}

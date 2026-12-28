@@ -140,6 +140,11 @@ class GraphStore:
                 "reason=excluded.reason",
                 [(app_id, p["pack_id"], at, p["result"], p.get("code"), p.get("reason")) for p in packs])
 
+    def forget_sends(self, app_id: str, pack_ids: list[str]) -> None:
+        """A pack that was withdrawn has no latest result any more."""
+        with self._lock, closing(self._connect()) as con, con:
+            con.executemany("DELETE FROM import_pack_results WHERE app_id=? AND pack_id=?", [(app_id, p) for p in pack_ids])
+
     def sends(self) -> dict[str, list[dict[str, Any]]]:
         with closing(self._connect()) as con:
             out: dict[str, list[dict[str, Any]]] = {}

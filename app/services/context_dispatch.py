@@ -16,6 +16,7 @@ from pydantic import ValidationError
 
 from contracts.context import (SUPPORTED_MAJORS, SUPPORTED_VERSIONS, Choice, ContextAnswer, ContextRequest, ProblemField,
                                http_status_of, problem)
+from observability import tracing
 from services import applications
 from services.context_api import EndUser
 from services.context_catalogue import CATALOGUE, CallContext, InputProblem, ToolResult, connected_choices
@@ -114,7 +115,8 @@ async def dispatch(claims: dict[str, Any], path_tool: str, body: Any, rt: Any) -
         user = EndUser(req.caller.user_ref or f"{app.id}:anonymous", req.caller.subsidiary, app.mesh_roles(req.caller.roles), app.id)
     ctx = CallContext(rt=rt, app=app, purpose=req.purpose, user=user, trace_id=trace_id)
     try:
-        result = await spec.handler(ctx, inp)
+        with tracing.numbered(trace_id):  # the answer, the central log and the logs of the nodes carry the same number
+            result = await spec.handler(ctx, inp)
     except InputProblem as exc:
         return refuse("invalid_input", str(exc)[:300])
     except Exception as exc:  # noqa: BLE001 - a model, a node or the store failed: the caller falls back

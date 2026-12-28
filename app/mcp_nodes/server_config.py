@@ -12,8 +12,9 @@ from typing import Any, Mapping
 
 import yaml
 
+from knowledge import course_items
 from mcp_nodes.knowledge_view import NodeKnowledge, load_node_knowledge
-from mcp_nodes.policy import authorize_caller
+from mcp_nodes.policy import authorize_caller, may_know
 from shared.registry import node_ids
 
 
@@ -52,6 +53,14 @@ def _read_mapping(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"Expected a YAML mapping in {path}")
     return value
+
+
+def node_stamp(node_id: str, data_root: Path | None = None) -> tuple:
+    """The time and size of every file the config of a node is made of. It changes when one of them does."""
+    node_dir = (data_root or _PACK_ROOT) / node_id
+    files = [node_dir / "node.yaml", node_dir / "policy.yaml", node_dir / "experts.yaml", node_dir / "index.db", node_dir / "index.db-wal",
+             *sorted(node_dir.glob("packs/*/pack.json")), *sorted(node_dir.glob("added_items/*.json"))]
+    return tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in files if f.is_file())
 
 
 def load_node_config(node_id: str, data_root: Path | None = None) -> NodeConfig:
@@ -129,6 +138,8 @@ def load_node_config(node_id: str, data_root: Path | None = None) -> NodeConfig:
         calendar_windows = tuple(windows)
 
     knowledge = load_node_knowledge(node_dir)
+    # the items of courses, for a node that keeps courses. Their rule comes from config/course_items.yaml, not from the pack
+    datapoints = {**datapoints, **{code: rule for code, rule in course_items.items().items() if knowledge.datapoint_domain.get(code) == course_items.DOMAIN}}
     datapoints = {
         code: {**dp, "purposes_allowed": knowledge.datapoint_purposes[code]}
         if code in knowledge.datapoint_purposes else dp
@@ -188,32 +199,37 @@ def capabilities_payload(config: NodeConfig, caller: Any) -> dict[str, Any]:
                 "approval_upgrade": datapoint.get("upgrade_with_approval"),
             }
             for datapoint_id, datapoint in sorted(config.datapoints.items())
-            if own or not datapoint.get("never_leave")
+            if own or (not datapoint.get("never_leave") and may_know(config, caller, datapoint))
         ],
-        "packs": pack_listing(config),
+        "packs": pack_listing(config, None if own else caller),
         "profile": node_profile(config),
     }
 
 
-def pack_listing(config: NodeConfig) -> list[dict[str, Any]]:
-    return [
-        {
-            "pack_id": pack["pack"]["pack_id"],
-            "domain": pack["pack"]["domain"],
-            "documents": len(pack.get("documents", [])),
-            "embedding_model": pack["pack"].get("index", {}).get("embedding_model"),
-            "published_at": pack["pack"]["published_at"],
-        }
-        for pack in config.knowledge.packs
-    ]
+def pack_listing(config: NodeConfig, caller: Any = None) -> list[dict[str, Any]]:
+    """The packs of the node with their number of documents. For a caller, a document of an item the caller may not know
+    of is not counted, and a pack that holds nothing else is left out."""
+    out = []
+    for pack in config.knowledge.packs:
+        documents = pack.get("documents", [])
+        if caller is not None:
+            hidden = {d["id"] for d in pack.get("datapoints", []) if not may_know(config, caller, d)}
+            if hidden and hidden == {d["id"] for d in pack["datapoints"]}:
+                continue
+            documents = [d for d in documents if d["datapoint"] not in hidden]
+        out.append({"pack_id": pack["pack"]["pack_id"], "domain": pack["pack"]["domain"], "documents": len(documents),
+                    "embedding_model": pack["pack"].get("index", {}).get("embedding_model"), "published_at": pack["pack"]["published_at"]})
+    return out
 
 
 def node_profile(config: NodeConfig, concept_labels: dict[str, str] | None = None) -> str:
     """Short text built from listed metadata only: no summary, no body, nothing of a hidden datapoint. A never-leave
-    datapoint is left out with its documents' concepts: the profile reaches every group user and the router."""
-    parts = [f"{config.display}, level {config.level}, {len(config.knowledge.packs)} packs."]
+    datapoint is left out with its documents' concepts: the profile reaches every group user and the router. Courses are
+    left out as well: some are known to their own company only, and a question about courses is routed by the graph."""
+    packs = [p for p in config.knowledge.packs if p["pack"]["domain"] != course_items.DOMAIN]
+    parts = [f"{config.display}, level {config.level}, {len(packs)} packs."]
     concepts: list[str] = []
-    for pack in config.knowledge.packs:
+    for pack in packs:
         listed = [d for d in pack.get("datapoints", [])
                   if d.get("graph_visibility", "listed") == "listed" and not d.get("never_leave")]
         if not listed:
@@ -239,7 +255,7 @@ def export_graph_node(config: NodeConfig, caller: Any) -> dict[str, Any]:
         listed = set()
         for dp in pack.get("datapoints", []):
             datapoints.append({k: dp[k] for k in ("id", "catalogue_id", "title", "sensitivity", "ceiling", "owner_role",
-                                                  "purposes_allowed", "graph_visibility") if k in dp}
+                                                  "purposes_allowed", "graph_visibility", "audience") if k in dp}
                               | {"domain": pack["pack"]["domain"], "never_leave": bool(dp.get("never_leave"))})
             if dp.get("graph_visibility", "listed") == "listed":
                 listed.add(dp["id"])
@@ -252,7 +268,7 @@ def export_graph_node(config: NodeConfig, caller: Any) -> dict[str, Any]:
             if expert.get("consent") is True:
                 experts.append({k: expert[k] for k in ("id", "role", "skills", "keywords", "evidence")})
         relationships.extend(r for r in pack.get("relationships", []) if r.get("status") == "approved")
-    visible_topic_ids = {topic for doc in documents for topic in doc.get("topics", [])}
+    visible_topic_ids = {topic for doc in documents for topic in doc.get("topics", [])} | {r["to"] for r in relationships if r["type"] == "TEACHES"}
     topic_entities = [
         entity
         for pack in config.knowledge.packs

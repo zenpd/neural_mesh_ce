@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from knowledge import embedder
+from knowledge import course_items, embedder
 from knowledge.packgen import sync_index_scope
 from knowledge.vector_index import VectorIndex
 
@@ -31,6 +31,7 @@ class NodeKnowledge:
     pack_dirs: dict[str, Path] = field(default_factory=dict)        # domain -> pack folder
     relationships: list[dict] = field(default_factory=list)
     index_path: Path | None = None
+    outline: Any = None                                             # the courses as they are read, made by mcp_nodes/courses.py
 
 
 def load_node_knowledge(node_dir: Path) -> NodeKnowledge:
@@ -130,7 +131,7 @@ def _vector_keys(knowledge: NodeKnowledge, query: str, domains: set[str] | None,
     vector = embedder.embed([query[:1000]])[0]
     hits: list[tuple[str, float]] = []
     for domain, pack_dir in knowledge.pack_dirs.items():
-        if domains and domain not in domains:
+        if (domains and domain not in domains) or domain == course_items.DOMAIN:  # courses have a search of their own (mcp_nodes/courses.py)
             continue
         index = VectorIndex(pack_dir / "build")
         current_only = revision_state == "current"

@@ -1,0 +1,29 @@
+{
+ "7308266cabcdd5f8115c1bdb": {
+  "answer": "I don’t see anything here about deleting an account yourself. Ask a mesh admin, since I can only confirm the app’s documented actions from the help guide.",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   792,
+   35
+  ]
+ },
+ "8a0f1754d2694ab1d1075d76": {
+  "answer": "A mesh admin does it on **Upload input** by choosing the new file. If the document in that company has the same name or title, the form asks whether it is a new version.\n\nChoose **Yes** to replace it: questions use the new text, and the old file stays as an older version. Choose **No** to keep both files as separate documents. If you are not a mesh admin, give the file to one.",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   796,
+   92
+  ]
+ },
+ "98548cb77cbc140b17e3c3c0": {
+  "answer": "Use **Ask NeuralMesh** for company knowledge like latex spoilage, or **Expert Finder** for people who know it. I can help with the **/context-graph** page, uploads, versions, and sharing if you want.",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   792,
+   51
+  ]
+ }
+}

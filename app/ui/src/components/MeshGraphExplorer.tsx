@@ -7,10 +7,10 @@ import type { MeshGraphView } from '../services/api'
 // progressive expansion instead of drawing every entity at once, nodes hidden and never removed, an edge hidden when
 // either end is hidden, a tree view from a right-click, Escape back to the full view.
 
-export const TYPE_ORDER = ['Subsidiary', 'Domain', 'Datapoint', 'Document', 'Concept', 'Skill', 'Role', 'Expert', 'Asset', 'AssetFamily', 'Condition', 'ConditionFamily', 'GradeScale', 'CoverType', 'View', 'ReviewStatus', 'Inspection']
+export const TYPE_ORDER = ['Subsidiary', 'Domain', 'Datapoint', 'Document', 'Course', 'Session', 'Concept', 'Topic', 'Skill', 'Role', 'Expert', 'Asset', 'AssetFamily', 'Condition', 'ConditionFamily', 'GradeScale', 'CoverType', 'View', 'ReviewStatus', 'Inspection']
 export const TYPE_COLOURS: Record<string, string> = {
   Subsidiary: '#212529', Domain: '#868e96', Datapoint: '#1c7ed6', Document: '#74c0fc', Concept: '#f08c00',
-  Skill: '#2f9e44', Role: '#ae3ec9', Expert: '#e64980',
+  Skill: '#2f9e44', Role: '#ae3ec9', Expert: '#e64980', Course: '#3b5bdb', Session: '#91a7ff', Topic: '#fcc419',
   Asset: '#c2255c', AssetFamily: '#a61e4d', Condition: '#e8590c', ConditionFamily: '#d9480f', GradeScale: '#2b8a3e', CoverType: '#0b7285',
   View: '#868e96', ReviewStatus: '#adb5bd', Inspection: '#5f3dc4',
 }
@@ -27,8 +27,8 @@ const EDGE_COLOURS: Record<string, string> = {
 }
 const LINK_TYPES = new Set(['CONFLICTS_WITH', 'CORROBORATES', 'ADDRESSES_GAP', 'SUPERSEDES'])
 const START_TYPES = new Set(['Subsidiary', 'Datapoint'])
-const SHAPES: Record<string, string> = { Subsidiary: 'box', Domain: 'diamond', Datapoint: 'dot', Document: 'dot', Concept: 'triangle', Skill: 'star', Role: 'square', Expert: 'dot', Asset: 'hexagon', AssetFamily: 'hexagon', Condition: 'triangleDown', ConditionFamily: 'triangleDown', GradeScale: 'diamond', CoverType: 'diamond', View: 'dot', ReviewStatus: 'dot', Inspection: 'square' }
-const SIZES: Record<string, number> = { Domain: 12, Datapoint: 12, Document: 8, Concept: 11, Skill: 14, Role: 11, Expert: 8, Asset: 12, AssetFamily: 13, Condition: 9, ConditionFamily: 11, GradeScale: 10, CoverType: 9, View: 7, ReviewStatus: 7, Inspection: 9 }
+const SHAPES: Record<string, string> = { Subsidiary: 'box', Domain: 'diamond', Datapoint: 'dot', Document: 'dot', Concept: 'triangle', Skill: 'star', Role: 'square', Expert: 'dot', Course: 'square', Session: 'dot', Topic: 'triangleDown', Asset: 'hexagon', AssetFamily: 'hexagon', Condition: 'triangleDown', ConditionFamily: 'triangleDown', GradeScale: 'diamond', CoverType: 'diamond', View: 'dot', ReviewStatus: 'dot', Inspection: 'square' }
+const SIZES: Record<string, number> = { Domain: 12, Datapoint: 12, Document: 8, Concept: 11, Skill: 14, Role: 11, Expert: 8, Course: 14, Session: 10, Topic: 9, Asset: 12, AssetFamily: 13, Condition: 9, ConditionFamily: 11, GradeScale: 10, CoverType: 9, View: 7, ReviewStatus: 7, Inspection: 9 }
 
 type GNode = MeshGraphView['nodes'][number]
 type GEdge = MeshGraphView['edges'][number]

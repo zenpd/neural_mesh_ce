@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contracts.evidence import SCHEMA_VERSION
+from observability import tracing
 from services.neuralmesh import MeshOrchestrator, build_mesh_graph, new_trace_id
 
 _COMPILED: dict[int, tuple[MeshOrchestrator, object]] = {}
@@ -20,15 +21,19 @@ graph_for.cache_clear = _COMPILED.clear  # type: ignore[attr-defined]
 
 
 async def run_query(graph, *, question: str, purpose: str, nodes: list[str] | None, mode: str | None, as_of: str | None,
-                    user_assertion: str, company: str, roles: list[str], context: dict | None = None) -> dict:
-    """Run the full flow and shape the response. Shared by /mesh/query and the SkillForge context API.
+                    user_assertion: str, company: str, roles: list[str], context: dict | None = None,
+                    with_courses: bool = False) -> dict:
+    """Run the full flow and shape the response. Shared by /mesh/query and the SkillForge context API. ``with_courses``
+    lets a question for a course be answered from courses: on the Ask page, not for an application.
     evidence, also_found and withheld are evidence records, relationships have the RelationshipRef shape.
     node_results and sources are the nodes' own search output, kept for the Ask page."""
-    trace_id = new_trace_id()
-    result = await graph.ainvoke({
-        "question": question, "nodes": nodes, "purpose": purpose, "mode": mode, "as_of": as_of,
-        "user_assertion": user_assertion, "company": company, "roles": roles, "trace_id": trace_id, "context": context,
-    })
+    trace_id = tracing.question_number() or new_trace_id()  # the call of an application has its number already
+    with tracing.numbered(trace_id):
+        result = await graph.ainvoke({
+            "question": question, "nodes": nodes, "purpose": purpose, "mode": mode, "as_of": as_of,
+            "user_assertion": user_assertion, "company": company, "roles": roles, "trace_id": trace_id, "context": context,
+            "with_courses": with_courses,
+        })
     answer = result.get("answer", {})
     links = result.get("relationships", {})
     return {

@@ -10,7 +10,7 @@ import re
 from fastapi.testclient import TestClient
 
 from api.main import app
-from services import graph_describe, graph_extract, uploads
+from services import graph_describe, graph_extract, sharing, uploads
 from tests.test_graph_extract import _clean, _concepts
 from tests.test_uploads import ADMIN, DATA, _headers, _upload, mesh  # noqa: F401 - mesh is the fixture
 
@@ -532,6 +532,6 @@ def test_a_model_description_is_shown_only_to_a_viewer_who_may_read_every_input(
     monkeypatch.setattr(uploads, "_extract_caller", lambda rt, sensitivity, synthetic: (lambda *args: paragraph))
     client.post(f"{GRAPHS}/{up['context_graph']['id']}/description/generate", headers=ADMIN)
     assert _view(client, up["context_graph"]["id"])["description"]["by"] == "model"
-    monkeypatch.setattr(uploads, "_may_read_text", lambda node, record, company, roles: "mesh_admin" in roles)
+    monkeypatch.setattr(sharing, "may_read_text", lambda node, record, company, roles: "mesh_admin" in roles)
     ceat = client.get(f"{GRAPHS}/{up['context_graph']['id']}", headers=_headers("ceat")).json()
     assert ceat["description"]["by"] == "code"  # a viewer who may not read the text gets the description made from what they see

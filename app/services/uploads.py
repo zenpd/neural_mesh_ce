@@ -23,14 +23,13 @@ import json
 import os
 import re
 import sqlite3
-import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from knowledge import packgen
-from services import export_formats, graph_extract
+from knowledge import course_items, courses, packgen
+from services import export_formats, graph_extract, sharing
 from knowledge.validator import PackCheckFailed
 from services.mesh_graph import _phrase_in, norm_tokens
 from shared.registry import is_shared, node as registered_node, node_ids
@@ -55,8 +54,9 @@ EXPORT_FORMATS = export_formats.FIXED  # the formats written by code. services.e
 
 TOO_DEEP = "The JSON file is nested too deeply to be read."
 # One change of the upload records at a time. Two uploads at the same moment would take the same document id, and a
-# rebuild would read the records while another change writes them. The routes run these functions in worker threads.
-_WRITES = threading.RLock()
+# rebuild would read the records while another change writes them. The routes run these functions in worker threads. A
+# course that is loaded writes the same keyword index, so it holds the same lock.
+_WRITES = packgen.WRITES
 
 
 def _one_at_a_time(fn):
@@ -65,6 +65,9 @@ def _one_at_a_time(fn):
         with _WRITES:
             return fn(*args, **kwargs)
     return held
+
+
+_LIST_MARK = re.compile(r"^[ \t]*[-*+][ \t]+", re.M)
 
 
 class UploadRefused(Exception):
@@ -118,7 +121,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
         elif fmt == "markdown":
             # heading marks, list markers and emphasis are layout, not words: the summary and the index keep the words only
             text = re.sub(r"^\s{0,3}#{1,6}\s+", "", text, flags=re.M)
-            text = re.sub(r"^\s*[-*+]\s+", "", text, flags=re.M)
+            text = _LIST_MARK.sub("", text)
             text = text.replace("**", "").replace("__", "")
     text = text.replace("\r\n", "\n").translate(JOINED_LETTERS).strip()
     if len(text) < MIN_CHARS:
@@ -149,6 +152,8 @@ def datapoints_of(node: str) -> dict[str, dict[str, Any]]:
     """The catalogue items of a node from its pack files: code -> datapoint fields plus ``domain``."""
     out: dict[str, dict[str, Any]] = {}
     for path in sorted((packgen.DATA / node / "packs").glob("*/pack.json")):
+        if path.parent.name == course_items.DOMAIN:
+            continue  # courses come from an application, a file is never uploaded under their items
         try:
             pack = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -156,6 +161,11 @@ def datapoints_of(node: str) -> dict[str, dict[str, Any]]:
         for dp in pack.get("datapoints", []):
             out[dp["catalogue_id"]] = {**dp, "domain": pack["pack"]["domain"]}
     return out
+
+
+def items_for_files(node: str) -> dict[str, dict[str, Any]]:
+    """The catalogue items a file can be kept under: without the roles, which an application sends."""
+    return {code: dp for code, dp in datapoints_of(node).items() if code != packgen.ROLES_ITEM}
 
 
 def _folder(node: str) -> Path:
@@ -440,11 +450,15 @@ def extract_record(rt: Any, node: str, record: dict) -> dict[str, Any] | None:
 
 
 def is_real(doc_id: str | None) -> bool:
-    """Whether a document is an upload that was not sent as invented data. A document of the sample packs, which are
-    invented, is not. The model policy reads this before a cloud model may see the document (the real data plan, step 1)."""
+    """Whether a document is an upload, or a part of a course, that was not sent as invented data. A document of the
+    sample packs, which are invented, is not. The model policy reads this before a cloud model may see the document (the
+    real data plan, step 1)."""
     node = (doc_id or "").split(":", 1)[0]
     if not doc_id or node not in node_ids():
         return False
+    course = course_items.numbers(doc_id)
+    if course:
+        return not courses.is_synthetic(node, course[0])
     if not re.search(r"-U\d{3,}$", doc_id):
         return False  # a document of the sample packs, which are invented
     try:  # the record of an upload is one file named after the document
@@ -471,28 +485,53 @@ def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str,
                tags: str | list[str] | None = None, version: str | None = None, build_vectors: bool = True,
                graph_id: str | None = None, graph_name: str | None = None, kind_label: str | None = None,
                new_item_title: str | None = None, new_item_area: str | None = None, synthetic: bool = False,
-               source_id: str | None = None) -> dict[str, Any]:
+               source_id: str | None = None, replaces: str | None = None, keep_both: bool = False) -> dict[str, Any]:
     """Keep one uploaded file (_keep_upload, one change of the records at a time), then have its extraction made after
     the write lock is released, so that a long file read by the model does not hold up another upload, a removal or a
-    drop. An explicit source ID makes retries idempotent and changed content a new revision. The answer waits for the
+    drop. An explicit source ID makes retries idempotent and changed content a new revision. ``replaces`` names the kept
+    input of the same company this file is a newer version of: it takes the place, the item and the graph of that one.
+    ``keep_both`` says that it is a document of its own, also when an input has its name and title. With neither, an
+    input of the same item and graph with this name and title is taken as its earlier version. The answer waits for the
     extraction and carries its counts. A failed extraction never undoes the upload."""
     record, out = _keep_upload(rt, user, node, code, kind, title, filename, data, tags, version, build_vectors, graph_id,
-                               graph_name, kind_label, new_item_title, new_item_area, synthetic, source_id)
+                               graph_name, kind_label, new_item_title, new_item_area, synthetic, source_id, replaces, keep_both)
     if out.get("ingestion", {}).get("outcome") == "UNCHANGED":
         return out
-    return {**out, "extraction": extract_record(rt, node, record)}
+    return {**out, "extraction": extract_record(rt, record["document"]["id"].split(":", 1)[0], record)}
+
+
+def _with_source_id(node: str, record: dict) -> str:
+    """The source id of a kept input. One that was kept before inputs had such an id gets it now."""
+    if not record.get("source_id"):
+        source_id, number = f"auto:{record['document']['id']}", record.get("revision_number") or 1
+        record.update(source_id=source_id, revision_number=number, ingestion={
+            "outcome": record.get("ingestion", {}).get("outcome", "INDEXED"), "source_id": source_id, "revision_number": number})
+        _write_atomic(_folder(node) / f"{record['document']['id'].split(':', 1)[1]}.json", record)
+    return record["source_id"]
 
 
 @_one_at_a_time
 def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str, filename: str, data: bytes,
                  tags: str | list[str] | None, version: str | None, build_vectors: bool, graph_id: str | None,
                  graph_name: str | None, kind_label: str | None, new_item_title: str | None, new_item_area: str | None,
-                 synthetic: bool, source_id: str | None) -> tuple[dict, dict[str, Any]]:
+                 synthetic: bool, source_id: str | None, replaces: str | None = None, keep_both: bool = False) -> tuple[dict, dict[str, Any]]:
     """Keep one uploaded file as a document of ``node``'s item ``code`` in a context graph, and rebuild the pack of its
     domain. Returns the record without the body, with the rebuild counts. Raises UploadRefused with the reason when
     nothing was kept. A supplied or automatically matched ``source_id`` is stable within a node and catalogue item:
     unchanged bytes and metadata are a no-op, metadata-only changes update in place, and changed text creates a revision. ``synthetic`` says
     the file is invented data. The record keeps it, and a file sent without it is real (the real data plan, step 1)."""
+    if replaces:
+        owner = replaces.split(":", 1)[0]
+        if owner != node and owner in node_ids():
+            raise UploadRefused(f"The earlier version belongs to {company_label(owner)}. A file of {company_label(node)} does not take its place.")
+        earlier = record_of(node, replaces) if owner == node and node in node_ids() else None
+        if earlier is None or earlier.get("status") != "accepted":
+            raise UploadRefused("The earlier version is not there any more. Choose the file again.")
+        code, source_id = earlier["document"]["datapoint"].split(":", 1)[1], _with_source_id(node, earlier)
+        graph_id, graph_name, new_item_title = graph_ref(earlier)["id"], None, None
+        newest = _latest_source_revision(node, code, source_id)
+        if newest and newest["document"]["id"] != replaces and newest["upload"].get("sha256") != hashlib.sha256(data).hexdigest():
+            raise UploadRefused("Another file took the place of the earlier version in the meantime. Choose the file again.")
     if node not in node_ids():
         raise UploadRefused(f"{node} is not a registered company.")
     source_id = (source_id or "").strip() or None
@@ -504,7 +543,7 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     if kind == "other" and not 2 <= len(kind_label) <= KIND_LABEL_MAX:
         raise UploadRefused(f"Name the kind of the document, in 2 to {KIND_LABEL_MAX} characters.")
     new_item = bool(" ".join((new_item_title or "").split()))
-    items = datapoints_of(node)
+    items = items_for_files(node)
     if not new_item:
         if code not in items:
             raise UploadRefused(f"{node} has no catalogue item {code}.")
@@ -537,9 +576,10 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
             candidate_upload = candidate.get("upload", {})
             if candidate_doc.get("datapoint") != f"{node}:{code}":
                 continue
+            if graph_ref(candidate).get("id") != graph.get("id"):
+                continue  # an input belongs to one graph: the same file for another graph is a document of that graph
             same_graph_input = (
-                graph_ref(candidate).get("id") == graph.get("id")
-                and candidate_upload.get("file") == Path(filename).name
+                not keep_both and candidate_upload.get("file") == Path(filename).name
                 and str(candidate_doc.get("title", "")).casefold() == resolved_title.casefold()
             )
             if (
@@ -549,17 +589,7 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
                     and normalized_text_sha256(candidate_doc.get("body") or "") == text_sha256)
                 or same_graph_input
             ):
-                source_revision = candidate
-                source_id = candidate.get("source_id") or f"auto:{candidate_doc['id']}"
-                if not candidate.get("source_id"):
-                    candidate["source_id"] = source_id
-                    candidate["revision_number"] = candidate.get("revision_number") or 1
-                    candidate["ingestion"] = {
-                        "outcome": candidate.get("ingestion", {}).get("outcome", "INDEXED"),
-                        "source_id": source_id,
-                        "revision_number": candidate["revision_number"],
-                    }
-                    _write_atomic(_folder(node) / f"{candidate_doc['id'].split(':', 1)[1]}.json", candidate)
+                source_revision, source_id = candidate, _with_source_id(node, candidate)
                 break
         if source_revision and source_id:
             source_revision = _latest_source_revision(node, code, source_id)
@@ -700,8 +730,7 @@ def suggest(rt: Any, filename: str, data: bytes, node: str | None = None, code: 
     candidates are main topics and picks a candidate graph or a new one, and code accepts only listed concepts and
     listed graphs. When the model may not see the item's sensitivity, is not configured or gives no usable reply, the
     code result stands: the kind by word rules, the strong word matches as concepts, the graph sharing 2 of them."""
-    import hashlib
-    from services import upload_kind, upload_suggest as us
+    from services import upload_kind, upload_suggest as us, upload_versions
     text, fmt = extract_text(filename, data)
     name = Path(filename).name
     title = us.title_of(filename, text, fmt)
@@ -712,7 +741,7 @@ def suggest(rt: Any, filename: str, data: bytes, node: str | None = None, code: 
     seen = {c["id"] for c in candidates}
     candidates += [{"id": cid, "label": label(cid), "strong": False, "found_by": f"meaning {score:.2f}"} for cid, score in meaning.items() if cid not in seen]
     seen |= set(meaning)
-    candidates += [{"id": c["id"], "label": c["label"], "strong": False, "found_by": "a one-word name only"} for c in words if c["id"] not in seen]
+    candidates += [{"id": c["id"], "label": c["label"], "strong": False, "found_by": "one common word only"} for c in words if c["id"] not in seen]
     candidates = candidates[: us.MAX_CANDIDATES]
     records = _all_records()
     graphs = us.graph_candidates({c["id"] for c in candidates if c["strong"] or c["found_by"].startswith("meaning")}, title, summary_of(text), records, graph_ref)
@@ -737,9 +766,13 @@ def suggest(rt: Any, filename: str, data: bytes, node: str | None = None, code: 
     order = {c["id"]: i for i, c in enumerate(candidates)}
     confirmed = sorted(set(confirmed), key=lambda c: order.get(c, 99))
     concepts = [{"id": c, "label": label(c)} for c in confirmed]
+    earlier: dict[str, dict] = {}  # the closest kept input of each company. The form asks about the one of the company chosen in it
+    for found in upload_versions.earlier_versions(name, title, hashlib.sha256(data).hexdigest(), normalized_text_sha256(text), graph["id"]):
+        earlier.setdefault(found["node_id"], found)
     return {"title": title, "tags": [packgen._tag(c["label"]) for c in concepts][: us.MAX_TAGS], "kind": kind, "concepts": concepts,
             "graph": graph, "decided_by": "model" if model else "code", "candidates": candidates,
-            "graph_candidates": [{"id": g["id"], "name": g["name"], "closeness": g["closeness"]} for g in graphs], "format": fmt, "chars": len(text)}
+            "graph_candidates": [{"id": g["id"], "name": g["name"], "closeness": g["closeness"]} for g in graphs], "format": fmt, "chars": len(text),
+            "earlier": earlier}
 
 
 def company_label(node: str | None) -> str:
@@ -847,14 +880,6 @@ def context_graph_view(rt: Any, graph_id: str, company: str, roles: list[str]) -
             "review": inputs_to_review(shown), "quality": graph_quality(shown, view)}
 
 
-def _may_read_text(node: str, record: dict, company: str, roles: list[str]) -> bool:
-    """Whether the person may read what the text of the record says: the rule of pack_documents for the whole text."""
-    if "mesh_admin" in roles or node == company or is_shared(node):
-        return True
-    dp = datapoints_of(node).get(record["document"]["datapoint"].split(":", 1)[1], {})
-    return not dp.get("never_leave") and dp.get("ceiling") == "RAG"
-
-
 def _with_extractions(rt: Any, view: dict[str, Any], records: list[tuple[str, dict]], company: str, roles: list[str]) -> dict[str, Any]:
     """The view with the entities and the links taken from the text of each input the person may read. A link carries
     the relation its sentence states (graph_extract.named) and the status the rule or a person gave it
@@ -865,7 +890,7 @@ def _with_extractions(rt: Any, view: dict[str, Any], records: list[tuple[str, di
     view.setdefault("set_aside", [])
     for node, record in records:
         data = graph_extract.read(record["document"]["id"])
-        if not data or not _may_read_text(node, record, company, roles):
+        if not data or not sharing.may_read_text(node, record, company, roles):
             continue
         entities = {e["id"]: e for e in data.get("entities", [])}
         for link in data.get("links", []):
@@ -996,7 +1021,7 @@ def as_graph_record(rt: Any, graph_id: str, company: str, roles: list[str]) -> d
             "uploaded": True, "inputs": len(records),
             # the text of the inputs the caller may read, for the passages of an answer. Never part of the JSON of the graph
             "_texts": [{"doc": r["document"]["id"], "title": r["document"]["title"], "text": r["document"].get("body") or ""}
-                       for node, r in records if _may_read_text(node, r, company, roles) and r["document"].get("body")]}
+                       for node, r in records if sharing.may_read_text(node, r, company, roles) and r["document"].get("body")]}
 
 
 NEAR_COPY = 0.85  # the share of words two inputs have in common above which one is taken as a copy of the other
@@ -1034,22 +1059,16 @@ def graph_quality(records: list[tuple[str, dict]], view: dict[str, Any]) -> list
 
 
 def pack_documents(records: list[dict], company: str, roles: list[str]) -> list[dict[str, Any]]:
-    """The documents of the records as a knowledge pack may carry them to this person: whole for a mesh admin, for the
-    own company and for the shared node, otherwise what the item's ceiling releases: the text of a full-text item, the
-    summary of a summary item, the title alone of a title-only item."""
+    """The documents of the records as a knowledge pack may carry them to this person: what
+    services/sharing.py says is open to them, the whole text, the summary or the title alone."""
     out = []
     for record in records:
         doc = dict(record["document"])
-        node = doc["id"].split(":", 1)[0]
-        if "mesh_admin" in roles or node == company or is_shared(node):
-            out.append(doc)
-            continue
-        dp = datapoints_of(node).get(doc["datapoint"].split(":", 1)[1], {})
-        if dp.get("never_leave") or dp.get("ceiling") not in ("SUM", "RAG"):
+        level = sharing.level_of(doc["id"].split(":", 1)[0], record, company, roles)
+        if level != "RAG":
             doc.pop("body", None)
+        if level == "MD":
             doc.pop("summary", None)
-        elif dp.get("ceiling") == "SUM":
-            doc.pop("body", None)
         out.append(doc)
     return out
 

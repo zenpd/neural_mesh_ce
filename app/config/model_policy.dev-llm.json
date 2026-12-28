@@ -26,51 +26,86 @@
       "provider": "anthropic",
       "base_url": "https://api.anthropic.com",
       "api_key_env": "NEURALMESH_ANTHROPIC_API_KEY"
+    },
+    "azure-small": {
+      "id": "gpt-5.4-mini",
+      "id_env": "AZURE_OPENAI_SMALL_DEPLOYMENT",
+      "tier": "cloud",
+      "provider": "azure-openai",
+      "base_url": "",
+      "base_url_env": "AZURE_OPENAI_ENDPOINT",
+      "auth": "entra",
+      "auth_env": "AZURE_OPENAI_AUTH",
+      "api_key_env": "AZURE_OPENAI_API_KEY",
+      "api_version": "2025-03-01-preview",
+      "api_version_env": "AZURE_OPENAI_API_VERSION",
+      "reasoning_tokens": 2000,
+      "timeout_seconds": 300
+    },
+    "azure-dev": {
+      "id": "gpt-6.1-sol",
+      "id_env": "AZURE_OPENAI_DEPLOYMENT",
+      "tier": "cloud",
+      "provider": "azure-openai",
+      "base_url": "",
+      "base_url_env": "AZURE_OPENAI_ENDPOINT",
+      "auth": "entra",
+      "auth_env": "AZURE_OPENAI_AUTH",
+      "api_key_env": "AZURE_OPENAI_API_KEY",
+      "api_version": "2025-03-01-preview",
+      "api_version_env": "AZURE_OPENAI_API_VERSION",
+      "reasoning_tokens": 2000,
+      "timeout_seconds": 300
     }
   },
   "steps": {
     "answer": {
-      "model": "claude-dev",
+      "model": "azure-small",
+      "max_input_tokens": 8000,
+      "max_output_tokens": 1200
+    },
+    "answer_again": {
+      "model": "azure-dev",
       "max_input_tokens": 8000,
       "max_output_tokens": 1200
     },
     "rerank": {
-      "model": "claude-dev",
+      "model": "azure-small",
       "max_input_tokens": 2500,
       "max_output_tokens": 1200
     },
     "classify": {
-      "model": "claude-dev",
-      "max_input_tokens": 600,
+      "model": "azure-small",
+      "max_input_tokens": 3000,
       "max_output_tokens": 100
     },
     "kind": {
-      "model": "claude-dev",
+      "model": "azure-small",
       "max_input_tokens": 800,
       "max_output_tokens": 120
     },
     "map": {
-      "model": "claude-dev",
+      "model": "azure-small",
       "max_input_tokens": 3000,
       "max_output_tokens": 900
     },
     "extract": {
-      "model": "claude-dev",
+      "model": "azure-small",
       "max_input_tokens": 6000,
       "max_output_tokens": 4000
     },
     "describe": {
-      "model": "claude-dev",
+      "model": "azure-small",
       "max_input_tokens": 3500,
       "max_output_tokens": 500
     },
     "verify": {
-      "model": "claude-dev",
+      "model": "azure-small",
       "max_input_tokens": 6000,
       "max_output_tokens": 2500
     },
     "choose": {
-      "model": "claude-dev",
+      "model": "azure-small",
       "max_input_tokens": 12000,
       "max_output_tokens": 600
     }

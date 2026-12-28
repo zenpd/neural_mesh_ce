@@ -1,6 +1,6 @@
-"""Context contract, version 1.0: one request, one answer and one refusal for every tool and every application.
+"""Context contract, version 1: one request, one answer and one refusal for every tool and every application.
 
-The plan is planning_docs/RPG_NeuralMesh_Generic_Context_Delivery_Standard_Plan.md. An application sends a request
+The plan is Docs - rpg neuralmesh/04_Plans_and_Status/RPG_NeuralMesh_Generic_Context_Delivery_Standard_Plan.md. An application sends a request
 envelope to POST /api/v1/context/<tool> (or calls the same tool on the MCP gateway) and gets a ContextAnswer back.
 A call NeuralMesh refuses because of the caller's identity or envelope gets an HTTP error status with a Problem as
 the body. A call refused because of a value (an unknown id, a missing company choice, a wrong field) is a normal
@@ -15,8 +15,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from contracts.evidence import EvidenceRecord
 
-CONTRACT_VERSION = "1.1"
-SUPPORTED_VERSIONS = ("1.0", "1.1")  # 1.1 adds the problem code unauthenticated and closes the answer and problem objects
+CONTRACT_VERSION = "1.3"
+# 1.1 adds the problem code unauthenticated and closes the answer and problem objects. 1.2 adds the courses: the tool
+# find_courses, the orders withdraw and published of import, and the place of an evidence record
+# 1.3 names match of a deck or lab beside the sessions of a course. It was sent before and not described
+SUPPORTED_VERSIONS = ("1.0", "1.1", "1.2", "1.3")
 SUPPORTED_MAJORS = frozenset(v.split(".")[0] for v in SUPPORTED_VERSIONS)
 PROBLEM_TYPE = "urn:rpg-neuralmesh:problem:"
 

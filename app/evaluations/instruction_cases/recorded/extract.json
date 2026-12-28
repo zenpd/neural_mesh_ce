@@ -1,0 +1,20 @@
+{
+ "82659bac1c7226c6bc649e0f": {
+  "answer": "{\"entities\":[],\"links\":[],\"people\":[],\"statements\":[]}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   1212,
+   17
+  ]
+ },
+ "f0f10faae00509f4cb10d335": {
+  "answer": "{\"entities\":[{\"name\":\"laptop request\",\"type\":\"Form\"},{\"name\":\"IS Service Desk\",\"type\":\"Service\"},{\"name\":\"reporting manager\",\"type\":\"Role\"},{\"name\":\"infrastructure team\",\"type\":\"Team\"},{\"name\":\"asset list\",\"type\":\"Form\"},{\"name\":\"new portal\",\"type\":\"System\"},{\"name\":\"old portal\",\"type\":\"System\"},{\"name\":\"history\",\"type\":\"Form\"}],\"links\":[{\"source\":\"laptop request\",\"relation\":\"RAISED_ON\",\"target\":\"IS Service Desk\",\"evidence\":\"A laptop request is raised in the IS Service Desk.\"},{\"source\":\"laptop request\",\"relation\":\"APPROVED_BY\",\"target\":\"reporting manager\",\"evidence\":\"The laptop request is approved by the reporting manager.\"},{\"source\":\"IS Service Desk\",\"relation\":\"MANAGED_BY\",\"target\":\"infrastructure team\",\"evidence\":\"The IS Service Desk is managed by the infrastructure team.\"},{\"source\":\"asset list\",\"relation\":\"MOVED_VIA\",\"target\":\"new portal\",\"evidence\":\"Meera Nair, head of infrastructure, will move the asset list to the new portal by March.\"},{\"source\":\"old portal\",\"relation\":\"AFFECTS\",\"target\":\"history\",\"evidence\":\"The old portal may lose its history during the move.\"}],\"people\":[{\"name\":\"Meera Nair\",\"role\":\"head of infrastructure\"}],\"statements\":[{\"kind\":\"action\",\"name\":\"Move the asset list by March\",\"sentence\":\"Meera Nair, head of infrastructure, will move the asset list to the new portal by March.\"},{\"kind\":\"risk\",\"name\":\"Old portal may lose history\",\"sentence\":\"The old portal may lose its history during the move.\"}]}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   1231,
+   344
+  ]
+ }
+}

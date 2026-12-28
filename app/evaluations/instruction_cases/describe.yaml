@@ -1,0 +1,25 @@
+does: Writes the short description of a context graph that people and the routing step read.
+takes: Facts code collected about the graph, no raw text.
+gives: One paragraph of four to six plain sentences.
+never: Names a person, counts nodes, or adds what the facts do not say.
+cases:
+  - name: says what the graph can answer and nothing the facts do not hold
+    given:
+      facts: |-
+        Graph: Laptop and access requests
+        Companies: Zensar
+        Kinds of input: 2 procedures and 1 note
+        Titles of the inputs: Laptop requests | Access for new joiners | Service desk weekly
+        Things the inputs name, the most linked first:
+        - System: IS Service Desk, Asset portal
+        - Role: Reporting manager
+        - Form: Laptop request, Access form
+        What the inputs state between them:
+        - Laptop request raised on IS Service Desk
+        - Laptop request approved by Reporting manager
+        - Access form requires Laptop request
+        Decisions, actions and risks the inputs state:
+        - Action: Move the asset list to the new portal by March
+    expect:
+      text: {has: ["IS Service Desk", "Zensar", "laptop"], lacks: ["nodes", "links", "*", "SAP", "Jira"], at_most: 150}
+      sentences: {at_least: 3, at_most: 7}

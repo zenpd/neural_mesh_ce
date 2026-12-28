@@ -28,6 +28,22 @@ class RelationshipRef(BaseModel):
     target_title: str | None = None
 
 
+class PlaceEntry(BaseModel):
+    id: str
+    number: int
+    title: str
+
+
+class Place(BaseModel):
+    """Where a record of a course stands: the course, and for a session its position and the sessions before it. The
+    numbers are those of the application that sent the course."""
+    course: PlaceEntry
+    session: PlaceEntry | None = None
+    position: int | None = None
+    of: int | None = None
+    comes_after: list[PlaceEntry] = Field(default_factory=list)
+
+
 class EvidenceRecord(BaseModel):
     schema_version: Literal["1.0"] = SCHEMA_VERSION
     evidence_id: str
@@ -56,6 +72,8 @@ class EvidenceRecord(BaseModel):
     # learning_sources only: the EXPLAINS_SKILL level the document reaches, and how the text is delivered
     explains_level: str | None = None
     delivery: Literal["by_reference"] | None = None
+    # a session, a deck or a lab of a course only
+    place: Place | None = None
 
 
 def validate_record(raw: dict) -> EvidenceRecord:

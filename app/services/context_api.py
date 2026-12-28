@@ -6,11 +6,13 @@ level, no CV and no name. Results are evidence records of contracts/evidence.py 
 """
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from api.auth import issue_poc_token
+from knowledge import course_items
 from services.context.records import from_summary
 from services.mesh_runtime import TALENT_IMPORT as _KEPT, MeshRuntime
 
@@ -19,6 +21,7 @@ LEVEL_ORDER = {"L": 1, "M": 2, "A": 3}
 # the required skills of the smaller role (Process Engineer and Quality Engineer of CEAT share 2 of 3).
 SIMILAR_MIN_SHARED = 2
 SIMILAR_MIN_SHARE = 0.5
+COURSE_SOURCES = 10  # decks and labs of courses in one answer of learning_sources. The rest is counted
 TALENT_IMPORT = _KEPT
 
 
@@ -118,8 +121,13 @@ def similar_roles(rt: MeshRuntime, role_id: str) -> list[dict[str, Any]]:
     return out
 
 
+def _is_course_part(rt: MeshRuntime, doc: str) -> bool:
+    return course_items.is_course_item(rt.mesh.graph.nodes.get(doc, {}).get("datapoint"))
+
+
 def _skill_documents(rt: MeshRuntime, skill: str) -> list[tuple[str, str | None]]:
-    """Documents that explain the skill, directly or through a concept that is part of the skill."""
+    """Documents that explain the skill, directly or through a concept that is part of the skill. The decks and labs of
+    courses are not among them: an application shows them by its own rule, so it asks for them (learning_sources)."""
     g = rt.mesh.graph
     docs: dict[str, str | None] = {}
     for doc, data in rt.mesh.neighbours(skill, "EXPLAINS_SKILL", "in"):
@@ -127,7 +135,7 @@ def _skill_documents(rt: MeshRuntime, skill: str) -> list[tuple[str, str | None]
     for concept, _ in rt.mesh.neighbours(skill, "PART_OF_SKILL", "in"):
         for doc, _ in rt.mesh.neighbours(concept, "MENTIONS", "in"):
             docs.setdefault(doc, None)
-    return sorted((d, lvl) for d, lvl in docs.items() if g.nodes.get(d, {}).get("type") == "Document")
+    return sorted((d, lvl) for d, lvl in docs.items() if g.nodes.get(d, {}).get("type") == "Document" and not _is_course_part(rt, d))
 
 
 def _experts_for(rt: MeshRuntime, skill: str) -> list[dict[str, Any]]:
@@ -205,9 +213,11 @@ async def skill_context(rt: MeshRuntime, user: EndUser, skill: str, level: str |
             "evidence": evidence, "not_released": not_released, "documents_total": len(docs), "consented_experts": _experts_for(rt, skill)}
 
 
-async def learning_sources(rt: MeshRuntime, user: EndUser, skill: str, target_level: str) -> dict[str, Any]:
+async def learning_sources(rt: MeshRuntime, user: EndUser, skill: str, target_level: str, courses: bool = False) -> dict[str, Any]:
     """Documents whose datapoint allows learning and whose EXPLAINS_SKILL level reaches the target. Own company
-    first, then newer versions. Superseded and stale documents are dropped. Delivered by reference."""
+    first, then newer versions. Superseded and stale documents are dropped. Delivered by reference. With ``courses`` the
+    decks and labs of the courses the person's company may see are among them, at most COURSE_SOURCES, and ``omitted``
+    counts the rest."""
     skill = _current(rt, _skill_id(skill))
     g = rt.mesh.graph
     if not _live(rt, skill, "Skill"):
@@ -215,6 +225,8 @@ async def learning_sources(rt: MeshRuntime, user: EndUser, skill: str, target_le
     superseded = {b for a, b, d in g.edges(data=True) if d["type"] == "SUPERSEDES" and d["status"] == "approved"}
     candidates, dropped = [], []
     for doc, lvl in rt.mesh.neighbours(skill, "EXPLAINS_SKILL", "in"):
+        if _is_course_part(rt, doc) and not (courses and rt.mesh.private_owner(doc) in (None, user.company)):
+            continue
         level = lvl["properties"].get("level")
         node = g.nodes.get(doc, {})
         reason = None
@@ -233,15 +245,17 @@ async def learning_sources(rt: MeshRuntime, user: EndUser, skill: str, target_le
         else:
             candidates.append((doc, level, node.get("version") or ""))
     candidates.sort(key=lambda c: (c[0].split(":", 1)[0] != user.company, [-ord(ch) for ch in c[2]]))
+    over = {doc for doc, _, _ in [c for c in candidates if _is_course_part(rt, c[0])][COURSE_SOURCES:]}
+    candidates = [c for c in candidates if c[0] not in over]
     items, not_released = [], []
-    for doc, level, _ in candidates:
-        record = await _fetch_summary(rt, user, doc, "learning")
+    fetched = await asyncio.gather(*(_fetch_summary(rt, user, doc, "learning") for doc, _, _ in candidates))
+    for (doc, level, _), record in zip(candidates, fetched):
         if record and record.get("schema_version") == "1.0":
             items.append({**record, "explains_level": level, "delivery": "by_reference"})
         elif record:
             not_released.append(record)
     return {"schema_version": "1.0", "skill": skill, "target_level": target_level, "sources": items,
-            "not_released": not_released, "dropped": dropped}
+            "not_released": not_released, "dropped": dropped, "omitted": len(over)}
 
 
 def find_mentors(rt: MeshRuntime, skill: str) -> dict[str, Any]:

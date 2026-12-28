@@ -3,20 +3,20 @@
 Metadata only. Filled from the group packs and from each node's export_graph tool. Routing walks from the
 concepts and skills a question resolves to, through one neighbour step, to documents, datapoints and
 subsidiaries, without any model call. The same steps were checked on the ten golden scenarios in
-planning_docs/graph_check (10 of 10 routed with aliases).
+Docs - rpg neuralmesh/04_Plans_and_Status/graph_check (10 of 10 routed with aliases).
 """
 from __future__ import annotations
 
 import json
-import re
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import networkx as nx
 import numpy as np
 
-from knowledge import adapters, embedder
+from knowledge import adapters, course_items, embedder
+from knowledge.names import norm_tokens, phrase_in as _phrase_in
 from services import graph_intake
 from knowledge.validator import GROUP_NAMESPACES
 from services.graph_store import GraphStore, review_sides
@@ -36,23 +36,6 @@ DOMAIN_OF_LETTER = {"E": "engineering", "O": "operations", "C": "commercial", "R
 VOCABULARY_MIN_SCORE = 0.45
 
 
-def norm_tokens(text: str) -> list[str]:
-    text = text.lower().replace("/", " ").replace("-", " ")
-    out = []
-    for t in re.findall(r"[a-z0-9]+", text):
-        if len(t) > 3 and t.endswith("s") and not t.endswith("ss"):
-            t = t[:-1]
-        out.append(t)
-    return out
-
-
-def _phrase_in(phrase: list[str], tokens: list[str]) -> bool:
-    n = len(phrase)
-    return n > 0 and any(tokens[i:i + n] == phrase for i in range(len(tokens) - n + 1))
-
-
-
-
 class MeshGraph:
     def __init__(self, store: GraphStore) -> None:
         self.store = store
@@ -63,6 +46,7 @@ class MeshGraph:
         self.last_reports: dict[str, graph_intake.IntakeReport] = {}
         self.loaded_revision = -1
         self.checks: list[dict] = []
+        self.after_rebuild: Callable[[], None] | None = None  # told after every change of the graph (services/neo4j_view.py)
 
     # ── loading: adapter, then intake (validate, sort, normalised file, upsert, retire) ──
     NORMALISED_DIR: Path | None = None
@@ -112,6 +96,8 @@ class MeshGraph:
             self._vocab_ids, self._vocab_vectors = ids, vectors
             self.loaded_revision = revision
             self.checks = checks
+        if self.after_rebuild is not None:
+            self.after_rebuild()
 
     def refresh_if_stale(self) -> bool:
         """Rebuild the in-memory copy when another process wrote the store since this one loaded it."""
@@ -136,6 +122,8 @@ class MeshGraph:
                 continue
             if kind == "Subsidiary" and data.get("shared"):
                 continue  # the shared inputs node is called "Others": a question never names it
+            if kind == "Topic" and data.get("domain") == course_items.DOMAIN:
+                continue  # what a course teaches, for example "Overlap", never pulls another question to its company
             for name in [data.get("label") or "", *(data.get("aliases") or [])]:
                 if _phrase_in(norm_tokens(name), tokens):
                     if kind == "Subsidiary":
@@ -175,7 +163,8 @@ class MeshGraph:
                 if c not in g:
                     continue
                 for a, _, d in g.in_edges(c, data=True):
-                    if d["type"] in ("MENTIONS", "EXPLAINS_SKILL", "ABOUT_TOPIC") and d["status"] == "approved" and g.nodes[a].get("type") == "Document":
+                    if d["type"] in ("MENTIONS", "EXPLAINS_SKILL", "ABOUT_TOPIC") and d["status"] == "approved" and g.nodes[a].get("type") == "Document" \
+                            and not course_items.is_course_item(g.nodes[a].get("datapoint")):  # courses are asked for by companies_with_courses
                         out.add(a)
                 if g.nodes[c].get("type") == "Skill":  # concepts that are part of the skill
                     for a, _, d in g.in_edges(c, data=True):
@@ -284,21 +273,35 @@ class MeshGraph:
         return {"nodes": nodes, "edges": edges, "counts": counts}
 
     # ── who may see an entity of the central graph ──────────────────────────────
-    def never_leave_owner(self, entity_id: str) -> str | None:
-        """The company of an entity of a never-leave datapoint: the datapoint itself, or a document in it. The central
-        graph keeps the metadata of such an entity, but shows it only to that company and to mesh admins. Anyone else
-        learns of it only when the owning node reports it as withheld in an answer, which the node decides per question
-        and audits."""
+    def private_owner(self, entity_id: str) -> str | None:
+        """The company whose people alone may see an entity, None for an entity every company may see. The catalogue
+        item decides: the entity itself, or the one it names as its datapoint, as a document, a course, a session and
+        the subject of a course do. Two rules close an item: never_leave, and the audience "company" (a course that is
+        not shared). The central graph keeps the names of such an entity and shows them to that company and to mesh
+        admins. Of a never-leave document anyone else learns only when the owning node reports it as withheld in an
+        answer, which the node decides per question and audits. Of a closed course nobody else learns at all."""
+        d, item = self._with_item(entity_id)
+        closed = item.get("never_leave") or self.is_closed_course(entity_id)
+        return str(d.get("subsidiary") or entity_id.split(":", 1)[0]) if closed else None
+
+    def _with_item(self, entity_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        """An entity and the catalogue item that decides about it."""
         d = self.graph.nodes.get(entity_id) or {}
-        kind = d.get("type")
-        datapoint = d if kind == "Datapoint" else (self.graph.nodes.get(d.get("datapoint") or "") or {}) if kind == "Document" else {}
-        if not datapoint.get("never_leave"):
-            return None
-        return str(d.get("subsidiary") or entity_id.split(":", 1)[0])
+        return d, d if d.get("type") == "Datapoint" else self.graph.nodes.get(d.get("datapoint") or "") or {}
+
+    def is_closed_course(self, entity_id: str) -> bool:
+        """A course that its company did not share, or an entry or a subject of one."""
+        d, item = self._with_item(entity_id)
+        return item.get("audience") == "company" or (not item and d.get("type") in ("Course", "Session"))
 
     def shown_to(self, entity_id: str, company: str | None, roles: list[str] | tuple[str, ...] = ()) -> bool:
-        owner = self.never_leave_owner(entity_id)
+        owner = self.private_owner(entity_id)
         return owner is None or owner == company or "mesh_admin" in roles
+
+    def companies_with_courses(self, visible: Any) -> list[str]:
+        """The companies that have a course the asker may see, by the rule ``visible`` of the caller."""
+        return sorted({str(d.get("subsidiary")) for n, d in self.graph.nodes(data=True)
+                       if d.get("type") == "Course" and not d.get("retired") and visible(n)})
 
     def proposals(self) -> list[dict[str, Any]]:
         """The links an application proposed (source app:<id>) that were loaded as proposed, with their status now and the

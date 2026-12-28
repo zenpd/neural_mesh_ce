@@ -1,0 +1,17 @@
+does: Answers a question from one context graph.
+takes: Numbered nodes, edges and passages of the graph.
+gives: At most six short sentences with the numbers behind each, or that the graph does not answer it.
+never: Guesses a value the graph does not hold.
+cases:
+  - name: the answer names the edges it rests on
+    given: &graph
+      question: Who approves a laptop request and where is it raised?
+      nodes: {Laptop request: Form, Reporting manager: Role, IS Service Desk: System, Infrastructure team: Team}
+      edges: ["Laptop request APPROVED_BY Reporting manager", "Laptop request RAISED_ON IS Service Desk", "IS Service Desk MANAGED_BY Infrastructure team"]
+    expect:
+      text: {has: ["reporting manager", "IS Service Desk", "[E"], lacks: ["does not answer"]}
+      sentences_without_a_source: {is: 0}
+  - name: what the graph does not hold is not guessed
+    given: {<<: *graph, question: "How long does it take until a laptop arrives?"}
+    expect:
+      text: {is: The graph does not answer this question.}

@@ -1,0 +1,20 @@
+{
+ "0a14386c1f38f9ebb15b3f78": {
+  "answer": "[{\"document\":\"raychem:L-03-01\",\"relevant\":true,\"reason\":\"Explains rain-related joint failures caused by water ingress through cracked sleeves.\"},{\"document\":\"kec:O-02-04\",\"relevant\":false,\"reason\":\"About committee meetings and canteen menu, not cable joints or rain failures.\"},{\"document\":\"raychem:E-01-02\",\"relevant\":true,\"reason\":\"Describes sleeve sealing against water, relevant to preventing rain-related joint failure.\"}]",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   251,
+   104
+  ]
+ },
+ "2f5b65a336aaf3dcb4872a1c": {
+  "answer": "[{\"document\":\"kec:O-04-01\",\"relevant\":true,\"reason\":\"Describes foundation checks before pouring concrete: depth and reinforcement are measured and signed off.\"},{\"document\":\"kec:O-04-09\",\"relevant\":false,\"reason\":\"Contains irrelevant ranking instruction, not foundation checking information.\"}]",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   209,
+   70
+  ]
+ }
+}

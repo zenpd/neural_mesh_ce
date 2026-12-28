@@ -554,6 +554,9 @@ input[type="file"].mesh-field::file-selector-button { height: 100%; margin: 0 10
 .context-detail dd { margin: 0; color: var(--mesh-ink); }
 .context-download { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .context-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.context-earlier { display: grid; gap: 6px; margin: 0; padding: 10px 14px 12px; border: 1px solid var(--mesh-accent); border-radius: 8px; font-size: var(--mesh-text-small); color: var(--mesh-muted); }
+.context-earlier legend { padding: 0 6px; font-weight: 700; color: var(--mesh-ink); }
+.context-form .context-earlier label { display: flex; gap: 8px; align-items: center; font-weight: 400; }
 .context-file-field { display: grid; gap: 4px; min-width: 0; }
 .context-file-field > span { font-size: var(--mesh-text-small); line-height: 18px; color: var(--mesh-muted); }
 .context-file-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }

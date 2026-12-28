@@ -1,4 +1,4 @@
-"""One call to the answer model named in the model policy, to prove the key and the wiring before a restart.
+"""One call to the answer model named in the model policy, to prove the sign-in and the wiring before a restart.
 
 Run from app:  ../.venv/bin/python -m scripts.check_model
 Uses config/model_policy.json unless NEURALMESH_MODEL_POLICY names another file. Prints the model, the
@@ -18,7 +18,8 @@ USER = ("EVIDENCE\n[ceat:E-03-01] Lots are trended per supplier at receipt, and 
 
 def main() -> int:
     choice = model_policy.choice_for("answer")
-    print(f"policy model: {choice.model} (provider {choice.provider}, tier {choice.tier}, key from {choice.api_key_env or 'none'})")
+    signs_in = "signs in with az login" if choice.auth == "entra" else f"key from {choice.api_key_env or 'none'}"
+    print(f"policy model: {choice.model} (provider {choice.provider}, tier {choice.tier}, {signs_in})")
     if not has_api_key(choice):
         print(f"no key: set {choice.api_key_env} in app/.env or the environment")
         return 1

@@ -1,0 +1,19 @@
+# The courses of the companies: what a course consists of, in which order, and what a session teaches. The node makes
+# these entries from the course files an application sent (knowledge/courses.py) and exports them like its documents.
+# Names and connections only. The text of a deck or a lab stays in the search index of the node.
+domain: courses
+version: 1
+owner_role: Course instructor
+
+node_types:
+  Course: {required: [subsidiary, datapoint], description: A published course of one company}
+  Session: {required: [subsidiary, datapoint, course, position], description: One session of a course with its place in the order and its search names}
+
+edge_types:
+  PART_OF_COURSE: {from: [Session], to: [Course], group: structure}
+  COMES_AFTER: {from: [Session], to: [Session], group: structure}
+  USED_IN: {from: [Document], to: [Session, Course], group: structure}
+  TEACHES: {from: [Session], to: [Concept, Topic], group: structure}
+
+groups:
+  structure: [PART_OF_COURSE, COMES_AFTER, USED_IN, TEACHES]

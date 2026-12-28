@@ -60,12 +60,20 @@ def _skillforge() -> dict:
 
 
 # ── 7: the help chat ─────────────────────────────────────────────────────────
-def test_the_help_index_holds_no_demo_password_and_keeps_the_check_guides():
+def test_the_help_index_holds_no_demo_password_and_keeps_the_guides(tmp_path, monkeypatch):
     from scripts.seed_demo_accounts import DEMO_PASSWORD
-    sections = help_chat.help_index().sections
+    (tmp_path / "Check_Guide.html").write_text(f"<h1>Check guide</h1><h2>Sign in</h2><p>Sign in with the account presenter@neuralmesh.local, "
+                                               f"password {DEMO_PASSWORD}, then open the page Mesh Nodes.</p>", encoding="utf-8")
+    monkeypatch.setattr(help_chat, "PLANNING", tmp_path)
+    help_chat.help_index.cache_clear()
+    try:
+        sections = help_chat.help_index().sections
+    finally:
+        help_chat.help_index.cache_clear()
     assert not [s.source for s in sections if DEMO_PASSWORD in s.text]
-    guides = [s for s in sections if s.source.startswith("RPG_NeuralMesh_Check_Guide") and help_chat.REMOVED in s.text]
-    assert guides, "the check guides are still indexed, with the sign-in value removed"
+    guides = [s for s in sections if s.source == "Check_Guide.html" and help_chat.REMOVED in s.text]
+    assert guides, "the guide is indexed, with the sign-in value removed"
+    assert any(s.source.startswith("help_kb/") for s in sections)
 
 
 def test_redaction_removes_password_like_values_and_keeps_plain_words():

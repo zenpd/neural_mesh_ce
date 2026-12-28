@@ -42,6 +42,12 @@ def authorize_caller(config: NodeAuthConfig, caller: CallerContext) -> PolicyDec
     return PolicyDecision("ALLOWED", "R-CALLER-01", "Caller is authorized", "MD")
 
 
+def may_know(config: NodeAuthConfig, caller: CallerContext, datapoint: Mapping[str, object]) -> bool:
+    """Whether the caller may learn that a catalogue item and its entries exist. An item with the audience "company"
+    (the courses a company did not share) is known to people of this node's company only."""
+    return datapoint.get("audience") != "company" or caller.company == config.node_id
+
+
 def evaluate_access(
     config: NodeAuthConfig,
     caller: CallerContext,
@@ -56,7 +62,7 @@ def evaluate_access(
         return caller_decision
 
     datapoint = config.datapoints.get(datapoint_id)
-    if datapoint is None:
+    if datapoint is None or not may_know(config, caller, datapoint):  # the same answer, so it does not tell which of the two it is
         return PolicyDecision("BLOCKED_BY_POLICY", "R-DP-UNKNOWN", "Unknown datapoint", "MD")
 
     rule_id = str(datapoint.get("rule_id", "R-EXPOSURE-01"))

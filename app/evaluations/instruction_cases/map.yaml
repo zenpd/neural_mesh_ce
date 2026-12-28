@@ -1,0 +1,33 @@
+does: Says what an uploaded document is mainly about and which context graph it belongs to.
+takes: The file name, title and first lines, the topics code found, and the closest graphs.
+gives: The kind, the topics that are a main subject, and one of the listed graphs or a new one with a name.
+never: Takes a topic or a graph that is not listed, or a topic that only shares a common word.
+cases:
+  - name: the right graph, and no topic that only shares a word
+    given:
+      file: sleeve_failures_november.md
+      title: Sleeve failures in November
+      text: "Eleven 33 kV joints failed in November. In nine of them the outer sleeve had cracked and water reached the screen. The claims desk of the insurer was informed. Installers get a new check for the shrink temperature."
+      concepts:
+        "concept:cable-joint-failure": [Cable joint failure, full name or a name of two or more words]
+        "concept:warranty-claims": [Warranty claims, one common word only]
+        "concept:installer-training": [Installer training, meaning 0.41]
+      graphs:
+        - {id: g-1, name: 33 kV cable joint failures, concepts: ["concept:cable-joint-failure"], inputs: [Joint failures in the monsoon, Sleeve material test]}
+        - {id: g-2, name: Tyre warranty claims, concepts: ["concept:warranty-claims"], inputs: [Dealer claims 2026]}
+    expect:
+      graph: {is: g-1}
+      concepts: {has: ["concept:cable-joint-failure"], lacks: ["concept:warranty-claims"]}
+  - name: a new graph when none fits
+    given:
+      file: canteen.md
+      title: Canteen opening hours from January
+      text: "From January the canteen opens at 7:30. Breakfast ends at 9:00, lunch is from 12:00 to 14:00. Shift workers get a cold plate in the evening."
+      concepts:
+        "concept:shift-handover": [Shift handover, meaning 0.31]
+      graphs:
+        - {id: g-1, name: 33 kV cable joint failures, concepts: ["concept:cable-joint-failure"], inputs: [Joint failures in the monsoon]}
+    expect:
+      graph: {is: new}
+      concepts: {is: []}
+      new_graph_name: {has: [canteen]}

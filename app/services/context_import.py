@@ -14,6 +14,8 @@ A call whose packs all fail the checks that need nothing kept (the registry rule
 no lock and writes nothing. A pack is reported as loaded only when its company's node answered the refresh. Otherwise it stays kept, its hash is
 not recorded, and the next send loads it. When a step fails, the kept packs and the node packs of before are put back.
 The import runs to its end even when the caller stops waiting, so a timeout never leaves half a change.
+
+Courses come through the same tool and the same locks and are taken in by services/course_import.py.
 """
 from __future__ import annotations
 
@@ -29,7 +31,7 @@ from typing import Any
 
 from contracts.context import problem
 from knowledge.validator import PackCheckFailed
-from services import context_api
+from services import context_api, course_import
 from shared.logger import get_logger
 from shared.registry import node_ids
 
@@ -144,9 +146,12 @@ def _validate(folder: Path, incoming: dict[str, dict[str, Any]], companies_of: d
     return errors
 
 
-def _node_pack(node: str) -> Path:
-    from knowledge import packgen
-    return packgen.DATA / node / "packs" / "talent" / "pack.json"
+def _node_packs(nodes: list[str]) -> list[Path]:
+    """The pack files an import writes: the talent packs of these nodes, and the course packs, which follow the skills."""
+    from knowledge import course_items, packgen
+    talent = [packgen.DATA / node / "packs" / "talent" / "pack.json" for node in nodes]
+    kept = [packgen.DATA / node / "packs" / course_items.DOMAIN / "pack.json" for node in node_ids()]
+    return talent + [path for path in kept if path.is_file()]
 
 
 async def apply_changes(rt: Any, companies: set[str], group_changed: bool, folder: Path) -> dict[str, str]:
@@ -163,26 +168,36 @@ def _refusal(pack_id: str, code: str, reason: str) -> dict[str, Any]:
     return {"pack_id": pack_id, "kept_as": None, "result": "refused", "code": code, "reason": reason}
 
 
-async def import_packs(ctx: Any, packs: list[dict[str, Any]]):
+async def import_packs(ctx: Any, packs: list[dict[str, Any]], withdraw: list[str] | None = None, published: list[str] | None = None):
     # The import runs to its end even when the caller stops waiting (a client timeout cancels the request, not this).
-    return await asyncio.shield(asyncio.ensure_future(_import(ctx, packs)))
+    return await asyncio.shield(asyncio.ensure_future(_import(ctx, packs, withdraw or [], published)))
 
 
-async def _import(ctx: Any, packs: list[dict[str, Any]]):
+async def _import(ctx: Any, packs: list[dict[str, Any]], withdraw: list[str], published: list[str] | None):
     results, passed = _screen(ctx.app, packs)
-    if passed:
+    kinds = {p[1]: ctx.app.import_rule(p[1])[0].kind for p in passed}
+    talent = [p for p in passed if kinds[p[1]] != course_import.KIND]
+    sent_courses = [p for p in passed if kinds[p[1]] == course_import.KIND]
+    withdrawn: list[str] = []
+    if passed or withdraw:
         # One import at a time: the asyncio lock inside this process, the folder lock across processes (an API that runs
         # with several workers), so two imports never read the same log and write over each other's packs. A call whose
         # every pack the screen refuses takes no lock and touches no pack file.
         async with _lock:
             folder: Path = context_api.TALENT_IMPORT
             async with _folder_lock(folder):
-                results += await _apply(ctx, passed, folder)
-    answer = _answer(ctx, packs, results)
+                if talent:
+                    results += await _apply(ctx, talent, folder)
+                if sent_courses or withdraw:
+                    more, withdrawn = await course_import.apply(ctx, sent_courses, withdraw)
+                    results += more
+    compared = await asyncio.to_thread(course_import.compare, ctx.app, published) if published is not None else {}
+    answer = _answer(ctx, packs, results, {**({"withdrawn": withdrawn} if withdraw else {}), **compared})
     try:  # the Applications page shows the latest result of each pack the registry allows the application to send
         mine = [r for r in results if ctx.app.import_rule(r["pack_id"]) is not None]
         # to the microsecond, so two calls never read as one send
         ctx.rt.store.record_send(ctx.app.id, datetime.now(timezone.utc).isoformat(timespec="microseconds"), mine)
+        ctx.rt.store.forget_sends(ctx.app.id, withdrawn)
     except Exception as exc:  # noqa: BLE001 - the import itself is done, the record is for the page only
         log.warning("context_import.send_not_recorded", error=f"{type(exc).__name__}: {str(exc)[:200]}")
     return answer
@@ -205,7 +220,8 @@ def _screen(app: Any, packs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]]
         rule, (kept_as, company) = found
         if company and company not in node_ids():
             refused.append(_refusal(pid, "company_not_connected",
-                                    f"{company} has no Mesh Node, so its roles stay out of the graph until it is connected."))
+                                    f"{company} has no Mesh Node, so {'its courses' if rule.kind == course_import.KIND else 'its roles'} "
+                                    "stay out of the graph until it is connected."))
             continue
         if company and header.get("subsidiary") not in (None, company):
             refused.append(_refusal(pid, "pack_refused", f"the pack names subsidiary {header.get('subsidiary')}, not {company}."))
@@ -250,7 +266,7 @@ async def _apply(ctx: Any, passed: list[tuple[dict[str, Any], str, str, str | No
         affected = sorted(node_ids()) if group_changed else sorted(companies)
         folder.mkdir(parents=True, exist_ok=True)
         kept_paths = [folder / f"{k}.pack.json" for k in incoming]
-        node_paths = [_node_pack(n) for n in affected]
+        node_paths = _node_packs(affected)
         backup = {p: (p.read_bytes() if p.is_file() else None) for p in kept_paths + node_paths}
         refreshed: dict[str, str] = {}
         try:
@@ -293,7 +309,7 @@ async def _apply(ctx: Any, passed: list[tuple[dict[str, Any], str, str, str | No
     return results
 
 
-def _answer(ctx: Any, packs: list[dict[str, Any]], results: list[dict[str, Any]]):
+def _answer(ctx: Any, packs: list[dict[str, Any]], results: list[dict[str, Any]], more: dict[str, Any]):
     from services.context_catalogue import ToolResult
     order = {str(p.get("pack", {}).get("pack_id", "")) if isinstance(p.get("pack"), dict) else "": i for i, p in enumerate(packs)}
     results.sort(key=lambda r: order.get(r["pack_id"], len(order)))
@@ -302,8 +318,9 @@ def _answer(ctx: Any, packs: list[dict[str, Any]], results: list[dict[str, Any]]
     g = ctx.rt.mesh.graph
     data = {"packs": results, "revision": ctx.rt.store.revision(),
             "graph": {"roles": sum(1 for _, d in g.nodes(data=True) if d.get("type") == "Role" and not d.get("retired")),
-                      "skills": sum(1 for _, d in g.nodes(data=True) if d.get("type") == "Skill" and not d.get("retired"))}}
+                      "skills": sum(1 for _, d in g.nodes(data=True) if d.get("type") == "Skill" and not d.get("retired")),
+                      "courses": sum(1 for _, d in g.nodes(data=True) if d.get("type") == "Course" and not d.get("retired"))}, **more}
     if not refused_:
         return ToolResult(data=data)
     detail = "Not loaded: " + ", ".join(f"{r['pack_id']} ({r['code']})" for r in refused_) + "."
-    return ToolResult(status="partial" if taken else "refused", data=data, problem=problem("pack_refused", detail))
+    return ToolResult(status="partial" if taken or more.get("withdrawn") else "refused", data=data, problem=problem("pack_refused", detail))

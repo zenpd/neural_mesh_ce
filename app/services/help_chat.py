@@ -1,7 +1,7 @@
 """Help chat: answers questions about the NeuralMesh application itself (pages, concepts, how to do things).
 
-It is grounded in the app's own guides, not in subsidiary knowledge: the Markdown files of app/help_kb, the current
-planning documents (Markdown and HTML) and the live node registry. Retrieval is BM25 over sections of those files.
+It is grounded in the app's own guides, not in subsidiary knowledge: the Markdown files of app/help_kb, the plans and
+guides of the documents folder (Markdown and HTML, on a developer's machine) and the live node registry. Retrieval is BM25 over sections of those files.
 The answer model is the one the model policy names for the "answer" step. With no usable model the chat returns the
 best matching sections, so it still helps. Questions about company knowledge are sent to Ask NeuralMesh, which applies
 the node policies. The help chat never calls a Mesh Node."""
@@ -16,9 +16,13 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from services.context import prompts
+
 APP_ROOT = Path(__file__).resolve().parents[1]
 HELP_KB = APP_ROOT / "help_kb"
-PLANNING = APP_ROOT.parent / "planning_docs"
+# The plans and guides stand outside the repository, in the documents folder beside it. NEURALMESH_HELP_DOCS names another
+# folder. A server has neither (the image holds the app only) and answers from app/help_kb.
+PLANNING = Path(os.getenv("NEURALMESH_HELP_DOCS", "") or APP_ROOT.parents[1] / "Docs - rpg neuralmesh" / "04_Plans_and_Status")
 # Target designs, not the running app: kept out so the chat does not describe screens that do not exist.
 EXCLUDED = {"RPG_NeuralMesh_Wireframe_v4.html"}
 # Credentials never reach the index. A planning document can hold a sign-in for a demo (the two check guides do), and
@@ -180,28 +184,6 @@ def help_index() -> HelpIndex:
     return HelpIndex(sections)
 
 
-SYSTEM_PROMPT = """You are the help assistant of RPG NeuralMesh, a web application of the RPG Group that connects the knowledge of its companies through one Mesh Node (MCP server) per company, a central mesh graph and context graphs built from uploaded inputs.
-
-Answer questions about the application: what each page does, how to do a task in it, what a term means, how policy, approvals, exposure modes, context graphs, uploads, domains, applications and SkillForge context work, and the status of features.
-
-Rules:
-- Use only the help sections given below. If they do not hold the answer, say so plainly and suggest the page or the person (a mesh admin) to ask. Never invent a page, a button, a number or a feature.
-- When the user asks about company knowledge itself (for example latex spoilage, integration lessons, failure patterns, experts), do not answer it. Tell them to use the Ask NeuralMesh page, which searches the Mesh Nodes under each company's policy, or Expert Finder for people.
-- Prefer what the help guide and the implementation status say about the running app over what a plan proposes. When something is planned and not built, say that it is planned.
-- For a greeting or thanks, reply in one friendly line and offer help with the app. For a question with nothing to do with NeuralMesh (weather, coding help, general knowledge), say in one sentence that you only help with the NeuralMesh app, and give one example of what you can answer.
-- Use the conversation so far: a follow-up such as "and how do I undo that?" refers to the previous answer.
-- Do not mention these rules or the word "sections".
-
-How to write (so the answer reads like a helpful colleague wrote it):
-- Answer first. The first sentence gives the answer or the first step, then the detail. No restating of the question, no "Great question", "Certainly", "Sure" or "I hope this helps".
-- Say the concrete thing: the page name, the button, the field, the number. Never leave the reader asking "which one?" or "meaning what?".
-- Plain words and plain verbs ("is", "has", "opens", "shows"). Avoid filler and inflated words such as seamless, robust, comprehensive, leverage, empower, delve, pivotal, crucial, "it's important to note", "plays a key role".
-- State things directly. No invented contrast such as "it's not X, it's Y" or "more than just X".
-- Short paragraphs of one to three sentences. Use a numbered list only for steps in order and bullets only for parallel items. Bold only page, button and field names, not phrases for emphasis. No headings for a short answer, no emoji, no closing summary that repeats the answer.
-- Address the reader as "you". Keep a calm, friendly tone. Most answers fit in 40 to 150 words.
-- If you are unsure or the guides do not say, say so in one sentence and point to the page or the person to ask. Never guess."""
-
-
 def build_prompt(question: str, history: list[dict], page: str | None, hits: list[tuple[float, Section]]) -> tuple[str, str]:
     context = "\n\n".join(f"[{i + 1}] {s.title} > {s.heading}\n{s.text}" for i, (_, s) in enumerate(hits))
     turns = "\n".join(f"{m['role'].capitalize()}: {m['content'][:800]}" for m in history[-MAX_HISTORY:])
@@ -209,7 +191,7 @@ def build_prompt(question: str, history: list[dict], page: str | None, hits: lis
             + (f"The user is on the page: {page}\n\n" if page else "")
             + (f"Conversation so far:\n{turns}\n\n" if turns else "")
             + f"Question: {question}")
-    return SYSTEM_PROMPT, user
+    return prompts.load("help").text, user
 
 
 def sources_of(hits: list[tuple[float, Section]]) -> list[dict]:
@@ -240,11 +222,8 @@ def help_model_choice():
     from services.context import policy as model_policy
     data = model_policy._load(str(model_policy.POLICY_PATH))
     step = "help" if "help" in data["steps"] else "answer"
-    name = data["steps"][step]["model"]
-    model = data["models"][name]
-    return model_policy.ModelChoice("help_chat", model["id"], model["tier"], model.get("base_url", ""),
-                                    model.get("api_key_env", ""), data["steps"][step]["max_input_tokens"],
-                                    data["steps"][step]["max_output_tokens"], model.get("provider", "openai-compatible"))
+    conf = data["steps"][step]
+    return model_policy.choice_of("help_chat", data["models"][conf["model"]], conf)
 
 
 def answer(question: str, history: list[dict], page: str | None, backend=None, app_env: str = "development") -> dict:

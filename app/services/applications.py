@@ -27,17 +27,22 @@ DATAPOINT_KEYS = frozenset({"id", "catalogue_id", "title", "sensitivity", "ceili
 
 @dataclass(frozen=True)
 class ImportRule:
-    pack: str       # a pack id, or a pattern with {company}
-    target: str     # the pack id NeuralMesh keeps, or a pattern with {company}
+    pack: str       # a pack id, or a pattern with {company}, and for a course with {course}, the number of the course
+    target: str     # the pack id NeuralMesh keeps, or a pattern with the same parts
     entities: tuple[str, ...] = ()        # the entity types the pack may hold
     relationships: tuple[str, ...] = ()   # the relationship types the pack may hold
     datapoints: tuple[str, ...] = ()      # the catalogue ids of the datapoints a company pack may hold
     documents: tuple[str, ...] = ()       # the document kinds a company pack may hold
+    kind: str = "talent"                  # what takes the pack in: talent (services/context_import.py) or course (services/course_import.py)
 
     def problems(self, pack: dict[str, Any], company: str | None, purposes: tuple[str, ...]) -> list[str]:
         """Why the pack holds more than this rule allows: an application sends only its own facts, never another
         company's entities, a sharing rule of a node, an approval or a datapoint the node itself defines."""
         out: list[str] = []
+        for part in ("entities", "relationships", "datapoints", "documents"):
+            listed = pack.get(part) or []
+            if not isinstance(listed, list) or any(not isinstance(item, dict) for item in listed):
+                return [f"{part} is not a list of objects"]
         extra = sorted(set(pack) - PACK_KEYS)
         if extra:
             out.append(f"the pack may not carry {', '.join(extra)}")
@@ -68,19 +73,21 @@ class ImportRule:
         for doc in pack.get("documents") or []:
             if not company or doc.get("kind") not in self.documents or doc.get("datapoint") not in allowed_dp \
                     or not str(doc.get("id", "")).startswith(f"{company}:"):
-                out.append(f"document {doc.get('id')} (allowed: kinds {', '.join(self.documents) or 'none'} in {', '.join(sorted(allowed_dp)) or 'no datapoint'})")
+                out.append(f"document {doc.get('id')} of kind {doc.get('kind')} in {doc.get('datapoint')} (allowed: kinds {', '.join(self.documents) or 'none'} in {', '.join(sorted(allowed_dp)) or 'no datapoint'})")
         return out[:20]
 
     def match(self, pack_id: str) -> tuple[str, str | None] | None:
         """(the pack id NeuralMesh keeps, the company) when the rule covers pack_id, else None."""
         if "{company}" not in self.pack:
             return (self.target, None) if pack_id == self.pack else None
-        pattern = "^" + re.escape(self.pack).replace(re.escape("{company}"), "(?P<company>[a-z][a-z0-9-]*)") + "$"
-        found = re.match(pattern, pack_id)
+        pattern = re.escape(self.pack).replace(re.escape("{company}"), "(?P<company>[a-z][a-z0-9-]*)")
+        found = re.fullmatch(pattern.replace(re.escape("{course}"), "(?P<course>[1-9][0-9]{0,11})"), pack_id)
         if not found:
             return None
-        company = found.group("company")
-        return self.target.replace("{company}", company), company
+        kept = self.target
+        for name, value in found.groupdict().items():
+            kept = kept.replace("{" + name + "}", value)
+        return kept, found.group("company")
 
 
 @dataclass(frozen=True)
@@ -138,7 +145,8 @@ def _read(path: Path) -> Application:
         role_map=dict(roles.get("map") or {}), default_role=str(roles.get("default", "group_user")),
         purposes=tuple(raw.get("purposes") or []), tools=tuple(raw.get("tools") or []), reads=tuple(raw.get("reads") or []),
         imports=tuple(ImportRule(str(r["pack"]), str(r.get("as", r["pack"])), tuple(r.get("entities") or ()),
-                                 tuple(r.get("relationships") or ()), tuple(r.get("datapoints") or ()), tuple(r.get("documents") or ()))
+                                 tuple(r.get("relationships") or ()), tuple(r.get("datapoints") or ()), tuple(r.get("documents") or ()),
+                                 str(r.get("kind", "talent")))
                       for r in raw.get("imports") or []),
         graph_sources=tuple(raw.get("graph_sources") or []), facts=dict(raw.get("facts") or {}), note=str(raw.get("note", "")))
     if app.default_role in NEVER_GRANTED or NEVER_GRANTED & set(app.role_map.values()):

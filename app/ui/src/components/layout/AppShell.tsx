@@ -3,7 +3,7 @@ import { Activity, AppWindow, Bell, Boxes, CircleHelp, LayoutDashboard, Layers, 
 import type { ReactNode } from 'react'
 import { useAuth } from '../../auth/AuthContext'
 import { DEFAULT_MESH_SCOPE, MeshScopeProvider } from '../../context/MeshScopeContext'
-import { getMeshNodes } from '../../services/api'
+import { getMeshNodes, getWaitingForMe } from '../../services/api'
 import type { CompanyId } from '../../services/api'
 import { useEffect, useRef, useState } from 'react'
 
@@ -29,19 +29,29 @@ const SCOPES: { id: string; label: string; nodes: CompanyId[] }[] = [
 export default function AppShell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth()
   const isAdmin = user?.roles.includes('mesh_admin') ?? false
-  const [selectedNodes, setSelectedNodes] = useState<CompanyId[]>(DEFAULT_MESH_SCOPE)
+  const [selectedNodes, choose] = useState<CompanyId[]>(DEFAULT_MESH_SCOPE)
+  const chosen = useRef(false) // a scope the person picked while the companies were still loading stays
+  const setSelectedNodes = (nodes: CompanyId[]) => { chosen.current = true; choose(nodes) }
   const [allNodes, setAllNodes] = useState<CompanyId[]>(DEFAULT_MESH_SCOPE)
   useEffect(() => {
     getMeshNodes().then(({ data }) => {
       const ids = data.nodes.map((node) => node.node_id)
       setAllNodes(ids)
-      setSelectedNodes(ids)
+      if (!chosen.current) choose(ids)
     }).catch(() => undefined)
   }, [])
   const scopes = SCOPES.map((scope) => (scope.id === 'all' ? { ...scope, nodes: allNodes } : scope))
   const scopeId = scopes.find((scope) => scope.nodes.length === selectedNodes.length && scope.nodes.every((node) => selectedNodes.includes(node)))?.id ?? 'custom'
   // On a phone the menu is one scrolling row: bring the page's tab into view, so the active tab is never off-screen.
   const { pathname } = useLocation()
+  // the mark on Governance: something waits for a decision of this person's side. Asked with every page, and after a decision
+  const [waiting, setWaiting] = useState(0)
+  useEffect(() => {
+    const count = () => { getWaitingForMe().then(({ data }) => setWaiting(data.waiting)).catch(() => undefined) }
+    count()
+    window.addEventListener('neuralmesh:decided', count)
+    return () => window.removeEventListener('neuralmesh:decided', count)
+  }, [pathname])
   const navRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const nav = navRef.current
@@ -54,7 +64,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const initials = user?.display_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase() ?? 'GS'
 
   return (
-    <MeshScopeProvider value={{ selectedNodes, setSelectedNodes }}>
+    <MeshScopeProvider value={{ selectedNodes, limited: selectedNodes.length < allNodes.length, setSelectedNodes }}>
       <div className="mesh-app min-h-screen">
         <aside className="mesh-sidebar">
           <NavLink to="/" className="mesh-brand" aria-label="RPG NeuralMesh dashboard">
@@ -66,7 +76,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `mesh-nav-link ${isActive ? 'active' : ''}`}>
                 <Icon size={17} strokeWidth={1.8} />
                 <span>{label}</span>
-                {to === '/governance' && <span className="mesh-nav-mark" aria-label="Approvals" />}
+                {to === '/governance' && waiting > 0 && <span className="mesh-nav-mark" role="img" aria-label={`${waiting} waiting for your decision`} title={`${waiting} waiting for your decision`} />}
               </NavLink>
             ))}
           </nav>
@@ -94,7 +104,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <div className="mesh-user-avatar" aria-hidden="true">{initials}</div>
               <div className="mesh-user-copy"><strong>{user?.display_name}</strong><span>{user?.roles_changed ? 'Your roles changed: sign out and in again to use them' : user?.company_name}</span></div>
               <button type="button" title="Sign out" aria-label="Sign out" onClick={signOut} className="mesh-icon-button"><LogOut size={16} /></button>
-              <button type="button" title="Help" aria-label="Help" className="mesh-icon-button mesh-help"><CircleHelp size={17} /></button>
+              <button type="button" title="Help" aria-label="Help" className="mesh-icon-button mesh-help" onClick={() => window.dispatchEvent(new Event('neuralmesh:help'))}><CircleHelp size={17} /></button>
             </div>
           </header>
           <main className="mesh-content">{children}</main>

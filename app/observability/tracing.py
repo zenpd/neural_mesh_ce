@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, Iterator
 
 from shared.config import get_settings
@@ -18,6 +19,22 @@ log = logging.getLogger("tracing")
 CONVENTION_VERSION = "gen-ai-semconv 1.41 (development status), names pinned 2026-11-07"
 _INITIALISED = False
 _tracer: Any = None
+_number: ContextVar[str] = ContextVar("mesh_question_number", default="")
+
+
+def question_number() -> str:
+    """The number of the question, or of the call of an application, that is worked on now. Empty outside of one."""
+    return _number.get()
+
+
+@contextmanager
+def numbered(number: str) -> Iterator[None]:
+    """Everything done inside carries this number: the central log, the logs of the nodes and the answer."""
+    token = _number.set(number)
+    try:
+        yield
+    finally:
+        _number.reset(token)
 
 
 def init_tracing(service_name: str = "neuralmesh-api") -> None:

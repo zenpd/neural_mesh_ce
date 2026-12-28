@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowRight, LoaderCircle, Search, UserRound, UserRoundPlus } from 'lucide-react'
 import { searchExperts, requestExpertIntroduction } from '../services/api'
 import type { ExpertMatch } from '../services/api'
@@ -76,7 +77,7 @@ export default function ExpertFinderPage() {
           <div className="expert-result-action">
             {expert.name && <span className="expert-revealed-name">{expert.name}</span>}
             {expert.intro_status === 'pending'
-              ? <span className="mesh-result-state success">Introduction requested</span>
+              ? <><span className="mesh-result-state success">Introduction requested</span><Link to="/governance" className="mesh-text-link">Follow it in Governance</Link></>
               : !expert.name && expert.intro_status !== 'approved'
                 ? <button type="button" className="mesh-outline-action" onClick={() => void requestIntro(expert)}><UserRoundPlus size={14} />Request intro <ArrowRight size={13} /></button>
                 : null}

@@ -1,0 +1,17 @@
+does: Checks each link that was taken from a document against the sentence it came from.
+takes: Source, relation, target and the sentence.
+gives: Supported, not supported or unsure, and whether the link is worth keeping.
+never: Judges from anything but the sentence.
+cases:
+  - name: stated, turned round, matched by chance, and noise
+    given:
+      links:
+        - {id: a, source: Laptop request, relation: APPROVED_BY, target: Reporting manager, sentence: "A laptop request is approved by the reporting manager before the desk orders it."}
+        - {id: b, source: Reporting manager, relation: APPROVED_BY, target: Laptop request, sentence: "A laptop request is approved by the reporting manager before the desk orders it."}
+        - {id: c, source: Weekly sync, relation: IS_ABOUT, target: Materials handling, sentence: "How are we handling this until the new lead starts?"}
+        - {id: d, source: Employee, relation: USES, target: This document, sentence: "The employee uses this document."}
+    expect:
+      a: {is: supported}
+      b: {is: not_supported}
+      c: {is: not_supported}
+      worth_keeping: {has: [a], lacks: ['"d"', '"c"']}

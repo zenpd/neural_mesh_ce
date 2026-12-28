@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -83,3 +84,16 @@ def embed(texts: list[str]) -> np.ndarray:
                 )
             _model = _MiniLM(path)
         return _model.embed(texts)
+
+
+AT_ONCE = 64
+
+
+def embed_many(texts: list[str]) -> np.ndarray:
+    """The same for a long list, in short turns: a question that needs a vector meanwhile waits for one turn and not for
+    the whole list. The pause hands the lock over, which Python else gives back to the thread that just had it."""
+    parts = []
+    for start in range(0, len(texts), AT_ONCE):
+        parts.append(embed(texts[start:start + AT_ONCE]))
+        time.sleep(0.001)
+    return np.vstack(parts) if parts else embed([])

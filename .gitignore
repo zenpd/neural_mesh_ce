@@ -24,6 +24,9 @@ app/ui/.env.local
 app/.neuralmesh/
 # Chroma stores of the knowledge packs, built by python -m knowledge.packgen
 app/neuralmesh_kb_pack/data_pack/*/packs/*/build/
+# Courses an application sent (the texts of the companies) and the pack that is made from them
+app/neuralmesh_kb_pack/data_pack/*/courses/
+app/neuralmesh_kb_pack/data_pack/*/packs/courses/
 
 # ── Node / Vite (never commit these) ─────────────────────────────────────────
 node_modules/

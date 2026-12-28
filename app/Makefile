@@ -1,4 +1,4 @@
-.PHONY: help install dev test seed-demo samples-load samples-remove compose-up compose-down packs nodes gateway mesh-stop mesh-status eval-recall live-check similarity
+.PHONY: help install dev test seed-demo samples-load samples-remove compose-up compose-down packs nodes gateway mesh-stop mesh-status eval-recall live-check similarity eval-instructions
 
 help:
 	@echo "install       Create venv and install requirements"
@@ -15,6 +15,7 @@ help:
 	@echo "mesh-stop     Stop what scripts/dev_stack.sh started from this repository, and nothing else"
 	@echo "mesh-status   Each port of the stack, who holds it, and the API health"
 	@echo "eval-recall   Keyword against hybrid recall on the reworded golden questions"
+	@echo "eval-instructions  Every instruction to the AI model against its test cases, with recorded answers"
 	@echo "live-check    Check the wiring of the running API, gateway and nodes"
 	@echo "similarity    Compute the SIMILAR_TO links of the similarity layer"
 
@@ -63,6 +64,9 @@ eval-recall:
 
 live-check:
 	python -m evaluations.live_wiring_check
+
+eval-instructions:
+	python -m evaluations.instructions
 
 eval-golden:
 	python -m evaluations.golden_answers

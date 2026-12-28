@@ -22,6 +22,7 @@ from mcp_nodes.server import (
     search_node,
     summarize_node,
     aggregate_node,
+    find_courses_node,
 )
 from services.context.policy import ModelChoice
 from services.graph_store import GraphStore
@@ -51,7 +52,7 @@ class LocalTransport:
     async def search(self, url: str, token: str, *, query: str, purpose: str, mode: str | None = None,
                      as_of: str | None = None, domains: list[str] | None = None,
                      concepts: list[str] | None = None, topics: list[str] | None = None,
-                     strict_topics: bool = False) -> dict[str, Any]:
+                     strict_topics: bool = False, with_courses: bool = False, trace_id: str | None = None) -> dict[str, Any]:
         node = self._node(url)
         self.calls.append((node, "search", {"query": query, "domains": domains, "concepts": concepts,
                                             "topics": topics, "strict_topics": strict_topics}))
@@ -60,7 +61,8 @@ class LocalTransport:
         from datetime import date
         return search_node(self.configs[node], self._caller(token, purpose), query, purpose, mode=mode,
                            as_of=date.fromisoformat(as_of) if as_of else None, access_store=self.stores[node],
-                           domains=domains, concepts=concepts, topics=topics, strict_topics=strict_topics)
+                           domains=domains, concepts=concepts, topics=topics, strict_topics=strict_topics,
+                           with_courses=with_courses, trace_id=trace_id)
 
     async def call_tool(self, url: str, token: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
         node = self._node(url)
@@ -70,16 +72,19 @@ class LocalTransport:
         config, store = self.configs[node], self.stores[node]
         if tool == "export_graph":
             return export_graph_node(config, self._caller(token, "problem_solving"))
-        caller = self._caller(token, arguments["purpose"])
+        caller, trace_id = self._caller(token, arguments["purpose"]), arguments.get("trace_id")
         if tool == "summarize":
-            return summarize_node(config, caller, arguments["document_id"], arguments["purpose"], store)
+            return summarize_node(config, caller, arguments["document_id"], arguments["purpose"], store, trace_id=trace_id)
         if tool == "find_experts":
             return find_experts_node(config, caller, arguments["query"], arguments["purpose"], store,
                                      concepts=arguments.get("concepts"))
         if tool == "lookup":
-            return lookup_node(config, caller, arguments["fact"], arguments["key"], store)
+            return lookup_node(config, caller, arguments["fact"], arguments["key"], store, trace_id=trace_id)
+        if tool == "find_courses":
+            return find_courses_node(config, caller, arguments["question"], store, limit=arguments.get("limit", 5),
+                                     courses=arguments.get("courses"), trace_id=trace_id)
         if tool == "aggregate":
-            return aggregate_node(config, caller, arguments["datapoint_id"], arguments["view"], arguments["purpose"], store)
+            return aggregate_node(config, caller, arguments["datapoint_id"], arguments["view"], arguments["purpose"], store, trace_id=trace_id)
         raise AssertionError(f"tool {tool} is not part of the harness")
 
 

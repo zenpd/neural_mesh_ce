@@ -111,7 +111,7 @@ def test_domains_endpoint_lists_every_domain_with_its_types_and_counts(monkeypat
     assert response.status_code == 200, response.text[:200]
     body = response.json()
     names = [d["domain"] for d in body["domains"]]
-    assert names == ["core", "inspection"]  # the two layers of the graph rules, not the pack domains of the nodes
+    assert names == ["core", "courses", "inspection"]  # the layers of the graph rules, not the pack domains of the nodes
     core = body["domains"][0]
     assert {"type", "count", "description"} <= set(core["node_types"][0])
     assert core["entities"] == sum(n["count"] for n in core["node_types"]) > 0

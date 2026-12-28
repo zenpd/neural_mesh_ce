@@ -1,0 +1,11 @@
+{
+ "ba12f4edaacd62a0f1820ee7": {
+  "answer": "This graph is about laptop and access requests at Zensar. It names IS Service Desk and Asset portal as the systems involved, along with the Reporting manager role and the Laptop request and Access form forms. It can answer questions about how a laptop request is raised and approved, and how an Access form depends on a Laptop request. It can also support questions about the process connection between laptop requests and access for new joiners. One note also mentions an action to move the asset list to the new portal by March.",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   313,
+   106
+  ]
+ }
+}

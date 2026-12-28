@@ -1,0 +1,21 @@
+does: Chooses the companies to ask when no topic and no company name of the question is known.
+takes: The question and a short profile of every company.
+gives: The companies that fit, or none.
+never: Chooses by a shared word.
+cases:
+  - name: the company whose work it is
+    given: &companies
+      question: How do we carry a line across a wide river without stopping the ships?
+      companies:
+        ceat: "Tyres. Rubber compounds, mixing, curing, tread wear, plant quality, dealer claims."
+        kec: "Power transmission lines and towers. Route surveys, foundations, stringing, right of way, project delays."
+        zensar: "Software services. Delivery playbooks, generative AI, code review, cloud migration."
+        harrisons: "Tea and rubber estates. Latex collection, storage, spoilage, estate labour, weather."
+        raychem: "Cable joints and terminations. Heat-shrink sleeves, joint failures, installer training."
+    expect: {nodes: {is: [kec]}}
+  - name: two companies when both know it
+    given: {<<: *companies, question: "What do we know about keeping rubber in good condition between collection and mixing?"}
+    expect: {nodes: {has: [ceat, harrisons], lacks: [zensar, kec]}}
+  - name: nobody when it is nobody's work
+    given: {<<: *companies, question: "Where can I park my bicycle at the head office?"}
+    expect: {nodes: {is: []}}

@@ -182,6 +182,17 @@
             "default": null,
             "title": "Pack Version"
           },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Place"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "rank": {
             "anyOf": [
               {
@@ -324,6 +335,84 @@
           "node"
         ],
         "title": "EvidenceRecord",
+        "type": "object"
+      },
+      "Place": {
+        "description": "Where a record of a course stands: the course, and for a session its position and the sessions before it. The\nnumbers are those of the application that sent the course.",
+        "properties": {
+          "comes_after": {
+            "items": {
+              "$ref": "#/$defs/PlaceEntry"
+            },
+            "title": "Comes After",
+            "type": "array"
+          },
+          "course": {
+            "$ref": "#/$defs/PlaceEntry"
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Of"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Position"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PlaceEntry"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "course"
+        ],
+        "title": "Place",
+        "type": "object"
+      },
+      "PlaceEntry": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title"
+        ],
+        "title": "PlaceEntry",
         "type": "object"
       },
       "Problem": {
@@ -620,7 +709,7 @@
         "type": "array"
       },
       "schema_version": {
-        "default": "1.1",
+        "default": "1.3",
         "title": "Schema Version",
         "type": "string"
       },
@@ -811,7 +900,7 @@
     "a reader ignores fields it does not know and logs an unknown problem code by its title",
     "the six statuses are fixed within a major version"
   ],
-  "sha256": "d988ee46c9a25368a3d3fac3f4fce7e7d098a1a359b3ebc6b9552990d3acd65a",
+  "sha256": "57918570a07ff12851eb27aed0fcd9a0d99ee3c2864ed0192c42b73b755f3828",
   "statuses": [
     "ok",
     "partial",
@@ -822,7 +911,9 @@
   ],
   "supported_versions": [
     "1.0",
-    "1.1"
+    "1.1",
+    "1.2",
+    "1.3"
   ],
   "tools": {
     "ask": {
@@ -1092,6 +1183,246 @@
       "records": "none",
       "summary": "One entity of the context graph"
     },
+    "find_courses": {
+      "caller": "person",
+      "data": {
+        "$defs": {
+          "CourseDocument": {
+            "additionalProperties": true,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "deck",
+                  "lab"
+                ],
+                "title": "Kind",
+                "type": "string"
+              },
+              "match": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "sure",
+                      "close"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Match"
+              },
+              "number": {
+                "title": "Number",
+                "type": "integer"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              }
+            },
+            "required": [
+              "number",
+              "kind",
+              "title"
+            ],
+            "title": "CourseDocument",
+            "type": "object"
+          },
+          "CourseRef": {
+            "additionalProperties": true,
+            "properties": {
+              "company": {
+                "title": "Company",
+                "type": "string"
+              },
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "number": {
+                "title": "Number",
+                "type": "integer"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "title",
+              "company"
+            ],
+            "title": "CourseRef",
+            "type": "object"
+          },
+          "CourseSession": {
+            "additionalProperties": true,
+            "properties": {
+              "comes_after": {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "title": "Comes After",
+                "type": "array"
+              },
+              "documents": {
+                "items": {
+                  "$ref": "#/$defs/CourseDocument"
+                },
+                "title": "Documents",
+                "type": "array"
+              },
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "match": {
+                "enum": [
+                  "sure",
+                  "close"
+                ],
+                "title": "Match",
+                "type": "string"
+              },
+              "matched": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Matched"
+              },
+              "number": {
+                "title": "Number",
+                "type": "integer"
+              },
+              "of": {
+                "title": "Of",
+                "type": "integer"
+              },
+              "position": {
+                "title": "Position",
+                "type": "integer"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "title",
+              "position",
+              "of",
+              "match"
+            ],
+            "title": "CourseSession",
+            "type": "object"
+          },
+          "FoundCourse": {
+            "additionalProperties": true,
+            "properties": {
+              "course": {
+                "$ref": "#/$defs/CourseRef"
+              },
+              "documents": {
+                "items": {
+                  "$ref": "#/$defs/CourseDocument"
+                },
+                "title": "Documents",
+                "type": "array"
+              },
+              "sessions": {
+                "items": {
+                  "$ref": "#/$defs/CourseSession"
+                },
+                "title": "Sessions",
+                "type": "array"
+              }
+            },
+            "required": [
+              "course"
+            ],
+            "title": "FoundCourse",
+            "type": "object"
+          }
+        },
+        "additionalProperties": true,
+        "properties": {
+          "contact_details_removed": {
+            "default": 0,
+            "title": "Contact Details Removed",
+            "type": "integer"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/$defs/FoundCourse"
+            },
+            "title": "Courses",
+            "type": "array"
+          }
+        },
+        "title": "FindCoursesData",
+        "type": "object"
+      },
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "courses": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Search only these courses, by their numbers. Without it every course the person's company may see",
+            "title": "Courses"
+          },
+          "limit": {
+            "default": 10,
+            "description": "Sessions in the answer at most, over all courses",
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "question": {
+            "description": "What the person wants to learn, in their own words",
+            "maxLength": 1000,
+            "minLength": 2,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "FindCoursesIn",
+        "type": "object"
+      },
+      "kind": "plugin",
+      "purposes": "any purpose of the application",
+      "records": "none",
+      "summary": "The sessions of courses that teach what is asked, with their place in the course. Names only, and no AI model"
+    },
     "find_mentors": {
       "caller": "either",
       "data": {
@@ -1154,6 +1485,16 @@
                 "default": null,
                 "title": "Code"
               },
+              "contact_details_removed": {
+                "default": 0,
+                "title": "Contact Details Removed",
+                "type": "integer"
+              },
+              "documents": {
+                "default": 0,
+                "title": "Documents",
+                "type": "integer"
+              },
               "kept_as": {
                 "anyOf": [
                   {
@@ -1169,6 +1510,17 @@
               "pack_id": {
                 "title": "Pack Id",
                 "type": "string"
+              },
+              "passages": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Passages"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
               },
               "reason": {
                 "anyOf": [
@@ -1205,6 +1557,13 @@
                 "default": 0,
                 "title": "Skills",
                 "type": "integer"
+              },
+              "skills_not_linked": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Skills Not Linked",
+                "type": "array"
               }
             },
             "required": [
@@ -1213,14 +1572,50 @@
             ],
             "title": "PackResult",
             "type": "object"
+          },
+          "Passages": {
+            "additionalProperties": true,
+            "properties": {
+              "kept": {
+                "default": 0,
+                "title": "Kept",
+                "type": "integer"
+              },
+              "new": {
+                "default": 0,
+                "title": "New",
+                "type": "integer"
+              },
+              "removed": {
+                "default": 0,
+                "title": "Removed",
+                "type": "integer"
+              }
+            },
+            "title": "Passages",
+            "type": "object"
           }
         },
         "additionalProperties": true,
         "properties": {
+          "extra": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Extra",
+            "type": "array"
+          },
           "graph": {
             "additionalProperties": true,
             "title": "Graph",
             "type": "object"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
           },
           "packs": {
             "items": {
@@ -1240,6 +1635,13 @@
             ],
             "default": null,
             "title": "Revision"
+          },
+          "withdrawn": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Withdrawn",
+            "type": "array"
           }
         },
         "required": [
@@ -1258,21 +1660,43 @@
               "type": "object"
             },
             "maxItems": 20,
-            "minItems": 1,
             "title": "Packs",
+            "type": "array"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The ids of all published courses. They are compared with what is held, and nothing is changed",
+            "title": "Published"
+          },
+          "withdraw": {
+            "description": "Ids of course packs to take out, for example zensar.course-208. A course that is not held counts as taken out",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Withdraw",
             "type": "array"
           }
         },
-        "required": [
-          "packs"
-        ],
         "title": "ImportIn",
         "type": "object"
       },
       "kind": "generic",
       "purposes": "any purpose of the application",
       "records": "none",
-      "summary": "Send packs the registry allows. Each pack is loaded, unchanged or refused with its reason"
+      "summary": "Send packs the registry allows. Each pack is loaded, unchanged or refused with its reason. Courses are also withdrawn by an order and compared with a list"
     },
     "inspection_history": {
       "caller": "either",
@@ -1518,6 +1942,12 @@
       "input": {
         "additionalProperties": false,
         "properties": {
+          "courses": {
+            "default": false,
+            "description": "Also the decks and labs of courses, each with its place. NeuralMesh knows the company of a person and not the courses the person joined, so the application filters them before it shows one",
+            "title": "Courses",
+            "type": "boolean"
+          },
           "level": {
             "description": "The level the learner has to reach: L, M or A",
             "enum": [
@@ -2432,5 +2862,5 @@
       "summary": "The group vocabulary of skills and concepts with aliases, as one pack"
     }
   },
-  "version": "1.1"
+  "version": "1.3"
 }

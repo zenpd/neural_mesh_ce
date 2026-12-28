@@ -404,12 +404,32 @@ def topic_sentence(rt: Any, text: str, concept_id: str) -> str | None:
     return None
 
 
+def link_verdicts(call_model: Callable, asked: list[dict[str, str]]) -> dict[str, dict[str, Any]]:
+    """What the model says about links, by their id: whether the sentence states the link (verdict) and whether it is
+    worth keeping (keep). Each link comes as id, source, relation, target and sentence."""
+    from services.context import prompts
+    prompt = prompts.load("verify")
+    said: dict[str, dict[str, Any]] = {}
+    for i in range(0, len(asked), VERIFY_BATCH):
+        batch = asked[i:i + VERIFY_BATCH]
+        user = "\n\n".join("\n".join(f"{k}: {x[k]}" for k in ("id", "source", "relation", "target", "sentence")) for x in batch)
+        ids = {x["id"] for x in batch}
+        for item in re.findall(r"\{[^{}]*\}", call_model("verify", prompt.text, user, prompt.version) or ""):
+            try:
+                v = json.loads(item)
+            except ValueError:
+                continue
+            if isinstance(v, dict) and str(v.get("id")) in ids and v.get("verdict") in ("supported", "not_supported", "unsure"):
+                said[str(v["id"])] = {"verdict": v["verdict"], "keep": v.get("keep") is not False,  # without the answer the link stays
+                                      "reason": _line(v.get("reason") or "")[:120]}
+    return said
+
+
 def check_topics(rt: Any, record: dict[str, Any], call_model: Callable, people: dict[str, str] | None = None) -> dict[str, dict[str, str]]:
     # a topic the person tagged is theirs: it is never judged, so never taken off
     """Whether the document is about each topic it was linked to at upload. A topic whose name stands in no sentence was
     matched only by words that stand apart in the text, and is not supported. The others are judged by the model from
     the first sentence that names them. A topic a person kept is not asked about again."""
-    from services.context import prompts
     doc = record["document"]
     g = rt.mesh.graph
     out: dict[str, dict[str, str]] = {}
@@ -424,21 +444,12 @@ def check_topics(rt: Any, record: dict[str, Any], call_model: Callable, people: 
             out[cid] = {"verdict": "not_supported", "reason": "the name of the topic stands in no sentence", "by": "code", "at": _now()}
         else:
             ask.append((cid, sentence))
-    prompt = prompts.load("verify")
-    for i in range(0, len(ask), VERIFY_BATCH):
-        batch = ask[i:i + VERIFY_BATCH]
-        user = "\n\n".join(f"id: t{n}\nsource: {doc['title']}\nrelation: IS_ABOUT\ntarget: {g.nodes[cid].get('label') or cid}\nsentence: {sentence}"
-                            for n, (cid, sentence) in enumerate(batch))
-        reply = call_model("verify", prompt.text, user, prompt.version)
-        for item in re.findall(r"\{[^{}]*\}", reply or ""):
-            try:
-                v = json.loads(item)
-            except ValueError:
-                continue
-            ref = str(v.get("id", "")) if isinstance(v, dict) else ""
-            if ref.startswith("t") and ref[1:].isdigit() and int(ref[1:]) < len(batch) and v.get("verdict") in ("supported", "not_supported", "unsure"):
-                cid, sentence = batch[int(ref[1:])]
-                out[cid] = {"verdict": v["verdict"], "reason": _line(v.get("reason") or "")[:120], "sentence": sentence, "by": "model", "at": _now()}
+    said = link_verdicts(call_model, [{"id": f"t{n}", "source": doc["title"], "relation": "IS_ABOUT", "target": str(g.nodes[cid].get("label") or cid),
+                                       "sentence": sentence} for n, (cid, sentence) in enumerate(ask)])
+    for n, (cid, sentence) in enumerate(ask):
+        if f"t{n}" in said:
+            v = said[f"t{n}"]
+            out[cid] = {"verdict": v["verdict"], "reason": v["reason"], "sentence": sentence, "by": "model", "at": _now()}
     return out
 
 
@@ -450,7 +461,6 @@ def verify(rt: Any, doc_id: str, call_model: Callable | None) -> dict[str, int]:
     data = read(doc_id)
     if not data or call_model is None:
         return {}
-    from services.context import prompts
     g = rt.mesh.graph
     names = {e["id"]: e["name"] for e in data.get("entities", [])}
     label = lambda i: names.get(i) or (str(g.nodes[i].get("label") or i) if i in g else i)  # noqa: E731
@@ -458,30 +468,14 @@ def verify(rt: Any, doc_id: str, call_model: Callable | None) -> dict[str, int]:
                and "keep" not in (link.get("check") or {})]
     if not pending:
         return {}
-    prompt = prompts.load("verify")
     counts: Counter[str] = Counter()
-    answers: dict[str, dict[str, Any]] = {}
     evidence = {link["id"]: link.get("evidence") for link in pending}
-    for i in range(0, len(pending), VERIFY_BATCH):
-        batch = pending[i:i + VERIFY_BATCH]
-        user = "\n\n".join(f"id: {link['id']}\nsource: {label(link['source'])}\nrelation: {link['type']}\ntarget: {label(link['target'])}\nsentence: {link['evidence']}"
-                            for link in batch)
-        reply = call_model("verify", prompt.text, user, prompt.version)
-        verdicts = {}
-        for item in re.findall(r"\{[^{}]*\}", reply or ""):
-            try:
-                v = json.loads(item)
-            except ValueError:
-                continue
-            if isinstance(v, dict) and v.get("verdict") in ("supported", "not_supported", "unsure"):
-                verdicts[str(v.get("id"))] = v
-        for link in batch:
-            v = verdicts.get(link["id"])
-            if v:
-                keep = v.get("keep") is not False  # a reply without the answer keeps the link
-                answers[link["id"]] = {"verdict": v["verdict"], "keep": keep, "reason": _line(v.get("reason") or "")[:120], "by": "model", "at": _now()}
-                counts[v["verdict"]] += 1
-                counts["not_needed"] += 0 if keep else 1
+    said = link_verdicts(call_model, [{"id": link["id"], "source": label(link["source"]), "relation": link["type"], "target": label(link["target"]),
+                                       "sentence": str(link["evidence"])} for link in pending])
+    answers = {ref: {**v, "by": "model", "at": _now()} for ref, v in said.items()}
+    for v in said.values():
+        counts[v["verdict"]] += 1
+        counts["not_needed"] += 0 if v["keep"] else 1
     with _FILES:  # the model was asked outside the lock: its answers go into the file as it is now, never over a person's decision
         current = read(doc_id)
         if current is None:

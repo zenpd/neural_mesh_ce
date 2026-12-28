@@ -109,8 +109,9 @@ def fix_line(failure: dict) -> str:
     return "It holds a test string. Leave it out."
 
 
-def plain_reason(failures: list[dict]) -> str:
-    """Why the written answer is not shown, in words for the person who asked."""
+def plain_reason(failures: list[dict], titles: dict[str, str] | None = None) -> str:
+    """Why the written answer is not shown, in words for the person who asked. ``titles`` names the documents by id."""
+    called = lambda doc: f'"{titles[doc]}"' if titles and titles.get(doc) else doc  # noqa: E731
     why = []
     for failure in failures:
         rule, detail = failure.get("rule"), str(failure.get("detail", ""))
@@ -121,7 +122,7 @@ def plain_reason(failures: list[dict]) -> str:
             text = "it said more about a withheld item than its title and reason"
         elif rule == 4:
             a, _, b = detail.removeprefix("conflict between ").partition(" and ")
-            text = f"it did not show both sides of the conflict between {a} and {b.split(' not shown')[0]}"
+            text = f"it did not show both sides of the conflict between {called(a)} and {called(b.split(' not shown')[0])}"
         elif rule == 5:
             text = "it repeated an instruction that was removed from a record"
         elif rule == 6:

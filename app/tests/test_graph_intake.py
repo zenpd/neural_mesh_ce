@@ -97,7 +97,7 @@ def test_graph_checks_pass_on_the_pilot_graph_except_the_known_data_gaps():
     by_rule = {c["rule"]: c for c in mesh.checks}
     assert by_rule["dangling_link"]["ok"] and by_rule["type_signature"]["ok"]
     assert by_rule["one_company_link_per_role"]["ok"] and by_rule["live_link_on_retired_entity"]["ok"]
-    assert set(by_rule["isolated_entity"]["examples"]) <= {"domain:mesh", "concept:esg-water-energy"}
+    assert set(by_rule["isolated_entity"]["examples"]) <= {"domain:mesh", "domain:courses", "concept:esg-water-energy"}  # no course is loaded here
     assert by_rule["concept_without_document"]["examples"] == ["concept:esg-water-energy", "concept:supplier-quality"] or \
         set(by_rule["concept_without_document"]["examples"]) <= {"concept:esg-water-energy", "concept:supplier-quality"}
 

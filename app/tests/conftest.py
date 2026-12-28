@@ -24,6 +24,9 @@ os.environ.setdefault("NEURALMESH_GRAPH_NOTES", str(_STATE / "graph_notes"))
 _APP = Path(__file__).resolve().parents[1]
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 shutil.copytree(_APP / "neuralmesh_kb_pack" / "data_pack", _STATE / "data_pack")
+for _node in (_STATE / "data_pack").iterdir():  # a course that an application sent to this machine is no part of the tests either
+    for _made in (_node / "courses", _node / "packs" / "courses"):
+        shutil.rmtree(_made, ignore_errors=True)
 
 
 def _pin_talent_packs() -> None:

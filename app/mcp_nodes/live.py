@@ -31,7 +31,8 @@ from mcp_nodes.server_config import NodeConfig
 LIVE_DIR = Path(__file__).resolve().parents[1] / "neuralmesh_kb_pack" / "kb" / "live"
 
 
-def lookup_node(config: NodeConfig, caller: Any, fact: str, key: str, access_store: AccessStore | None = None) -> dict[str, Any]:
+def lookup_node(config: NodeConfig, caller: Any, fact: str, key: str, access_store: AccessStore | None = None, *,
+                trace_id: str | None = None) -> dict[str, Any]:
     """Live facts come from the subsidiary's own system (here a synthetic file per node). The caller must be
     authorised, the fact must exist, and the answer carries the time of the lookup. Nothing is cached."""
     from datetime import datetime, timezone
@@ -40,7 +41,7 @@ def lookup_node(config: NodeConfig, caller: Any, fact: str, key: str, access_sto
     now = datetime.now(timezone.utc).isoformat()
     if decision.code != "ALLOWED":
         if access_store is not None:
-            access_store.log_decision(caller=caller, action=f"lookup:{fact}", datapoint_id="LIVE", decision=decision, trace_id=str(uuid.uuid4()))
+            access_store.log_decision(caller=caller, action=f"lookup:{fact}", datapoint_id="LIVE", decision=decision, trace_id=trace_id or str(uuid.uuid4()))
         return {"decision": decision.code, "rule_id": decision.rule_id, "reason": decision.reason, "value": None, "looked_up_at": now, "mode": "LIVE"}
     path = LIVE_DIR / f"{config.node_id}.json"
     try:
@@ -53,7 +54,7 @@ def lookup_node(config: NodeConfig, caller: Any, fact: str, key: str, access_sto
     decision = PolicyDecision("ALLOWED" if entry is not None else "NOT_AVAILABLE", "R-LIVE-01",
                               "Live fact released to an authorised caller" if entry is not None else "No live record for this key", "LIVE")
     if access_store is not None:
-        access_store.log_decision(caller=caller, action=f"lookup:{fact}", datapoint_id="LIVE", decision=decision, trace_id=str(uuid.uuid4()))
+        access_store.log_decision(caller=caller, action=f"lookup:{fact}", datapoint_id="LIVE", decision=decision, trace_id=trace_id or str(uuid.uuid4()))
     return {"decision": decision.code, "rule_id": decision.rule_id, "reason": decision.reason, "mode": "LIVE", "looked_up_at": now,
             "value": entry.get("value") if entry else None, "details": {k: v for k, v in (entry or {}).items() if k != "value"}}
 

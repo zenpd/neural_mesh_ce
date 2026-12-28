@@ -1,4 +1,4 @@
-"""Write the published contract bundle and its lock file (planning_docs/RPG_NeuralMesh_Generic_Context_Delivery_Standard_Plan.md, 2.7).
+"""Write the published contract bundle and its lock file (Docs - rpg neuralmesh/04_Plans_and_Status/RPG_NeuralMesh_Generic_Context_Delivery_Standard_Plan.md, 2.7).
 
     python -m scripts.write_context_contract          # writes contracts/schemas/context_contract.json and the lock
 

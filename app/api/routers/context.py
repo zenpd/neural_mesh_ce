@@ -1,4 +1,4 @@
-"""The context contract over REST, under /api/v1/context (planning_docs/RPG_NeuralMesh_Generic_Context_Delivery_Standard_Plan.md).
+"""The context contract over REST, under /api/v1/context (Docs - rpg neuralmesh/04_Plans_and_Status/RPG_NeuralMesh_Generic_Context_Delivery_Standard_Plan.md).
 
     POST /api/v1/context/<tool>     one request envelope, one answer or a refusal that says what is needed
     GET  /api/v1/context/contract   the published bundle: every schema of the contract and its SHA-256 hash

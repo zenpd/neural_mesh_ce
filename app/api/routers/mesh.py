@@ -18,6 +18,7 @@ from api.schemas.mesh import check_node_list
 from services import mesh_query
 from services.mesh_runtime import runtime
 from services.neuralmesh import NODE_IDS, MeshOrchestrator
+from shared import chained_log
 from shared.config import get_settings
 from shared.registry import node as registered_node, node_ids
 from services import export_formats
@@ -71,7 +72,7 @@ async def query_mesh(
         result = await run_query(
             question=request.question, purpose=request.purpose, nodes=request.nodes, mode=request.mode,
             as_of=request.as_of.isoformat() if request.as_of else None, user_assertion=credentials.credentials,
-            company=str(user.get("company", "")), roles=list(user.get("roles", [])),
+            company=str(user.get("company", "")), roles=list(user.get("roles", [])), with_courses=True,
         )
     except RuntimeError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
@@ -138,29 +139,37 @@ async def graph_domains(user: dict = Depends(require_user)) -> dict:
     """The layers of the graph: each domain's node types and edge types with live counts and link statuses."""
     rt = await asyncio.to_thread(runtime)
     revision = rt.mesh.loaded_revision  # the revision of the graph the view reads, not of the store
-    cached = _DOMAINS_CACHE.get("value")
+    company, roles = _person(user)
+    reader = "mesh_admin" if "mesh_admin" in roles else company  # the numbers count what the reader may see
+    cached = _DOMAINS_CACHE.get(reader)
     if cached and cached[0] == revision:
         return cached[1]
-    result = await asyncio.to_thread(_domains_view, rt)
-    _DOMAINS_CACHE["value"] = (revision, result)
+    result = await asyncio.to_thread(_domains_view, rt, _open_to(rt, company, roles))
+    _DOMAINS_CACHE[reader] = (revision, result)
     return result
 
 
 _DOMAINS_CACHE: dict[str, tuple] = {}
 
 
-def _domains_view(rt) -> dict:
+def _open_to(rt, company: str, roles: list[str]):
+    """Whether the reader may know of an entity. A course that a company did not share is not even counted for others."""
+    closed = {n for n in rt.mesh.graph if rt.mesh.is_closed_course(n) and not rt.mesh.shown_to(n, company, roles)}
+    return lambda entity: entity not in closed
+
+
+def _domains_view(rt, shown) -> dict:
     from services.ontology import ontology
 
     g = rt.mesh.graph
     rules = ontology()
     node_counts: dict[str, int] = {}
-    for _, d in g.nodes(data=True):
-        if not d.get("retired") and d.get("type") != "Unknown":
+    for n, d in g.nodes(data=True):
+        if not d.get("retired") and d.get("type") != "Unknown" and shown(n):
             node_counts[d["type"]] = node_counts.get(d["type"], 0) + 1
     edge_counts: dict[str, dict[str, int]] = {}
-    for _, _, d in g.edges(data=True):
-        if d["status"] != "retired":
+    for a, b, d in g.edges(data=True):
+        if d["status"] != "retired" and shown(a) and shown(b):
             edge_counts.setdefault(d["type"], {}).setdefault(d["status"], 0)
             edge_counts[d["type"]][d["status"]] += 1
     domains = []
@@ -195,9 +204,12 @@ async def applications(user: dict = Depends(require_user)) -> dict:
         return {"sources": sorted(items), "entities": sum(r.nodes for r in items.values()), "links": sum(r.edges for r in items.values()),
                 "warnings": sum(len(r.warnings) for r in items.values())}
 
+    company, roles = _person(user)
+    shown = _open_to(rt, company, roles)
+
     def fact(spec: dict):
         if "count" in spec:
-            return sum(1 for _, d in g.nodes(data=True) if d.get("type") == spec["count"] and not d.get("retired"))
+            return sum(1 for n, d in g.nodes(data=True) if d.get("type") == spec["count"] and not d.get("retired") and shown(n))
         if "edges" in spec:
             return sum(1 for _, _, d in g.edges(data=True) if d["type"] == spec["edges"] and d["status"] != "retired")
         if "latest" in spec:
@@ -209,6 +221,11 @@ async def applications(user: dict = Depends(require_user)) -> dict:
 
     sends = rt.store.sends()
 
+    def told(app, pack_id: str) -> bool:
+        """A refused course is named to the people of its company and to mesh admins: others do not know of it."""
+        rule = app.import_rule(pack_id)
+        return rule is None or rule[0].kind != "course" or rule[1][1] == company or "mesh_admin" in roles
+
     def imports(app) -> dict:
         """The packs the application sends: how many are kept, when one last changed the graph, its latest send (the
         packs of the newest time) and every pack whose latest result is a refusal, with the reason."""
@@ -219,7 +236,7 @@ async def applications(user: dict = Depends(require_user)) -> dict:
         return {"kept": len(mine), "last_loaded_at": max((v.get("at") or "" for v in mine), default="") or None,
                 "last_send": {"at": latest, **{word: sum(1 for r in last if r["result"] == word) for word in ("loaded", "unchanged", "refused")}}
                 if latest else None,
-                "refused": [{"pack_id": r["pack_id"], "at": r["at"], "reason": r["reason"]} for r in rows if r["result"] == "refused"]}
+                "refused": [{"pack_id": r["pack_id"], "at": r["at"], "reason": r["reason"]} for r in rows if r["result"] == "refused" and told(app, r["pack_id"])]}
 
     out = []
     for app in registry.applications().values():
@@ -338,6 +355,13 @@ async def review_proposals(request: ProposalReviewRequest, user: dict = Depends(
     return {"reviewed": reviewed, "decision": request.decision}
 
 
+def _innermost(exc: BaseException) -> str:
+    """The failure itself, without the groups of tasks around it."""
+    while isinstance(exc, BaseExceptionGroup) and exc.exceptions:
+        exc = exc.exceptions[0]
+    return str(exc)[:200] or type(exc).__name__
+
+
 def _owner_words(node_id: str) -> str:
     return "Shared inputs, read by every connected company" if registered_node(node_id).shared else "Subsidiary operated"
 
@@ -390,7 +414,7 @@ async def list_mesh_nodes(
                 "datapoints": [],
                 "owner": _owner_words(node_id),
                 "shared": registered_node(node_id).shared,
-                "error": str(exc),
+                "error": f"The server of this company did not answer ({_innermost(exc)}).",
             }
 
     nodes = await asyncio.gather(*(inspect_node(node_id) for node_id in NODE_IDS))
@@ -484,6 +508,23 @@ def _node_stores() -> list[tuple[str, AccessStore]]:
     ]
 
 
+@router.get("/governance/waiting")
+async def waiting_for_decision(user: dict = Depends(require_user)) -> dict:
+    """How many entries of the Governance page wait for this person's side: requests at the node of their company, links
+    between companies, and entries of applications. A mesh admin decides the requests of every node."""
+    rt = await asyncio.to_thread(runtime)
+    company, roles = _person(user)
+    yours = _sides_of(company, roles)
+
+    def count() -> int:
+        requests = sum(len(store.pending()) for node_id, store in _node_stores() if node_id == company or "mesh_admin" in roles)
+        links = sum(1 for link in rt.mesh.links() if link["status"] == "proposed" and company in link["sides"]
+                    and not any(a.get("subsidiary") == company for a in link["approvals"]))
+        entries = sum(1 for p in rt.mesh.proposals() if p["status"] == "proposed" and (set(p["sides"]) & yours) - set(p["reviewed_by"]))
+        return requests + links + entries
+    return {"waiting": await asyncio.to_thread(count)}
+
+
 def _concerns(company: str, roles: list[str], node_id: str, requester_company: str | None) -> bool:
     """Whether a request or a ledger entry is the reader's business: one their company's node holds (they decide it), or
     one their company made of another node. A mesh admin sees every company's."""
@@ -502,9 +543,10 @@ async def governance_snapshot(user: dict = Depends(require_user)) -> dict:
         config = load_node_config(node_id)
 
         def datapoint_title(dp_id: str | None, config=config, node_id=node_id) -> str | None:
-            # the title of a datapoint in the ledger, except a never-leave one of another company (as in the graph)
+            # the title of a datapoint in the ledger, except of an item another company keeps to itself (as in the graph)
             dp = config.datapoints.get(dp_id or "", {})
-            if not dp or (dp.get("never_leave") and company != node_id and "mesh_admin" not in roles):
+            private = dp.get("never_leave") or dp.get("audience") == "company"
+            if not dp or (private and company != node_id and "mesh_admin" not in roles):
                 return None
             return dp.get("title")
         for request in store.pending():
@@ -517,22 +559,13 @@ async def governance_snapshot(user: dict = Depends(require_user)) -> dict:
                 "company": config.display,
                 "title": datapoint.get("title", request["datapoint_id"]),
                 "owner_role": datapoint.get("owner_role", "Node owner"),
+                "target_role": next((e["role"] for e in config.experts if e.get("id") == request.get("target_id")), None),
             })
         if store.audit_path.exists():
-            try:
-                lines = store.audit_path.read_text(encoding="utf-8").splitlines()
-            except (OSError, ValueError):
-                continue
             kept = 0
-            for line in reversed(lines):  # the latest 40 entries the reader may see, not the latest 40 lines
+            for entry in chained_log.entries_from_the_end(store.audit_path):  # the latest 40 entries the reader may see, not the latest 40 lines
                 if kept == 40:
                     break
-                try:
-                    entry = json.loads(line) if line.strip() else None
-                except (ValueError, RecursionError):  # a line a node is still writing, or one cut short: the others count
-                    entry = None
-                if not isinstance(entry, dict):
-                    continue
                 entry = {k: v for k, v in entry.items() if isinstance(v, str)}  # the fields read here are text: other values are damage
                 if not _concerns(company, roles, node_id, entry.get("caller_company")):
                     continue
@@ -820,7 +853,7 @@ async def upload_items(node_id: str, user: dict = Depends(require_role("mesh_adm
     from services import uploads
     if node_id not in NODE_IDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown subsidiary node")
-    items = await asyncio.to_thread(uploads.datapoints_of, node_id)
+    items = await asyncio.to_thread(uploads.items_for_files, node_id)
     return {"node_id": node_id, "items": [{"code": code, "title": dp["title"], "ceiling": dp["ceiling"], "never_leave": bool(dp.get("never_leave")),
                                            "owner_role": dp.get("owner_role"), "domain": dp["domain"]} for code, dp in sorted(items.items())],
             "new_item_areas": await asyncio.to_thread(uploads.new_item_areas, node_id)}
@@ -839,6 +872,8 @@ async def add_upload(
     graph_name: str = Form(""),
     kind_label: str = Form(""),
     source_id: str = Form(""),
+    replaces: str = Form(""),
+    keep_both: bool = Form(False),
     new_item_title: str = Form(""),
     new_item_area: str = Form(""),
     output_template: str = Form(""),
@@ -849,7 +884,8 @@ async def add_upload(
     existing one, or ``graph_name`` of a new one), rebuild the pack of its domain, and refresh the central graph from
     the node export. ``output_template`` (JSON text) is kept with the context graph as its output template, and is
     checked before anything is kept. ``synthetic=true`` marks the file as invented data. Without it the record says
-    the file is real. The reason is returned when nothing was kept."""
+    the file is real. ``replaces`` is the id of the kept input this file is a newer version of, and ``keep_both=true``
+    says that it is a document of its own. The reason is returned when nothing was kept."""
     from services import json_templates, uploads
     rt = await asyncio.to_thread(runtime)
     template = None
@@ -868,7 +904,7 @@ async def add_upload(
         record = await asyncio.to_thread(uploads.add_upload, rt, user, node_id, datapoint, kind, title, file.filename or "upload.txt", data, tags,
                                          version or None, True, graph_id or None, graph_name or None, kind_label or None,
                                          new_item_title or None, new_item_area or None, synthetic=synthetic,
-                                         source_id=source_id or None)
+                                         source_id=source_id or None, replaces=replaces or None, keep_both=keep_both)
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if template is not None:
@@ -881,7 +917,7 @@ async def add_upload(
         graph = await asyncio.to_thread(uploads.graph_of, rt, record["document"]["id"], company, roles)
     except KeyError:
         pass
-    return {**record, "refresh": refreshed.get(node_id, ""), "graph": graph}
+    return {**record, "refresh": refreshed.get(record["node_id"], ""), "graph": graph}
 
 
 @router.post("/uploads/batch")
@@ -895,6 +931,7 @@ async def add_uploads(
     new_item_area: str = Form(""),
     graph_name: str = Form(""),
     update_existing: bool = Form(False),
+    keep_both: bool = Form(False),
     user: dict = Depends(require_role("mesh_admin")),
 ) -> dict:
     """Many inputs at once: several files, the files of a folder with their paths in ``paths``, or one .zip of a folder
@@ -902,7 +939,7 @@ async def add_uploads(
     nothing: the answer says for each file its graph, title and kind, or why it is refused. Without it the files that
     can be kept are kept one after the other, and the central graph is refreshed once at the end. ``new_item_title`` and
     ``new_item_area`` put the files under a new catalogue item, and ``graph_name`` names the graph of the files that are
-    in no subfolder."""
+    in no subfolder. A file with "replaces" in the check takes the place of that input, unless ``keep_both=true``."""
     from services import upload_batch, uploads
     rt = await asyncio.to_thread(runtime)
     if node_id not in NODE_IDS:
@@ -923,7 +960,7 @@ async def add_uploads(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if check:
         return {**planned, "entries": [upload_batch.public(x) for x in planned["entries"]], "checked_only": True}
-    result = await asyncio.to_thread(upload_batch.save, rt, user, planned, update_existing=update_existing)
+    result = await asyncio.to_thread(upload_batch.save, rt, user, planned, update_existing=update_existing, keep_both=keep_both)
     refreshed = await rt.refresh_from_nodes() if result["saved"] else {}
     await _describe_again(rt, [g["id"] for g in result["graphs"]])
     return {**result, "refresh": {node: refreshed.get(node, "") for node in sorted({r["node_id"] for r in result["saved"]})}}

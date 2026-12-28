@@ -26,7 +26,11 @@ class ModelChoice:
     api_key_env: str
     max_input_tokens: int
     max_output_tokens: int
-    provider: str = "openai-compatible"  # or "anthropic"
+    provider: str = "openai-compatible"  # or "anthropic" or "azure-openai"
+    api_version: str = ""  # azure-openai only: the API version of the Azure resource
+    reasoning_tokens: int = 0  # azure-openai only: added to the output cap, because Azure counts the model's reasoning as output
+    timeout_seconds: float = 30.0
+    auth: str = "key"  # azure-openai only: "entra" signs in with az login (or a server's managed identity) and reads no key
 
 
 @lru_cache(maxsize=4)
@@ -52,16 +56,25 @@ def strict_mode(app_env: str) -> bool:
     return app_env != "development"
 
 
+def _field(model: dict, name: str) -> str:
+    """A field of a model entry. "<name>_env" names an environment variable that, when set, gives the value instead,
+    so an address, a deployment or a version named at deployment is never written into the repository."""
+    named = model.get(f"{name}_env", "")
+    return (os.getenv(named, "").strip() if named else "") or str(model.get(name, "") or "")
+
+
+def choice_of(step: str, model: dict, conf: dict) -> ModelChoice:
+    """The model choice of one step from its model entry and its step entry of the policy file."""
+    return ModelChoice(step, _field(model, "id"), model["tier"], _field(model, "base_url"), model.get("api_key_env", ""),
+                       conf["max_input_tokens"], conf["max_output_tokens"], model.get("provider", "openai-compatible"),
+                       _field(model, "api_version"), int(model.get("reasoning_tokens", 0)), float(model.get("timeout_seconds", 30)),
+                       _field(model, "auth") or "key")
+
+
 def choice_for(step: str) -> ModelChoice:
     data = policy()
-    name = data["steps"][step]["model"]
-    model = data["models"][name]
-    # a model inside the group network is named at deployment: "id_env" and "base_url_env" give the environment variables
-    # that hold its id and its address, so neither is written into the repository
-    model = {**model, "id": os.getenv(model.get("id_env", ""), "") or model["id"], "base_url": os.getenv(model.get("base_url_env", ""), "") or model.get("base_url", "")}
-    return ModelChoice(step, model["id"], model["tier"], model.get("base_url", ""), model.get("api_key_env", ""),
-                       data["steps"][step]["max_input_tokens"], data["steps"][step]["max_output_tokens"],
-                       model.get("provider", "openai-compatible"))
+    conf = data["steps"][step]
+    return choice_of(step, data["models"][conf["model"]], conf)
 
 
 def check_startup(app_env: str) -> list[str]:
@@ -81,6 +94,10 @@ def check_startup(app_env: str) -> list[str]:
     return problems
 
 
+REAL_DATA = "cloud tier needs every pack in the bundle to be synthetic"
+CONFIDENTIAL = "bundle holds Confidential or Restricted records"
+
+
 def allowed(choice: ModelChoice, app_env: str, sensitivities: set[str], all_synthetic: bool) -> tuple[bool, str]:
     """Whether the model of a step may read this content. A gateway or local model may read anything. A cloud model is
     for development only, and there it reads invented data. It reads real data only when the policy file says
@@ -91,10 +108,10 @@ def allowed(choice: ModelChoice, app_env: str, sensitivities: set[str], all_synt
             return False, "cloud tier is allowed in development only"
         real_allowed = bool(policy().get("development_cloud_for_real", False))
         if not all_synthetic and not real_allowed:
-            return False, "cloud tier needs every pack in the bundle to be synthetic"
+            return False, REAL_DATA
         confidential_allowed = real_allowed if not all_synthetic else bool(policy().get("development_cloud_for_synthetic_confidential", False))
         if sensitivities & {"Confidential", "Restricted"} and not confidential_allowed:
-            return False, "bundle holds Confidential or Restricted records"
+            return False, CONFIDENTIAL
     return True, "allowed"
 
 

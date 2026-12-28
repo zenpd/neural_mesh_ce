@@ -14,11 +14,11 @@ from contracts.graph import GraphEdge, GraphNode, Provenance
 from services.ontology import ontology
 from shared.registry import is_shared
 
-_NODE_KEYS = {"id", "type", "label", "aliases", "description", "external_refs"}
+_NODE_KEYS = {"id", "type", "label", "aliases", "description", "external_refs", "properties"}
 
 
 def _node(e: dict[str, Any], owner: str | None = None) -> GraphNode:
-    props = {k: v for k, v in e.items() if k not in _NODE_KEYS and k != "owner" and k != "sensitivity"}
+    props = {**(e.get("properties") or {}), **{k: v for k, v in e.items() if k not in _NODE_KEYS and k != "owner" and k != "sensitivity"}}
     return GraphNode(id=e["id"], type=e["type"], label=e["label"], aliases=list(e.get("aliases") or []), description=e.get("description"),
                      owner=e.get("owner", owner), sensitivity=e.get("sensitivity"), properties=props, external_refs=list(e.get("external_refs") or []))
 
@@ -83,7 +83,8 @@ def from_node_export(export: dict[str, Any]) -> tuple[list[GraphNode], list[Grap
     for dp in export.get("datapoints", []):
         nodes.append(GraphNode(id=dp["id"], type="Datapoint", label=dp["title"], owner=dp.get("owner_role"), sensitivity=dp.get("sensitivity"),
                                properties={"subsidiary": node, "code": dp["catalogue_id"], "ceiling": dp.get("ceiling"), "domain": dp.get("domain"),
-                                           "purposes_allowed": dp.get("purposes_allowed", []), "never_leave": dp.get("never_leave", False)}))
+                                           "purposes_allowed": dp.get("purposes_allowed", []), "never_leave": dp.get("never_leave", False),
+                                           **({"audience": dp["audience"]} if dp.get("audience") else {})}))
         if dp.get("domain"):
             rel("IN_DOMAIN", dp["id"], f"domain:{dp['domain']}")
         rel("OWNED_BY", dp["id"], f"org:{node}")

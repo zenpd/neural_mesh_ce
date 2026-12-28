@@ -24,7 +24,7 @@ import zipfile
 from pathlib import PurePosixPath
 from typing import Any
 
-from services import upload_kind, upload_suggest, uploads
+from services import upload_kind, upload_suggest, upload_versions, uploads
 from services.context_graph_ingest import company_of
 
 MAX_FILES = 100
@@ -136,12 +136,40 @@ def _list(files: list[tuple[str, bytes]]) -> tuple[dict[str, dict[str, str]], li
     return {(_clean(r.get("file", "")) or ""): r for r in rows if r.get("file")}, notes
 
 
+def _source_id(node: str, code: str, set_name: str, path: str, graph_id: str | None) -> str:
+    """What finds a file again when its folder is sent again. The name of the folder or the zip belongs to it:
+    "payroll/overview.txt" and "travel/overview.txt" are two documents, and "docs_v2.zip" brings the files of "docs_v1.zip"
+    again. An id from the time before the name belonged to it counts for a file of the same graph."""
+    without_name = f"batch:{node}:{code}:{path}"
+    if graph_id and any(r.get("source_id") == without_name and uploads.graph_ref(r)["id"] == graph_id for _, r in uploads._all_records()):
+        return without_name
+    place = f"{upload_versions.plain_name(set_name)}/{path}"
+    return f"batch:{node}:{code}:{place if len(place) <= 150 else hashlib.sha256(place.encode('utf-8')).hexdigest()}"
+
+
+def _new_version_of(entry: dict[str, Any], paths: set[str], sha: str, text_sha256: str) -> tuple[dict[str, Any] | None, str]:
+    """The kept input of the entry's graph and item that this file is surely a newer version of, and a note when it is not
+    clear which. A file that shared its heading with others was kept under its file name, so that counts as its title too.
+    When the input's own file is in the folder as well, the folder holds both and neither takes the place of the other."""
+    place = (entry["node_id"], entry["item"], entry["graph_id"])
+    found = {v["id"]: v for title in (entry["title"], _words(entry["file"].rsplit(".", 1)[0]))
+             for v in upload_versions.earlier_versions(entry["file"], title, sha, text_sha256)
+             if v["match"] == "sure" and (v["node_id"], v["item"], v["graph"]["id"]) == place}
+    own = [v for v in found.values() if v["file"] == entry["file"]]
+    if len(own) > 1:
+        return None, f"{len(own)} documents of {entry['graph']} have the file name {entry['file']}, so {entry['path']} replaces none of them."
+    v = own[0] if own else next(iter(found.values()), None)
+    if v is None or (not own and entry["path"][: len(entry["path"]) - len(entry["file"])] + str(v["file"]) in paths):
+        return None, ""
+    return {k: v[k] for k in ("id", "title", "file", "at")}, ""
+
+
 def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_item_title: str = "", new_item_area: str = "",
          graph_name: str = "", update_existing: bool = False) -> dict[str, Any]:
     """What a save would do with each file. Nothing is kept. Each entry carries "data" for save, which the route leaves
     out of its answer. ``new_item_title`` and ``new_item_area`` name a new catalogue item of the form's company: the
     first file kept opens it and the others go under it. ``graph_name`` replaces the name taken from the folder or the
-    zip, for the files that are in no subfolder."""
+    zip, for the files that are in no subfolder. "replaces" of an entry is the earlier version it was found to have."""
     files, refused, root = unpack(files)
     new_item_title = " ".join(new_item_title.split())
     if new_item_title:
@@ -160,6 +188,7 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
     by_sha = {r["upload"].get("sha256"): r for _, r in uploads._all_records()}
     entries: list[dict[str, Any]] = [{"path": r["path"], "status": "refused", "reason": r["reason"]} for r in refused]
     seen: dict[str, str] = {}
+    paths = {p for p, _ in files}
     for path, data in sorted(files):
         name = path.rsplit("/", 1)[-1]
         row = rows.get(path, {})
@@ -180,7 +209,7 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
                     raise uploads.UploadRefused(f'{LIST_FILE} names another company than the form. Write its catalogue item code in the column "item".')
             elif row.get("item"):
                 entry_code = row["item"]
-            items = uploads.datapoints_of(entry_node)
+            items = uploads.items_for_files(entry_node)
             new_item = bool(new_item_title) and entry_node == node and not row.get("item")
             if new_item:
                 entry_code = ""
@@ -190,10 +219,8 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
                 raise uploads.UploadRefused(f"{entry_code} is a live item. A document is not kept under it.")
             text, fmt = uploads.extract_text(name, data)
             sha = hashlib.sha256(data).hexdigest()
-            source_id = row.get("source_id") or (
-                f"batch:{entry_node}:{entry_code}:{path}" if update_existing else None
-            )
-            if sha in by_sha and not source_id:
+            source_id = row.get("source_id") or None
+            if sha in by_sha and not source_id and not update_existing:
                 raise uploads.UploadRefused(f'The same file is already an input of "{uploads.graph_ref(by_sha[sha])["name"]}".')
             if sha in seen:
                 raise uploads.UploadRefused(f"The same file as {seen[sha]}.")
@@ -206,10 +233,19 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
             if len(graph) < 3:
                 raise uploads.UploadRefused("The name of the graph, taken from the folder or the title, has fewer than 3 characters.")
             existing = by_name.get(graph.casefold())
+            if update_existing and not source_id:
+                source_id = _source_id(entry_node, entry_code, set_name, path, existing["id"] if existing else None)
             entry.update(graph=existing["name"] if existing else graph, graph_id=existing["id"] if existing else None, title=title[:200], kind=kind,
                          node_id=entry_node, company=uploads.company_label(entry_node), item=entry_code, new_item=new_item, chars=len(text),
                          title_from="list" if row.get("title") else "file",
                          synthetic=row.get("real_data", "").lower() in ("no", "false", "0"), source_id=source_id, data=data)
+            newer, unclear = _new_version_of(entry, paths, sha, uploads.normalized_text_sha256(text)) if existing and not source_id else (None, "")
+            if unclear:
+                notes.append(unclear)
+            if newer:
+                entry["replaces"] = newer
+                if not row.get("title"):
+                    entry["title"] = newer["title"]  # it keeps the title of the document it replaces, as in the form
         except uploads.UploadRefused as exc:
             entry.update(status="refused", reason=str(exc))
         entries.append(entry)
@@ -221,7 +257,15 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
     for x in entries:
         if x["status"] == "ok" and x["title_from"] == "file" and titles[x["title"].casefold()] > 1:
             x["title"] = _words(x["file"].rsplit(".", 1)[0])[:200]
-    missing = sorted(listed - {p for p, _ in files})
+    versions: dict[str, list[dict[str, Any]]] = {}  # one earlier version is replaced by one file. Of several, the person has to choose
+    for x in entries:
+        if x.get("replaces"):
+            versions.setdefault(x["replaces"]["id"], []).append(x)
+    for several in (v for v in versions.values() if len(v) > 1):
+        notes.append(f"{len(several)} files look like a new version of {several[0]['replaces']['file']}, so none of them replaces it: {', '.join(x['path'] for x in several)}.")
+        for x in several:
+            del x["replaces"]
+    missing = sorted(listed - paths)
     if missing:
         notes.append(f"{LIST_FILE} lists {len(missing)} {'file that is' if len(missing) == 1 else 'files that are'} not in the folder: {', '.join(missing[:5])}.")
     ok = [x for x in entries if x["status"] == "ok"]
@@ -232,8 +276,9 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
     return {"name": set_name, "new_item": {"title": new_item_title, "area": new_item_area} if new_item_title else None, "entries": entries, "graphs": list(graphs.values()), "ok": len(ok), "refused": len(entries) - len(ok), "notes": notes}
 
 
-def save(rt: Any, user: dict[str, Any], planned: dict[str, Any], update_existing: bool = False) -> dict[str, Any]:
-    """Keep every file of the plan that can be kept. The first file of a new graph opens it and the next ones join it."""
+def save(rt: Any, user: dict[str, Any], planned: dict[str, Any], update_existing: bool = False, keep_both: bool = False) -> dict[str, Any]:
+    """Keep every file of the plan that can be kept. The first file of a new graph opens it and the next ones join it.
+    A file takes the place of its earlier version where the plan says so, and nowhere with ``keep_both``."""
     ids = {g["name"].casefold(): g["id"] for g in planned["graphs"]}
     saved, skipped, refused = [], [], [x for x in planned["entries"] if x["status"] != "ok"]
     item_code = ""  # the code of the new catalogue item, once the first file opened it
@@ -241,14 +286,13 @@ def save(rt: Any, user: dict[str, Any], planned: dict[str, Any], update_existing
     for x in (e for e in planned["entries"] if e["status"] == "ok"):
         graph_id = ids.get(x["graph"].casefold())
         opens = x.get("new_item") and not item_code
+        replaces = None if keep_both else (x.get("replaces") or {}).get("id")
         try:
             record = uploads.add_upload(rt, user, x["node_id"], item_code if x.get("new_item") and item_code else x["item"] or "new", uploads.AUTO_KIND,
                                         x["title"], x["file"], x["data"], graph_id=graph_id, graph_name=None if graph_id else x["graph"],
                                         synthetic=x["synthetic"], new_item_title=planned["new_item"]["title"] if opens else None,
                                         new_item_area=planned["new_item"]["area"] if opens else None,
-                                        source_id=x.get("source_id") or (
-                                            f"batch:{x['node_id']}:{x['item']}:{x['path']}" if update_existing else None
-                                        ))
+                                        source_id=x.get("source_id"), replaces=replaces, keep_both=replaces is None)
         except uploads.UploadRefused as exc:
             refused.append({**x, "status": "refused", "reason": str(exc)})
             continue

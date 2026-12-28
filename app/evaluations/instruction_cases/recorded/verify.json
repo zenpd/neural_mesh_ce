@@ -1,0 +1,11 @@
+{
+ "04ccacf670445638d470e208": {
+  "answer": "[{\"id\":\"a\",\"verdict\":\"supported\",\"keep\":true,\"reason\":\"Sentence directly states approval by reporting manager.\"},{\"id\":\"b\",\"verdict\":\"not_supported\",\"keep\":true,\"reason\":\"Relation direction is reversed.\"},{\"id\":\"c\",\"verdict\":\"not_supported\",\"keep\":false,\"reason\":\"Sentence is about interim handling, not materials handling.\"},{\"id\":\"d\",\"verdict\":\"supported\",\"keep\":false,\"reason\":\"Sentence states use, but document link is generic noise.\"}]",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   566,
+   105
+  ]
+ }
+}

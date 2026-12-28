@@ -1,0 +1,17 @@
+# The two catalogue items that hold the courses an application sends (Test Maker). A course names one of them, and this
+# file, not the application, says what the item allows. The node reads it for its policy, the pack builder for the pack.
+#
+# audience: who may know that the course exists.
+#   company   people of the company that owns the course. For everyone else it is not listed and not reported as
+#             withheld, because a withheld entry would tell its title. Only the totals of the whole mesh count it
+#   group     people of every connected company
+# The text of decks and labs is searched in full at the node and is never handed out. What may leave is the summary
+# (ceiling SUM): the course, the session, its place in the course, its search names and the names of the slides.
+common:
+  sensitivity: Internal
+  ceiling: SUM
+  owner_role: CHRO
+  purposes_allowed: [learning, career_mobility, problem_solving]
+items:
+  T-02: {title: Courses of the company, audience: company}
+  T-03: {title: Courses shared with the group, audience: group}

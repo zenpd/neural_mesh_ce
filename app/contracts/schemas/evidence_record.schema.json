@@ -2,6 +2,84 @@
   "schema_version": "1.0",
   "record": {
     "$defs": {
+      "Place": {
+        "description": "Where a record of a course stands: the course, and for a session its position and the sessions before it. The\nnumbers are those of the application that sent the course.",
+        "properties": {
+          "course": {
+            "$ref": "#/$defs/PlaceEntry"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PlaceEntry"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Position"
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Of"
+          },
+          "comes_after": {
+            "items": {
+              "$ref": "#/$defs/PlaceEntry"
+            },
+            "title": "Comes After",
+            "type": "array"
+          }
+        },
+        "required": [
+          "course"
+        ],
+        "title": "Place",
+        "type": "object"
+      },
+      "PlaceEntry": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title"
+        ],
+        "title": "PlaceEntry",
+        "type": "object"
+      },
       "RelationshipRef": {
         "properties": {
           "id": {
@@ -359,6 +437,17 @@
         ],
         "default": null,
         "title": "Delivery"
+      },
+      "place": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Place"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
       }
     },
     "required": [

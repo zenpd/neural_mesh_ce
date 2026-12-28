@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from services import sharing
 from services.mesh_graph import norm_tokens
 
 APP_ROOT = Path(__file__).resolve().parents[1]
@@ -165,6 +166,20 @@ def facts(rt: Any, name: str, records: list[tuple[str, dict]]) -> str:
     return "\n".join(lines)
 
 
+def paragraph(call_model: Any, facts_of_the_graph: str) -> str | None:
+    """The description the model writes from the facts, None when its reply is no paragraph of plain sentences."""
+    from services.context import prompts
+    prompt = prompts.load("describe")
+    reply = call_model("describe", prompt.text, facts_of_the_graph[:11_000], prompt.version)
+    text = " ".join(str(reply or "").replace("*", "").replace("#", "").split())
+    if len(text) > MODEL_MAX:  # a longer reply is cut at the last whole sentence that fits
+        cut = text.rfind(". ", 0, MODEL_MAX)
+        text = text[:cut + 1] if cut > 0 else text
+    if not MODEL_MIN <= len(text) <= MODEL_MAX or any(c in text for c in "{}") or len(re.findall(r"[.!?](?:\s|$)", text)) < 2:
+        return None
+    return text
+
+
 def refresh(rt: Any, graph_id: str) -> dict[str, Any] | None:
     """Have the model write the description of an uploaded graph again and keep it. None when the graph has no input, no
     model is configured, the model policy keeps the model away from the graph, or the reply is not a usable paragraph.
@@ -179,15 +194,10 @@ def refresh(rt: Any, graph_id: str) -> dict[str, Any] | None:
     call = uploads._extract_caller(rt, worst, all(r.get("synthetic") is True for _, r in records))
     if call is None:
         return None
-    prompt = prompts.load("describe")
-    reply = call("describe", prompt.text, facts(rt, uploads.graph_ref(records[0][1])["name"], records)[:11_000], prompt.version)
-    text = " ".join(str(reply or "").replace("*", "").replace("#", "").split())
-    if len(text) > MODEL_MAX:  # a longer reply is cut at the last whole sentence that fits
-        cut = text.rfind(". ", 0, MODEL_MAX)
-        text = text[:cut + 1] if cut > 0 else text
-    if not MODEL_MIN <= len(text) <= MODEL_MAX or any(c in text for c in "{}") or len(re.findall(r"[.!?](?:\s|$)", text)) < 2:
-        return None  # not a paragraph of plain sentences: the description made by code stays
-    note = {"graph": graph_id, "text": text, "fingerprint": fingerprint(records), "prompt": prompt.version,
+    text = paragraph(call, facts(rt, uploads.graph_ref(records[0][1])["name"], records))
+    if text is None:
+        return None  # the description made by code stays
+    note = {"graph": graph_id, "text": text, "fingerprint": fingerprint(records), "prompt": prompts.load("describe").version,
             "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     path = _model_file(graph_id)
     with _lock:
@@ -254,7 +264,7 @@ def of(rt: Any, graph_id: str, shown: list[tuple[str, dict]], whole: bool, compa
     if note:
         return {"text": note["text"], "by": "person", "at": note["at"], "can_write": can_write}
     from services import uploads
-    may_read_all = all(uploads._may_read_text(node, r, company, roles) for node, r in shown)
+    may_read_all = all(sharing.may_read_text(node, r, company, roles) for node, r in shown)
     made = by_model(graph_id, shown) if whole and can_write and may_read_all else None  # it rests on the text of every input
     if made:
         return {"text": made["text"], "by": "model", "at": made["at"], "can_write": can_write}
@@ -283,7 +293,7 @@ def _uploaded(rt: Any, company: str, roles: list[str]) -> list[dict[str, Any]]:
         text = of(rt, graph_id, records, len(records) == sizes[graph_id], company, roles)["text"]
         things: dict[str, list[str]] = {}  # the things taken from the text of the inputs the person may read, by name
         for node, r in records:
-            if uploads._may_read_text(node, r, company, roles):
+            if sharing.may_read_text(node, r, company, roles):
                 for e in (graph_extract.read(r["document"]["id"]) or {}).get("entities", []):
                     if e.get("type") not in ("Decision", "Action", "Risk") and len(e["name"]) >= 4:
                         things.setdefault(e["name"], norm_tokens(e["name"]))
@@ -377,8 +387,9 @@ def model_caller(backend: Any, app_env: str):
     if backend is None:
         return None
     import uuid
+    from observability import tracing
     from services.context.llm import make_caller
-    return make_caller(backend, app_env=app_env, trace_id=f"choose-{uuid.uuid4().hex[:8]}", sensitivities={"Restricted"}, all_synthetic=False, calls=[])
+    return make_caller(backend, app_env=app_env, trace_id=tracing.question_number() or f"choose-{uuid.uuid4().hex[:8]}", sensitivities={"Restricted"}, all_synthetic=False, calls=[])
 
 
 def _titles(rt: Any, graph_ids: list[str], company: str, roles: list[str]) -> dict[str, list[str]]:
@@ -397,17 +408,18 @@ def _line(value: Any, limit: int) -> str:
     return " ".join(str(value or "").split())[:limit]
 
 
-def choose(rt: Any, question: str, concept_ids: set[str] | list[str], company: str, roles: list[str], call_model=None) -> dict[str, Any]:
+def choose(rt: Any, question: str, concept_ids: set[str] | list[str], company: str, roles: list[str], call_model=None,
+           kept: Any = None) -> dict[str, Any]:
     """What a person means by a question and which of the graphs they may see holds the answer, decided by the model.
 
     Code only decides what the model may read: the graphs the person may see, each with its name, description and input
     titles. Up to LISTED_MAX of them, the closest by code first when there are more. The model returns the intent
     (clear, unclear, off_topic or greeting), the question as it understood it, the graphs, and for a question that is
     not clear, up to three full questions the person could ask instead. Code then keeps only graphs from the list and
-    suggestions of plain text. Without a model nothing is chosen, and the reply says why.
+    suggestions of plain text. Without a model nothing is chosen, and the reply says why. ``kept`` is a cache of usable
+    replies: the same question over the same graphs is not asked twice.
 
     {"chosen": [...], "close": [...], "by": "model" | "none", "intent", "understood_as", "suggestions", "reason"}"""
-    from services.context import prompts
     question = " ".join(str(question or "").split())
     nothing = {"chosen": [], "close": [], "by": "none", "intent": "unknown", "understood_as": question, "suggestions": [], "reason": ""}
     graphs = _uploaded(rt, company, roles) + _ingested(company, roles)
@@ -419,7 +431,13 @@ def choose(rt: Any, question: str, concept_ids: set[str] | list[str], company: s
         order = {g["id"]: i for i, g in enumerate(match(rt, question, concept_ids, company, roles, top=LISTED_MAX, meaning=False))}
         close = _by_meaning(question, graphs)
         graphs = sorted(graphs, key=lambda g: (order.get(g["id"], LISTED_MAX), -close.get(g["id"], 0.0)))[:LISTED_MAX]
-    titles = _titles(rt, [g["id"] for g in graphs], company, roles)
+    return ask_which(question, graphs, _titles(rt, [g["id"] for g in graphs], company, roles), call_model, kept)
+
+
+def ask_which(question: str, graphs: list[dict[str, Any]], titles: dict[str, list[str]], call_model: Any, kept: Any = None) -> dict[str, Any]:
+    """The model's choice among these graphs, as ``choose`` gives it. ``titles`` are the titles of their inputs."""
+    from services.context import prompts
+    nothing = {"chosen": [], "close": [], "by": "none", "intent": "unknown", "understood_as": question, "suggestions": [], "reason": ""}
     listed = [{k: v for k, v in g.items() if k not in ("concepts", "words", "things")} for g in graphs]
     user = f"Question: {question[:500]}\n\n" + "\n\n".join(
         f"G{i}: {g['name']}\n{_line(g.get('description'), DESCRIPTION_CHARS)}"
@@ -427,8 +445,11 @@ def choose(rt: Any, question: str, concept_ids: set[str] | list[str], company: s
         + (f"\nHolds: {' | '.join(g['held'])}" if g.get("held") else "")
         for i, g in enumerate(listed, 1))
     prompt = prompts.load("choose")
-    data = None
-    for _ in range(2):  # a reply that cannot be read, or a failed call, is asked once more
+    from services.context import policy as model_policy
+    from services.context.cache import request_key
+    key = request_key("choose", model_policy.choice_for("choose").model, prompt.version, user) if kept is not None else ""
+    data = kept.get(key) if kept is not None else None
+    for _ in range(0 if data else 2):  # a reply that cannot be read, or a failed call, is asked once more
         reply = call_model("choose", prompt.text, user, prompt.version)
         try:
             data = json.loads(reply[reply.find("{"): reply.rfind("}") + 1]) if reply else None
@@ -438,6 +459,8 @@ def choose(rt: Any, question: str, concept_ids: set[str] | list[str], company: s
             break
     if not isinstance(data, dict):
         return {**nothing, "reason": "the model gave no usable reply"}
+    if kept is not None:
+        kept.put(key, data)
 
     def pick(refs: Any) -> list[dict[str, Any]]:
         out = []

@@ -12,6 +12,7 @@ langgraph
 mcp<2
 # ── Models ──
 anthropic
+azure-identity
 # ── Identity ──
 PyJWT
 cryptography
@@ -26,6 +27,8 @@ onnxruntime
 tokenizers
 networkx
 pyyaml
+# the optional view of the graph in Neo4j (services/neo4j_view.py), used only when NEURALMESH_NEO4J_URL is set
+neo4j
 # ── Tracing (export only when NEURALMESH_OTEL_ENDPOINT is set) ──
 opentelemetry-sdk
 opentelemetry-exporter-otlp-proto-http

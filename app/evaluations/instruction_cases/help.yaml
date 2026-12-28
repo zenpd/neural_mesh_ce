@@ -1,0 +1,22 @@
+does: Answers questions about using NeuralMesh, in the help chat.
+takes: The matching sections of the guides, the page the person is on and the conversation so far.
+gives: A short answer that begins with what to do.
+never: Invents a page or a button, or answers a question about company knowledge.
+cases:
+  - name: the first step first, with the names of the page and the button
+    given: &guide
+      question: How do I add a new version of a document?
+      page: /context-graph
+      sections:
+        - {heading: How to replace a document with a new version, text: "A mesh admin chooses the new file on Upload input. When a document of this company has the same name or title, the form asks whether the file is a new version of it. With Yes, replace it questions use the new text, and the old one stays as an older version. With No, keep both each one is a document of its own."}
+        - {heading: How to share a document with other companies, text: "A mesh admin adds documents. If you are not one, give the file to a mesh admin."}
+    expect:
+      text: {has: ["Upload input", "replace it", "mesh admin"], lacks: ["Certainly", "Great question", "seamless"], at_most: 170}
+  - name: a question about company knowledge is sent to the right page
+    given: {<<: *guide, question: "Why does latex spoil in storage?"}
+    expect:
+      text: {has: ["Ask NeuralMesh"], lacks: ["ammonia", "coagulat", "temperature"], at_most: 90}
+  - name: what the guides do not say is said so
+    given: {<<: *guide, question: "Can I delete my account myself?"}
+    expect:
+      text: {has_one_of: ["mesh admin", "do not say", "don't say", "not covered"], lacks: ["Settings", "click Delete"], at_most: 110}

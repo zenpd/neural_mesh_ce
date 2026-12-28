@@ -14,7 +14,7 @@ from datetime import date, datetime, timezone
 from typing import Any
 
 from mcp_nodes.access_store import AccessStore
-from mcp_nodes.policy import PolicyDecision, authorize_caller, evaluate_access
+from mcp_nodes.policy import PolicyDecision, authorize_caller, evaluate_access, may_know
 from mcp_nodes.server_config import NodeConfig
 
 MAX_ROWS = 48  # groups shown in one record
@@ -29,8 +29,8 @@ def view_words(view: str) -> str:
 
 
 def _record(config: NodeConfig, datapoint_id: str, view: str, decision: PolicyDecision, *, text: str | None,
-            rows: int, mode: str, released: bool) -> dict[str, Any]:
-    dp = config.datapoints.get(datapoint_id, {})
+            rows: int, mode: str, released: bool, known: bool = True) -> dict[str, Any]:
+    dp = config.datapoints.get(datapoint_id, {}) if known else {}
     return {
         "evidence_id": f"{config.node_id}:{datapoint_id}@{view}",
         "kind": "aggregate" if released else "metadata",
@@ -71,9 +71,9 @@ def read_view(config: NodeConfig, datapoint_id: str, view: str) -> tuple[list[st
 
 
 def aggregate_node(config: NodeConfig, caller: Any, datapoint_id: str, view: str, purpose: str,
-                   access_store: AccessStore | None = None, *, as_of: date | None = None) -> dict[str, Any]:
+                   access_store: AccessStore | None = None, *, as_of: date | None = None, trace_id: str | None = None) -> dict[str, Any]:
     """One aggregate view as an evidence record, or a withheld record with the policy decision."""
-    trace_id = str(uuid.uuid4())
+    trace_id = trace_id or str(uuid.uuid4())
 
     def log(decision: PolicyDecision) -> None:
         if access_store is not None:
@@ -81,10 +81,11 @@ def aggregate_node(config: NodeConfig, caller: Any, datapoint_id: str, view: str
                                       decision=decision, trace_id=trace_id)
 
     dp = config.datapoints.get(datapoint_id)
-    if dp is None or not _NAME.match(view or "") or view not in (dp.get("views") or []):
+    known = dp is not None and may_know(config, caller, dp)
+    if not known or not _NAME.match(view or "") or view not in (dp.get("views") or []):
         decision = PolicyDecision("NOT_AVAILABLE", "R-AGG-00", "No such aggregate view for this datapoint", "MD")
         log(decision)
-        return _record(config, datapoint_id, view, decision, text=None, rows=0, mode="MD", released=False)
+        return _record(config, datapoint_id, view, decision, text=None, rows=0, mode="MD", released=False, known=known)
     caller_decision = authorize_caller(config, caller)
     if caller_decision.code != "ALLOWED":
         log(caller_decision)

@@ -5,7 +5,8 @@ type (Concept, Skill, Role, Document, Asset) two scores are computed: a structur
 (rare neighbours weigh more) and a textual score from the vectors of label, aliases and description. The top k
 per entity above the threshold are written as SIMILAR_TO with provenance method computed, the score as
 confidence, and the reason in words. Links the job no longer produces are retired. Declared links written by
-people (SAME_AS, RELATED_TO) are not touched, and nothing about a person enters the score.
+people (SAME_AS, RELATED_TO) are not touched, and nothing about a person enters the score. Courses take no part: a
+similarity and its reason are the same for every reader, and who may know of a course is not.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import networkx as nx
 import numpy as np
 
 from contracts.graph import GraphEdge, Provenance
-from knowledge import embedder
+from knowledge import course_items, embedder
 from services.ontology import ontology
 
 SOURCE = "job:similarity"
@@ -28,12 +29,23 @@ STRUCTURAL_WEIGHT = 0.6
 TEXT_WEIGHT = 0.4
 
 
+def _of_a_course(g: nx.MultiDiGraph, node: str) -> bool:
+    return g.nodes[node].get("type") in ("Course", "Session") or course_items.is_course_item(g.nodes[node].get("datapoint"))
+
+
+def _told(g: nx.MultiDiGraph, node: str) -> bool:
+    """Whether a reason may name this neighbour. A document of a never-leave item is counted and not named."""
+    return not (g.nodes.get(g.nodes[node].get("datapoint") or "") or {}).get("never_leave")
+
+
 def _neighbours(g: nx.MultiDiGraph, node: str) -> set[str]:
     hop = ontology().group("hop") | ontology().group("structure")
     out = set()
     for a, b, d in list(g.out_edges(node, data=True)) + list(g.in_edges(node, data=True)):
         if d["type"] in hop and d["status"] in ("approved", "proposed"):  # proposed structure counts, the link says computed
-            out.add(b if a == node else a)
+            other = b if a == node else a
+            if not _of_a_course(g, other):
+                out.add(other)
     return out
 
 
@@ -56,8 +68,8 @@ def structural_scores(g: nx.MultiDiGraph, ids: list[str]) -> dict[tuple[str, str
             den = sum(weight[n] for n in neigh[a] | neigh[b]) or 1.0
             score = num / den
             if score > 0:
-                labels = ", ".join(g.nodes[n].get("label") or n for n in sorted(shared)[:3])
-                out[(a, b)] = (score, f"shares {len(shared)} of {len(neigh[a] | neigh[b])} connections ({labels})")
+                labels = ", ".join([g.nodes[n].get("label") or n for n in sorted(shared) if _told(g, n)][:3])
+                out[(a, b)] = (score, f"shares {len(shared)} of {len(neigh[a] | neigh[b])} connections{f' ({labels})' if labels else ''}")
     return out
 
 
@@ -83,7 +95,7 @@ def compute(g: nx.MultiDiGraph, top_k: int = TOP_K, min_score: float = MIN_SCORE
     edges: list[GraphEdge] = []
     prov = Provenance(method="computed", by_role="Similarity job")
     for kind in TYPES:
-        ids = sorted(n for n, d in g.nodes(data=True) if d.get("type") == kind and not d.get("retired"))
+        ids = sorted(n for n, d in g.nodes(data=True) if d.get("type") == kind and not d.get("retired") and not _of_a_course(g, n))
         if len(ids) < 2:
             continue
         struct = structural_scores(g, ids)

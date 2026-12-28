@@ -67,6 +67,7 @@ const RULES: Record<string, string> = {
   'R-EXPERT-CONSENT': 'Only experts who opted in are searched',
   'R-EXPERT-INTRO': 'An introduction needs the owner\'s approval',
   'R-LIVE-01': 'A live lookup at the node',
+  'R-LOG-01': 'A stop had cut off the last entry of the log',
 }
 
 export function ruleMeaning(rule?: string | null): string {
@@ -117,7 +118,8 @@ export const linkWords = (kind: string) => kind.replace(/_/g, ' ').toLowerCase()
 const ACTIONS: Record<string, string> = {
   search: 'Search', summarize: 'Summary', find_experts: 'Expert search', describe_capabilities: 'Capabilities read',
   export_graph: 'Metadata export', request_access: 'Access request', request_intro: 'Introduction request',
-  review: 'Owner review', live: 'Live lookup', health: 'Health check',
+  review: 'Owner review', live: 'Live lookup', health: 'Health check', find_courses: 'Course search',
+  unfinished_entry_set_aside: 'Unfinished entry set aside',
 }
 export const actionWords = (action: string) => ACTIONS[action] ?? action.replace(/_/g, ' ')
 
@@ -135,16 +137,24 @@ export function plainWithheld(sentence: string): string {
 export const profileWords = (text: string) =>
   text.replace(/\((MD|SUM|RAG|LIVE)\)/g, (_, code: string) => `(${modeLabel(code).toLowerCase()})`)
 
+// Why the server of a company gave nothing for a question.
+const NODE_STATES: Record<string, string> = {
+  NODE_UNAVAILABLE: 'Could not be reached', AUTHENTICATION_FAILED: 'Did not accept the sign-in',
+  BLOCKED_BY_POLICY: 'Does not answer for this purpose', empty_query: 'Found no word to search for',
+}
+export const nodeState = (status: string) => NODE_STATES[status] ?? decisionLabel(status)
+
 // The level of a node in words, as the dashboard shows it.
 export const levelWords = (level?: string | null) =>
   level === 'L1' ? 'L1 · Summaries only' : level === 'L2' ? 'L2 · Summaries and passages' : String(level ?? '')
 
 // The sharing rule of a catalogue item in plain words, as the Add input and Search pages show it
-export function sharingWords(rule?: { ceiling?: string | null; never_leave?: boolean; company?: string | null; shared?: boolean } | null, company?: string | null): string {
+export function sharingWords(rule?: { ceiling?: string | null; never_leave?: boolean; company?: string | null; shared?: boolean; audience?: string } | null, company?: string | null): string {
   if (!rule) return ''
   if (rule.shared) return 'Shared with every connected company'
   const who = company || rule.company || 'the company'
   if (rule.never_leave) return `Never leaves ${who}`
+  if (rule.audience === 'company') return `Seen by people of ${who} only`
   switch (String(rule.ceiling ?? '').toUpperCase()) {
     case 'MD': return `Title only leaves ${who}`
     case 'SUM': return `Summary leaves ${who}`

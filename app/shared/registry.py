@@ -71,6 +71,12 @@ def node(node_id: str) -> RegisteredNode:
     raise KeyError(node_id)
 
 
-def embedding_model_name() -> str:
-    data = yaml.safe_load(Path(os.getenv("NEURALMESH_NODE_REGISTRY", str(REGISTRY_PATH))).read_text(encoding="utf-8"))
+@lru_cache(maxsize=4)
+def _embedding_model(path: str) -> str:
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     return str(data.get("embedding_model", "all-MiniLM-L6-v2"))
+
+
+def embedding_model_name() -> str:
+    """Read once per process, as the list of nodes is: a build of a vector index asks for it for every passage."""
+    return _embedding_model(os.getenv("NEURALMESH_NODE_REGISTRY", str(REGISTRY_PATH)))

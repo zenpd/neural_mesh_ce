@@ -88,8 +88,9 @@ class MeshRuntime:
         self.orchestrator: MeshOrchestrator = create_orchestrator(settings, self.mesh, _backend(), _synthetic_canaries())
         self.export_status: dict[str, str] = {}
 
-    async def refresh_from_nodes(self) -> dict[str, str]:
-        """Ask every registered node for its metadata export and reload the graph. A down node keeps its last export."""
+    async def refresh_from_nodes(self, only: set[str] | None = None) -> dict[str, str]:
+        """Ask every registered node for its metadata export and reload the graph. A down node keeps its last export.
+        ``only`` asks the nodes that changed and leaves the group packs as they are."""
         async def one(node_id: str) -> tuple[str, str]:
             try:
                 export = await self.orchestrator.export_node_graph(node_id)
@@ -101,7 +102,12 @@ class MeshRuntime:
                 return node_id, f"refused by the intake: {str(exc)[:160]}"
             except Exception as exc:  # noqa: BLE001
                 return node_id, f"unavailable: {type(exc).__name__}"
-        results = dict(await asyncio.gather(*(one(n) for n in node_ids())))
+        results = dict(await asyncio.gather(*(one(n) for n in node_ids() if only is None or n in only)))
+        if only is not None:
+            await asyncio.to_thread(self.mesh.rebuild)
+            self.export_status.update(results)
+            log.info("mesh.graph.refreshed", **{k: v[:40] for k, v in results.items()})
+            return results
         for stale in sorted(self.store.exported_sources() - {f"node:{n}" for n in node_ids()}):
             count = self.store.retire_source(stale)
             results[stale.split(":", 1)[1]] = f"left the registry: {count} entries retired"

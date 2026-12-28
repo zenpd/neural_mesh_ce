@@ -34,7 +34,8 @@ PATH_SETTINGS = frozenset({
     "NEURALMESH_DATABASE_PATH", "NEURALMESH_GRAPH_DB", "NEURALMESH_CENTRAL_AUDIT", "NEURALMESH_CONTEXT_GRAPHS",
     "NEURALMESH_GRAPH_NOTES", "NEURALMESH_DATA_PACK", "NEURALMESH_TALENT_IMPORT", "NEURALMESH_EXPORT_FORMATS",
     "NEURALMESH_JSON_TEMPLATES", "NEURALMESH_GRAPH_RULES_DIR", "NEURALMESH_NODE_REGISTRY", "NEURALMESH_EMBEDDING_MODEL_DIR",
-    "NEURALMESH_MODEL_POLICY",
+    "NEURALMESH_RERANKER_MODEL_DIR",
+    "NEURALMESH_MODEL_POLICY", "NEURALMESH_HELP_DOCS",
 })
 
 
@@ -86,8 +87,8 @@ class Settings(BaseSettings):
     neuralmesh_anthropic_api_key: str = ""
     azure_openai_endpoint: str = ""
     azure_openai_api_key: str = ""
-    azure_openai_deployment: str = "gpt-4.1-mini"
-    azure_openai_api_version: str = "2025-01-01-preview"
+    azure_openai_deployment: str = "gpt-6.1-sol"
+    azure_openai_api_version: str = "2025-03-01-preview"
 
     # ── Accounts, roles, tracing ───────────────────────────────────────────────
     neuralmesh_database_path: str = ".neuralmesh/accounts.db"

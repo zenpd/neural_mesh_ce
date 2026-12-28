@@ -1,7 +1,7 @@
 """Search of the central context graph for people on the screens.
 
-A word or phrase matches an entity when it is a whole phrase inside the entity's label, an alias, a tag or the catalogue
-code, or when the label is a whole phrase inside the query (the rule the Ask page uses to find concepts). When no
+A word or phrase matches an entity when it is a whole phrase inside the entity's label, an alias, a tag, a search name of
+a course session or the catalogue code, or when the label is a whole phrase inside the query (the rule the Ask page uses to find concepts). When no
 entity matches by words, the vocabulary vectors give the closest concepts and skills. Entities of never-leave items of
 another company are left out, as every graph view does.
 """
@@ -13,17 +13,18 @@ from services import context_tools
 from services.mesh_graph import _phrase_in, norm_tokens
 from shared.registry import is_shared, node as registered_node, node_ids
 
-TYPE_ORDER = ["Concept", "Skill", "Document", "Datapoint", "Role", "Expert", "Asset", "Subsidiary", "Domain"]
+TYPE_ORDER = ["Concept", "Skill", "Document", "Course", "Session", "Datapoint", "Role", "Expert", "Asset", "Subsidiary", "Domain"]
 LIMIT = 50
 
 
 def _sharing(g, entity_id: str) -> dict[str, Any] | None:
     d = g.nodes[entity_id]
     kind = d.get("type")
-    dp = d if kind == "Datapoint" else (g.nodes.get(d.get("datapoint") or "") or {}) if kind == "Document" else None
+    dp = d if kind == "Datapoint" else (g.nodes.get(d.get("datapoint") or "") or {}) if kind in ("Document", "Course", "Session") else None
     if not dp:
         return None
     return {"ceiling": dp.get("ceiling"), "never_leave": bool(dp.get("never_leave")), "company": dp.get("subsidiary"),
+            **({"audience": dp["audience"]} if dp.get("audience") else {}),
             "item": dp.get("label"), "code": dp.get("code"), "shared": is_shared(str(dp.get("subsidiary") or ""))}
 
 
@@ -49,7 +50,7 @@ def search(rt: Any, query: str, company: str, roles: list[str], limit: int = LIM
         if label and (_phrase_in(tokens, label) or _phrase_in(label, tokens)):
             scored[n] = (3, "label")
             continue
-        names = [*(d.get("aliases") or []), *(d.get("tags") or []), d.get("code") or ""]
+        names = [*(d.get("aliases") or []), *(d.get("tags") or []), *(d.get("teaches") or []), d.get("code") or ""]
         for name in names:
             phrase = norm_tokens(str(name))
             if phrase and (_phrase_in(tokens, phrase) or _phrase_in(phrase, tokens)):

@@ -1,0 +1,18 @@
+does: Writes the answer a second time after the first one broke a rule. The only step that calls the large model.
+takes: What the first try got, and each broken rule in one sentence.
+gives: The same as the first try, with every rule kept.
+never: Runs when the first answer was fine.
+cases:
+  - name: a sentence without a source and a missing side of a conflict are repaired
+    given:
+      question: When should systems be cut over after an acquisition?
+      evidence:
+        - {id: "ceat:L-01-01", title: Integration playbook, text: "Systems are integrated within the first 30 days, so that nobody reports twice."}
+        - {id: "zensar:C-05-01", title: 100-day checklist, text: "No system is cut over before the owner of the process has signed off, usually after day 60."}
+      links:
+        - {type: CONFLICTS_WITH, source: "ceat:L-01-01", target: "zensar:C-05-01", note: "Early integration against process first."}
+      first_answer: "Systems should be cut over early. CEAT integrates within the first 30 days [ceat:L-01-01]."
+    expect:
+      first_broke: {at_least: 2}
+      broken_rules: {is: []}
+      text: {has: ["ceat:L-01-01", "zensar:C-05-01"]}

@@ -1,0 +1,20 @@
+{
+ "3df6138080876c0310b03b6a": {
+  "answer": "{\"kind\":\"report\",\"label\":\"\",\"concepts\":[\"concept:cable-joint-failure\",\"concept:installer-training\"],\"graph\":\"g-1\",\"new_graph_name\":\"\",\"reason\":\"Document is about 33 kV cable joint failures and related joint investigation inputs, matching the graph subject exactly.\"}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   690,
+   62
+  ]
+ },
+ "5c42b8926c6026da99939bad": {
+  "answer": "{\"kind\":\"policy\",\"label\":\"\",\"concepts\":[],\"graph\":\"new\",\"new_graph_name\":\"Canteen hours\",\"reason\":\"Document is about canteen opening hours, unrelated to cable joint failures.\"}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   631,
+   44
+  ]
+ }
+}

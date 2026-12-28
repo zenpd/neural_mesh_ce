@@ -91,7 +91,8 @@ def test_each_node_registers_the_common_mcp_tools(node_id, tmp_path):
     tools = asyncio.run(server.list_tools())
 
     assert {tool.name for tool in tools} == {
-        "health", "describe_capabilities", "search", "summarize", "find_experts", "request_access", "export_graph", "lookup", "aggregate"
+        "health", "describe_capabilities", "search", "summarize", "find_experts", "request_access", "export_graph", "lookup", "aggregate",
+        "find_courses",
     }
 
 
@@ -197,7 +198,7 @@ def test_load_node_knowledge_does_not_rewrite_a_synced_index(tmp_path):
 
 def test_live_node_stamp_changes_when_its_index_changes(tmp_path):
     from mcp_nodes.access_store import AccessStore
-    from mcp_nodes.server import LiveNode, load_node_config
+    from mcp_nodes.server import LiveNode, load_node_config, node_stamp
 
     source = Path(os.environ["NEURALMESH_DATA_PACK"]) / "kec"
     root = tmp_path / "data_pack"
@@ -205,7 +206,7 @@ def test_live_node_stamp_changes_when_its_index_changes(tmp_path):
     config = load_node_config("kec", root)
     live = LiveNode(config, AccessStore(tmp_path / "grants.db", tmp_path / "audit.jsonl", config),
                     reload=True, data_root=root)
-    before = live._read_stamp()
+    before, first = node_stamp("kec", root), live.config
 
     connection = sqlite3.connect(root / "kec" / "index.db")
     try:
@@ -214,7 +215,8 @@ def test_live_node_stamp_changes_when_its_index_changes(tmp_path):
     finally:
         connection.close()
 
-    assert live._read_stamp() != before
+    assert node_stamp("kec", root) != before
+    assert live.config is not first  # the node read its files again
 
 
 def test_policy_enforces_never_leave_and_exposure_ceiling():
@@ -327,6 +329,34 @@ def test_search_caps_result_count():
     response = search_node(config, caller, "latex " * 10000, "problem_solving")
 
     assert len(response["results"]) <= 30
+
+
+@pytest.mark.parametrize("question,state", [
+    ("What has to be checked before a compound change?", "current"),
+    ("Which approvals do we need before the next revision of the SOP?", "current"),
+    ("What did the storage rule say before the last update?", "superseded"),
+    ("show the old version of the storage rule", "superseded"),
+    ("Compare the old version with the current policy", "all"),
+])
+def test_only_a_question_about_an_older_version_leaves_the_current_documents_out(question, state):
+    from mcp_nodes.search import _revision_intent
+
+    assert _revision_intent(question) == (state, None)
+
+
+def test_a_question_with_the_words_before_and_change_finds_the_current_documents():
+    caller = CallerContext("user-1", "kec", frozenset({"group_user"}), "problem_solving")
+    plain = search_node(load_node_config("kec"), caller, "Which inspections are needed for the design change of a tower?", "problem_solving")
+    before = search_node(load_node_config("kec"), caller, "Which inspections are needed before the design change of a tower?", "problem_solving")
+    assert "kec:E-04-01" in {r["document"] for r in plain["results"]}
+    assert {r["document"] for r in plain["results"]} <= {r["document"] for r in before["results"]}
+
+
+def test_a_request_for_an_older_version_that_does_not_exist_gives_the_current_documents():
+    caller = CallerContext("user-1", "kec", frozenset({"group_user"}), "problem_solving")  # KEC has no superseded document
+    found = search_node(load_node_config("kec"), caller, "show the previous version of the tower design standard", "problem_solving")
+    assert "kec:E-04-01" in {r["document"] for r in found["results"]}
+    assert found["search"]["revision_state"] == "current"
 
 
 def test_search_scopes_to_curated_topics_and_current_revisions():

@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from knowledge import embedder
+from knowledge import course_items, embedder
 from knowledge.validator import PackCheckFailed, validate_packs
 from knowledge.vector_index import ChunkRow, VectorIndex
 from shared.registry import embedding_model_name, node_ids
@@ -37,13 +37,22 @@ DOMAIN_OF_LETTER = {"E": "engineering", "O": "operations", "C": "commercial", "R
                     "F": "corporate", "L": "lessons", "M": "mesh", "T": "talent", "G": "general"}
 DOMAIN_TITLES = {"engineering": "engineering knowledge", "operations": "operations knowledge", "commercial": "commercial knowledge",
                  "research": "research and pilot results", "corporate": "corporate functions", "lessons": "lessons learned",
-                 "talent": "roles, required skills and expert directory", "mesh": "mesh meta-data", "general": "shared inputs"}
+                 "talent": "roles, required skills and expert directory", "mesh": "mesh meta-data", "general": "shared inputs",
+                 "courses": "courses"}
+# One change of a node's rows and packs at a time in this process. An upload, a removal and a course that is loaded all
+# read the keyword index and write it back.
+WRITES = threading.RLock()
 
 DEFAULT_PURPOSES = ["problem_solving", "compliance", "bid_support"]
 
 
+ROLES_ITEM = "T-01"  # the roles of a company. They come from an application, and the node has no sharing rule for a file under it
+
+
 def domain_of(code: str) -> str:
-    return "talent" if code in ("F-04", "T-01") else DOMAIN_OF_LETTER[code[0]]
+    if course_items.is_course_item(code):
+        return course_items.DOMAIN
+    return "talent" if code in ("F-04", ROLES_ITEM) else DOMAIN_OF_LETTER[code[0]]
 
 
 def _front_matter(path: Path) -> dict:
@@ -499,13 +508,24 @@ def plan_talent_packs(nodes: list[str], talent_folder: Path | None = None, incom
         packs = build_node_packs(node, annotations)
         if "talent" in packs:
             built[f"{node}.talent"] = merge_talent_import(node, packs["talent"], folder, incoming)
+    group = load_group_packs(folder, incoming)
+    built.update(course_packs(group))  # a course follows the skills and concepts of the group, it never holds up a change of them
     on_disk = []
     for path in sorted(DATA.glob("*/packs/*/pack.json")):
         pack = json.loads(path.read_text(encoding="utf-8"))
         if pack["pack"]["pack_id"] not in built:
             on_disk.append((f"{pack['pack']['pack_id']}.pack.json", pack))
-    named = [(f"{pid}.pack.json", p) for pid, p in built.items()] + on_disk + load_group_packs(folder, incoming)
+    named = [(f"{pid}.pack.json", p) for pid, p in built.items()] + on_disk + group
     return built, validate_packs(named, strict=True)
+
+
+def course_packs(group: list[tuple[str, dict]]) -> dict[str, dict]:
+    """The course pack of every node that keeps courses, made from its course files with the skills and concepts of these
+    group packs."""
+    from knowledge import courses
+    words = courses.vocabulary(group)
+    made = {f"{node}.{course_items.DOMAIN}": courses.node_pack(node, [r["pack"] for r in courses.records(node).values()], words) for node in node_ids()}
+    return {pid: pack for pid, pack in made.items() if pack is not None}
 
 
 def rebuild_talent_packs(nodes: list[str], talent_folder: Path | None = None) -> list[str]:
@@ -535,7 +555,10 @@ def build_all(build_vectors: bool = True) -> dict:
                 pack = merge_talent_import(node, pack)
             pack = merge_contributions(node, pack)
             all_packs[pack["pack"]["pack_id"]] = pack
-    named = [(f"{pid}.pack.json", p) for pid, p in all_packs.items()] + load_group_packs()
+    from knowledge import courses
+    group = load_group_packs()
+    all_packs.update(course_packs(group))
+    named = [(f"{pid}.pack.json", p) for pid, p in all_packs.items()] + group
     report = validate_packs(named, strict=True)
     if report.errors:
         raise SystemExit("Pack validation failed:\n" + "\n".join(report.errors))
@@ -576,13 +599,16 @@ def build_all(build_vectors: bool = True) -> dict:
                         doc_id, dp, mode, sens, str(version), int(stale), text or "", title or "",
                         tuple(document.get("topics", [])), document.get("id") not in superseded,
                     ))
-            for domain in {pid.split(".")[1] for pid in all_packs if pid.startswith(node + ".")}:
+            for domain in {pid.split(".")[1] for pid in all_packs if pid.startswith(node + ".")} - {course_items.DOMAIN}:
                 index = VectorIndex(DATA / node / "packs" / domain / "build")
                 summary["vectors"][f"{node}.{domain}"] = index.build(by_domain.get(domain, []))
                 stored = index.all_text()
                 leaked = [c for c in canaries if c in stored]
                 if leaked:
                     raise SystemExit(f"Canary leaked into the Chroma store of {node}.{domain}: {leaked}")
+            loaded = courses.sync(node)
+            if loaded:
+                summary["vectors"][f"{node}.{course_items.DOMAIN}"] = sum(c["new"] + c["kept"] for c in loaded.values())
     return summary
 
 

@@ -1,0 +1,20 @@
+{
+ "0b86d358b9f3852d0995eadc": {
+  "answer": "A laptop request is approved by the Reporting manager [E1].  \nIt is raised on IS Service Desk [E2].",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   354,
+   28
+  ]
+ },
+ "a01162f41a19372734a0bd93": {
+  "answer": "The graph does not answer this question.",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   353,
+   11
+  ]
+ }
+}

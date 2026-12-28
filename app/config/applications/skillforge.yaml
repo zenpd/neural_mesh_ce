@@ -1,7 +1,7 @@
-# One registry file per application (planning_docs/RPG_NeuralMesh_Generic_Context_Delivery_Standard_Plan.md, 2.1).
+# One registry file per application (Docs - rpg neuralmesh/04_Plans_and_Status/RPG_NeuralMesh_Generic_Context_Delivery_Standard_Plan.md, 2.1).
 # NeuralMesh checks every call of this application against these lists. A new application adds a file like this one.
-id: skillforge
-name: SkillForge
+id: skillforge                           # its first name. The id stays, because the application signs in with it
+name: Test Maker
 domain: talent
 identity: svc:skillforge                 # the subject of the service token that signs the application's calls
 token_roles: [context_client, talent_exporter]
@@ -11,10 +11,10 @@ roles:                                   # its role names and the NeuralMesh rol
         proctor: group_user, auditor: group_user, service: service}
   default: group_user
 purposes: [learning, career_mobility, problem_solving]
-tools: [role_context, skill_context, ask, learning_sources, find_mentors, vocabulary_export, entity, related, similar, import]
-# The entity types its read tools (entity, related, similar) and the suggestions of a refusal may show. Documents and
-# datapoints are shown only when their datapoint allows the purpose of the call.
-reads: [Subsidiary, Domain, Concept, Skill, Role, Document, Datapoint, Expert]
+tools: [role_context, skill_context, ask, learning_sources, find_courses, find_mentors, vocabulary_export, entity, related, similar, import]
+# The entity types its read tools (entity, related, similar) and the suggestions of a refusal may show. Documents,
+# courses, sessions and datapoints are shown only when their datapoint allows the purpose of the call.
+reads: [Subsidiary, Domain, Concept, Skill, Role, Document, Datapoint, Expert, Course, Session]
 imports:                                 # the packs it may send through the import tool, what each may hold, and the name NeuralMesh keeps
   - pack: group.skillforge-skills
     as: group.skills
@@ -26,8 +26,15 @@ imports:                                 # the packs it may send through the imp
     relationships: [REQUIRES_SKILL]
     datapoints: [T-01]
     documents: [role_profile]
+  - pack: "{company}.course-{course}"    # one published course, with its number in the application
+    as: "{company}.course-{course}"
+    kind: course
+    entities: [Course, Session]
+    datapoints: [T-02, T-03]             # the catalogue items a course may stand under (config/course_items.yaml)
+    documents: [study_material, lab]
 graph_sources: ["pack:group.skills", "talent:"]
 facts:                                   # the numbers the Applications page shows, counted in the graph
   roles: {count: Role}
   skills: {count: Skill}
-note: Reads evidence records by reference. Sends talent packs (roles and required skills). Nothing about people.
+  courses: {count: Course}
+note: Reads evidence records by reference. Sends talent packs (roles and required skills) and published courses. Nothing about people.

@@ -1,0 +1,14 @@
+does: Names the kind of an uploaded document.
+takes: The file name, the title and the first lines.
+gives: One of the listed kinds, or "other" with a name of two to five words.
+never: Judges by a shared word in the title.
+cases:
+  - name: minutes are a note, also when they speak about a root cause
+    given: {file: line3.docx, title: Line 3 meeting, text: "Present: shift lead, maintenance, quality. The root cause of last week's stop is still open. Maintenance brings the vibration data on Friday. Next meeting Friday 10:00."}
+    expect: {kind: {is: note}}
+  - name: steps to follow are a procedure
+    given: {file: battery.md, title: Changing a forklift battery, text: "1. Park on level ground and pull the brake. 2. Switch off and take the key out. 3. Disconnect the plug. 4. Lift the battery with the hoist only. 5. Write the swap into the charger log."}
+    expect: {kind: {has_one_of: [sop]}}
+  - name: a kind that is not on the list gets a name
+    given: {file: offer.pdf, title: Offer 2026-114, text: "We offer the supply of 40 heat-shrink sleeves at the prices below. The offer is valid for 30 days. Payment 45 days after delivery. We look forward to your order."}
+    expect: {kind: {is: other}, label: {has_one_of: [offer, quotation, quote, proposal]}}

@@ -125,6 +125,12 @@ export default function HelpChat() {
 
   useEffect(() => { if (open) window.setTimeout(() => inputRef.current?.focus(), 50) }, [open])
 
+  useEffect(() => { // the Help button in the top bar
+    const show = () => setOpen(true)
+    window.addEventListener('neuralmesh:help', show)
+    return () => window.removeEventListener('neuralmesh:help', show)
+  }, [])
+
   if (!signedIn || path.startsWith('/auth')) return null
 
   const send = async (text: string) => {

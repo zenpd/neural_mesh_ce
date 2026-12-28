@@ -1,0 +1,29 @@
+{
+ "54729119ebd75f0436f31e04": {
+  "answer": "{\"kind\":\"other\",\"label\":\"commercial offer\",\"reason\":\"A sales offer with pricing and payment terms, not a listed document type.\"}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   289,
+   31
+  ]
+ },
+ "ea3c2d9df73872d0702a4d52": {
+  "answer": "{\"kind\":\"note\",\"label\":\"\",\"reason\":\"Brief meeting minutes with attendees, updates, and next meeting time.\"}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   286,
+   32
+  ]
+ },
+ "fd506d4f1e8e679924d69840": {
+  "answer": "{\"kind\":\"sop\",\"label\":\"\",\"reason\":\"Step-by-step procedure for safely changing a forklift battery.\"}",
+  "model": "gpt-5.4-mini",
+  "on": "2026-12-28",
+  "tokens": [
+   300,
+   25
+  ]
+ }
+}

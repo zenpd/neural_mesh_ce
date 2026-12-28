@@ -1,6 +1,6 @@
 """Knowledge pack validator used by the pack builder, the loader and the talent import.
 
-Same rules as planning_docs/knowledge_pack_format/validate_packs.py, in library form.
+Same rules as Docs - rpg neuralmesh/04_Plans_and_Status/knowledge_pack_format/validate_packs.py, in library form.
 
     pip install jsonschema
     python validate_packs.py examples/*.pack.json          # warnings for references to packs not loaded
@@ -15,6 +15,8 @@ from collections import Counter
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+
+from knowledge import course_items
 
 SCHEMA_PATH = Path(__file__).with_name("knowledge-pack.schema.json")
 GROUP_NAMESPACES = {"org", "domain", "skill", "concept", "role", "rel"}
@@ -38,6 +40,10 @@ ENDPOINTS = {
     "HAS_SKILL": {("Expert", "Skill")},
     "EVIDENCED_BY": {("Expert", "Document")},
     "SIMILAR_TO": {("Role", "Role")},
+    "PART_OF_COURSE": {("Session", "Course")},
+    "COMES_AFTER": {("Session", "Session")},
+    "USED_IN": {("Document", "Session"), ("Document", "Course")},
+    "TEACHES": {("Session", "Concept"), ("Session", "Topic")},
 }
 # Type implied by an ID that is not in the loaded packs, so endpoint rules still apply to external references.
 PREFIX_TYPES = {"skill": "Skill", "concept": "Concept", "domain": "Domain", "org": "Subsidiary"}
@@ -64,6 +70,9 @@ def implied_type(entity_id: str) -> str | None:
         return "Expert"
     if local.startswith("asset/"):
         return "Asset"
+    course = course_items.numbers(entity_id)
+    if course:  # an entry of a course plan is a session or a document, and its id does not say which
+        return "Course" if course[1] is None else None
     if local.count("-") >= 2:
         return "Document"
     return None

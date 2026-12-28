@@ -23,7 +23,7 @@
     },
     "classify": {
       "model": "group-gateway",
-      "max_input_tokens": 600,
+      "max_input_tokens": 3000,
       "max_output_tokens": 100
     },
     "kind": {

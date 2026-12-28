@@ -6,12 +6,15 @@ its fields (datapoint, mode, sensitivity, version, stale, title, current-revisio
 A rebuild embeds only chunks that are new or changed and deletes chunks the pack no longer has.
 
 Only text that the node's FTS5 index already holds is embedded: the text allowed to leave the node
-in the document's exposure mode. Gated bodies and restricted bodies are never read here.
+in the document's exposure mode. Gated bodies and restricted bodies are never read here. The one exception is a
+course (``update``): its decks and labs are searched in full and never handed out, so their passages are kept here as
+vectors and fields, without the text.
 """
 from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -26,6 +29,7 @@ STORE_DIR = "chroma"
 COLLECTION = "chunks"
 OLD_FILES = ("vectors.faiss", "chunks.db")  # the earlier FAISS files, removed on the first Chroma build
 _FIELDS = ("datapoint", "mode", "sensitivity", "version", "stale", "title", "is_current")
+WRITE_ROWS = 4000  # rows in one write. Chroma refuses more than 5,461
 _lock = threading.Lock()
 _open: dict[str, tuple[float, Any]] = {}  # store path -> (newest file time, collection)
 
@@ -42,6 +46,11 @@ class ChunkRow:
     title: str
     topic_ids: tuple[str, ...] = ()
     is_current: bool = True
+    course: str = ""    # the course the passage belongs to, for example zensar:course-208
+
+
+def _parts(count: int) -> list[slice]:
+    return [slice(i, i + WRITE_ROWS) for i in range(0, count, WRITE_ROWS)]
 
 
 def _newest(path: Path) -> float:
@@ -153,12 +162,13 @@ class VectorIndex:
                 reusable[row.row_key] = existing_vectors.get(row_hash, same_row_vectors[row.row_key])
         if changed:
             to_embed = [r for r in changed if r.row_key not in reusable and self._meta(r)["chunk_hash"] not in existing_vectors]
-            embedded = embedder.embed([f"{r.title}. {r.text}" for r in to_embed]) if to_embed else []
+            embedded = embedder.embed_many([f"{r.title}. {r.text}" for r in to_embed]) if to_embed else []
             new_vectors = {r.row_key: v.tolist() for r, v in zip(to_embed, embedded)}
             vectors = [reusable.get(r.row_key) or existing_vectors.get(self._meta(r)["chunk_hash"]) or new_vectors[r.row_key]
                        for r in changed]
-            col.upsert(ids=[r.row_key for r in changed], embeddings=vectors,
-                       documents=[r.text for r in changed], metadatas=[self._meta(r) for r in changed])
+            for part in _parts(len(changed)):
+                col.upsert(ids=[r.row_key for r in changed[part]], embeddings=vectors[part],
+                           documents=[r.text for r in changed[part]], metadatas=[self._meta(r) for r in changed[part]])
         metadata_changed = [
             r for r in sorted(rows, key=lambda r: r.row_key)
             if r.row_key in before and r not in changed and before[r.row_key][1] != self._meta(r)
@@ -173,10 +183,11 @@ class VectorIndex:
                     if key.startswith("topic_") and key not in metadata:
                         metadata[key] = False
                 metadata_updates.append(metadata)
-            col.update(ids=[r.row_key for r in metadata_changed], metadatas=metadata_updates)
+            for part in _parts(len(metadata_changed)):
+                col.update(ids=[r.row_key for r in metadata_changed[part]], metadatas=metadata_updates[part])
         removed = sorted(set(before) - set(wanted))
-        if removed:
-            col.delete(ids=removed)
+        for part in _parts(len(removed)):
+            col.delete(ids=removed[part])
         marker_tmp = self.build_dir / ".scope-version.tmp"
         marker_tmp.write_text("1\n", encoding="ascii")
         os.replace(marker_tmp, marker)
@@ -184,12 +195,56 @@ class VectorIndex:
             _open.pop(str(self.path), None)
         return len(wanted)
 
+    def update(self, rows: list[ChunkRow], course: str) -> dict[str, int]:
+        """Bring the passages of one course in line with ``rows`` and touch no other passage of the store. The key of a
+        passage carries the fingerprint of the text that was embedded (knowledge/courses.py), so a key that is there
+        already has the right vector, wherever the passage stands now. Returns how many passages are new, kept and
+        removed."""
+        self.build_dir.mkdir(parents=True, exist_ok=True)
+        col = _collection(self.path, create=True)
+        stored = col.get(where={"course": course}, include=["metadatas"])
+        before = {key: metadata or {} for key, metadata in zip(stored["ids"], stored["metadatas"])}
+        wanted = {r.row_key: r for r in rows}
+        model = embedding_model_name()
+        fresh = [r for key, r in wanted.items() if before.get(key, {}).get("embedding_model") != model]
+        fresh.sort(key=lambda r: len(r.text))  # passages of a like length in one batch are padded less
+        for part in _parts(len(fresh)):
+            vectors = embedder.embed_many([f"{r.title}. {r.text}" for r in fresh[part]])
+            col.upsert(ids=[r.row_key for r in fresh[part]], embeddings=vectors.tolist(), metadatas=[self._meta(r) for r in fresh[part]])
+        made = {r.row_key for r in fresh}
+        changed = [r for key, r in wanted.items() if key not in made and before[key] != self._meta(r)]  # the same text under another rule
+        for part in _parts(len(changed)):
+            col.update(ids=[r.row_key for r in changed[part]], metadatas=[self._meta(r) for r in changed[part]])
+        gone = sorted(set(before) - set(wanted))
+        for part in _parts(len(gone)):
+            col.delete(ids=gone[part])
+        with _lock:
+            _open.pop(str(self.path), None)
+        return {"new": len(fresh), "kept": len(wanted) - len(fresh), "removed": len(gone)}
+
+    def remove(self) -> None:
+        """Delete the store and everything beside it in the build folder. The store is closed first: Chroma would else
+        go on with the deleted files when a store is made at the same place again."""
+        with _lock:
+            _open.pop(str(self.path), None)
+            _evict_system(str(self.path))
+        shutil.rmtree(self.build_dir, ignore_errors=True)
+
+    def courses(self) -> set[str]:
+        """The courses that have passages in the store."""
+        if not self.exists():
+            return set()
+        stored = _collection(self.path, create=True).get(include=["metadatas"])
+        return {str(m["course"]) for m in stored["metadatas"] if m and m.get("course")}
+
     @staticmethod
     def _meta(r: ChunkRow) -> dict[str, Any]:
         row = asdict(r)
         metadata = {k: row[k] for k in _FIELDS}
         metadata["chunk_hash"] = hashlib.sha256(f"{r.title}\n{r.text}".encode("utf-8")).hexdigest()
         metadata["embedding_model"] = embedding_model_name()
+        if r.course:
+            metadata["course"] = r.course
         for topic_id in r.topic_ids:
             key = "topic_" + hashlib.sha256(topic_id.encode("utf-8")).hexdigest()[:16]
             metadata[key] = True
@@ -197,7 +252,9 @@ class VectorIndex:
 
     def search(self, query_vector: np.ndarray, top_k: int = 30, min_score: float = 0.25,
                *, topic_ids: set[str] | None = None, current_only: bool = True,
-               superseded_only: bool = False, version: str | None = None) -> list[tuple[str, float]]:
+               superseded_only: bool = False, version: str | None = None,
+               also: list[dict[str, Any]] | None = None) -> list[tuple[str, float]]:
+        """The closest passages. ``also`` are further conditions on the fields of a passage."""
         if not self.exists():
             return []
         try:
@@ -207,7 +264,7 @@ class VectorIndex:
         count = col.count()
         if count == 0:
             return []
-        filters: list[dict[str, Any]] = []
+        filters: list[dict[str, Any]] = list(also or [])
         if superseded_only:
             filters.append({"is_current": False})
         elif current_only:

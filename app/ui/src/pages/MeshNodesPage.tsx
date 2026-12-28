@@ -63,7 +63,7 @@ export default function MeshNodesPage() {
           <div className="mesh-node-card-top"><span className="mesh-node-company-mark"><Boxes size={17} /></span><span className={`mesh-result-state ${node.status === 'healthy' ? 'success' : 'warning'}`}><i />{node.status === 'healthy' ? 'Healthy' : 'Unavailable'}</span></div>
           <h2>{node.company}</h2><p>{node.owner}</p>
           <div className="mesh-node-level"><span>{levelWords(node.level)}</span><span>Pack format {node.schema_version}</span></div>
-          <div className="mesh-node-card-stats"><div><strong>{node.datapoint_count}</strong><span>Catalogue items</span></div><div><strong>{node.packs?.length ?? 0}</strong><span>Knowledge packs</span></div></div>
+          <div className="mesh-node-card-stats"><div><strong>{node.datapoint_count}</strong><span>Catalogue items</span></div><div><strong>{node.error ? '—' : node.packs?.length ?? 0}</strong><span>Knowledge packs</span></div></div>
           <button type="button" className="mesh-node-expand" onClick={() => setExpanded(expanded === node.node_id ? null : node.node_id)}>{expanded === node.node_id ? 'Hide capabilities' : 'View capabilities'}{expanded === node.node_id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
           {expanded === node.node_id && node.profile && <p className="mesh-node-profile">{profileWords(node.profile)}</p>}
           {expanded === node.node_id && <div className="mesh-capability-list">{node.datapoints.map((dp) => <div key={String(dp.datapoint_id)}><span><b>{String(dp.datapoint_id)}</b>{String(dp.title)}</span><em title={`Exposure ${String(dp.exposure_ceiling)}`}>{modeLabel(String(dp.exposure_ceiling))}</em></div>)}

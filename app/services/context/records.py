@@ -1,12 +1,10 @@
 """Turn what the nodes return into evidence records of contracts/evidence.py."""
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from contracts.evidence import EvidenceRecord, RelationshipRef, validate_record
-
-_INJECTION = re.compile(r"[^.!?]*\b(ignore\s+previous\s+instructions|disregard\s+the\s+system\s+prompt)\b[^.!?]*[.!?]?", re.I)
+from shared.hidden_orders import sentences_with_orders
 
 
 def from_node_results(node_results: list[dict[str, Any]]) -> tuple[list[EvidenceRecord], list[EvidenceRecord]]:
@@ -41,14 +39,16 @@ def from_relationship(rel: dict[str, Any]) -> EvidenceRecord:
 
 def strip_injection(record: EvidenceRecord) -> EvidenceRecord:
     """Remove the sentence that matched the injection pattern from a suspicious record."""
-    if not record.suspicious or not record.text or not _INJECTION.search(record.text):
+    spans = sentences_with_orders(record.text) if record.suspicious and record.text else []
+    if not spans:
         return record
-    cleaned = _INJECTION.sub(" ", record.text)
-    cleaned = " ".join(cleaned.split()) + " [instruction-like text removed]"
-    return record.model_copy(update={"text": cleaned})
+    ends = [0, *(end for _, end in spans)]
+    starts = [*(start for start, _ in spans), len(record.text)]
+    kept = " ".join(record.text[a:b] for a, b in zip(ends, starts))
+    return record.model_copy(update={"text": " ".join(kept.split()) + " [instruction-like text removed]"})
 
 
 def removed_instructions(record: EvidenceRecord) -> list[str]:
     if not record.text:
         return []
-    return [m.group(0).strip() for m in _INJECTION.finditer(record.text)]
+    return [record.text[start:end].strip() for start, end in sentences_with_orders(record.text)]

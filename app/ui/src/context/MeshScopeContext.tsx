@@ -5,6 +5,7 @@ export const DEFAULT_MESH_SCOPE: CompanyId[] = ['ceat', 'kec', 'zensar', 'harris
 
 interface MeshScopeValue {
   selectedNodes: CompanyId[]
+  limited: boolean // fewer companies than all are chosen in Scope
   setSelectedNodes: (nodes: CompanyId[]) => void
 }
 

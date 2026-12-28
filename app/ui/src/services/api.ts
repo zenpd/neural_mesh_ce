@@ -172,6 +172,7 @@ export interface GovernanceRequest {
   kind: string
   datapoint_id: string
   target_id?: string | null
+  target_role?: string | null // the role of the expert an introduction is asked for
   mode: string
   purpose: string
   requested_at: string
@@ -296,6 +297,8 @@ export const searchExperts = (payload: { query: string; purpose: string; nodes: 
 export const requestExpertIntroduction = (nodeId: CompanyId, payload: { expert_id: string; purpose: string; justification: string }) =>
   api.post<{ status: string; reason?: string }>(`/mesh/experts/${nodeId}/intro`, payload)
 export const getGovernanceSnapshot = () => api.get<{ pending: GovernanceRequest[]; audit: AuditEntry[]; mode: string }>('/mesh/governance')
+// how many entries of the Governance page wait for this person's side
+export const getWaitingForMe = () => api.get<{ waiting: number }>('/mesh/governance/waiting')
 export const reviewAccessRequest = (nodeId: CompanyId, requestId: string, decision: 'approve' | 'deny', hours = 24) =>
   api.post(`/mesh/governance/${nodeId}/requests/${requestId}/review`, { decision, hours })
 export interface GraphDomains {
@@ -342,7 +345,7 @@ export interface UploadRecord {
   synthetic?: boolean // true when the file was sent as invented data. A record without it is real
   source_id?: string
   revision_number?: number
-  ingestion?: { outcome: 'INDEXED' | 'NEW_REVISION' | 'UNCHANGED'; source_id?: string; revision_number?: number }
+  ingestion?: { outcome: 'INDEXED' | 'NEW_REVISION' | 'UNCHANGED' | 'METADATA_UPDATED'; source_id?: string; revision_number?: number }
   node_id: CompanyId
   company?: string
   context_graph: ContextGraphRef
@@ -387,7 +390,10 @@ export interface ExportFormat { id: string; name: string; extension?: string; cu
 export interface NewExportFormat { name: string; extension: string; escape: string; header: string; node_line: string; edge_line: string; footer: string }
 export const getUploads = () => api.get<{ uploads: UploadRecord[]; graphs: ContextGraphSummary[]; kinds: string[]; formats: string[]; export_formats: string[]; export_format_list: ExportFormat[] }>('/mesh/uploads')
 export const addExportFormat = (fields: NewExportFormat) => api.post<{ format: ExportFormat; export_format_list: ExportFormat[] }>('/mesh/uploads/formats', fields)
+// the kept input a chosen file may belong to: the file itself, surely an earlier version of it, or maybe one
+export interface EarlierInput { id: string; title: string; file: string; at: string; node_id: CompanyId; company: string; item: string; graph: ContextGraphRef; match: 'same' | 'sure' | 'maybe' }
 export interface UploadSuggestion {
+  earlier?: Record<CompanyId, EarlierInput> // the closest one of each company
   title: string; tags: string[]; kind: { kind: string; label: string; by: 'model' | 'rules'; reason: string }
   concepts: { id: string; label: string; how: string }[]
   graph: { mode: 'append' | 'new'; id: string | null; name: string; shared: string[]; reason: string }
@@ -402,7 +408,7 @@ export const renderJsonTemplate = (graphId: string, template?: unknown) => api.p
 export const uploadExportTemplate = (form: FormData) => api.post<{ format: ExportFormat; export_format_list: ExportFormat[] }>('/mesh/uploads/formats/file', form, { headers: { 'Content-Type': 'multipart/form-data' } })
 export const removeExportFormat = (formatId: string) => api.delete<{ removed: string; export_format_list: ExportFormat[] }>(`/mesh/uploads/formats/${encodeURIComponent(formatId)}`)
 export const getUploadItems = (nodeId: CompanyId) => api.get<{ node_id: CompanyId; items: UploadItem[]; new_item_areas?: NewItemArea[] }>(`/mesh/uploads/items/${nodeId}`)
-export interface BatchEntry { path: string; file?: string; status: 'ok' | 'refused'; reason?: string; graph?: string; graph_id?: string | null; title?: string; kind?: string; company?: string; item?: string }
+export interface BatchEntry { replaces?: Pick<EarlierInput, 'id' | 'title' | 'file' | 'at'>; path: string; file?: string; status: 'ok' | 'refused'; reason?: string; graph?: string; graph_id?: string | null; title?: string; kind?: string; company?: string; item?: string }
 export interface BatchPlan { name: string; new_item?: { title: string; area: string } | null; entries: BatchEntry[]; graphs: { name: string; id: string | null; new: boolean; files: number }[]; ok: number; refused: number; notes: string[] }
 export interface BatchResult { saved: (UploadRecord & { path: string })[]; refused: BatchEntry[]; graphs: (ContextGraphRef & { files: number })[]; new_item?: { code: string; title: string } | null; notes: string[] }
 // many files, a folder or one zip: the same form with check=true reads every file and keeps nothing

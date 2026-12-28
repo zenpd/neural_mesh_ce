@@ -44,12 +44,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from services.context import prompts
+from services.context.pii import EMAIL, strip_contact_details
 from services.mesh_graph import _phrase_in, norm_tokens
 from shared.registry import company_nodes, is_shared, node as registered_node, node_ids
 
 APP_ROOT = Path(__file__).resolve().parents[1]
-PROMPT_FILE = APP_ROOT / "config" / "prompts" / "graph_answer_v2.txt"
-PROMPT_VERSION = "graph_answer_v2"
 LOG_FILE = "ingest_log.jsonl"
 GRAPH_ID = re.compile(r"cg-[0-9a-f]{8}")
 SENSITIVITIES = ("Public", "Internal", "Confidential", "Restricted")
@@ -78,7 +78,6 @@ NODE_KEYS = frozenset({"id", "type", "name", "label", "aliases", "properties"})
 EDGE_KEYS = frozenset({"id", "type", "source", "target", "from", "to", "properties"})
 TOP_KEYS = frozenset({"graph", "graph_id", "company", "companies", "description", "sensitivity", "sharing", "synthetic",
                       "nodes", "edges", "relationships", "documents"})
-EMAIL = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}")  # bounded, so a long text without an @ costs little
 CITATION = re.compile(r"\[\s*([NEP]\d+(?:\s*,\s*[NEP]\d+)*)\s*\]")
 STOPWORDS = frozenset("a an the of to for in on at by with and or is are was were be been do doe does did which what who whom whose "
                       "how many much when where why this that these those it its their them they there from into about any all "
@@ -1178,7 +1177,7 @@ def _properties_text(props: dict[str, Any]) -> str:
 
 
 def prompt(question: str, nodes: list[dict[str, Any]], edges: list[dict[str, Any]], passages: list[dict[str, Any]] = ()) -> tuple[str, str]:
-    system = PROMPT_FILE.read_text(encoding="utf-8").strip()
+    system = prompts.load("graph_answer").text
     lines = [f"Question: {_one_line(question, QUESTION_MAX)}", "", "<graph_data>", "Nodes:"]
     for n in nodes:
         props = _properties_text(n["properties"])
@@ -1243,8 +1242,8 @@ def ask(record: dict[str, Any], question: str, *, app_env: str, backend: Any = N
     """The edges around what a question names, and a written answer when the model policy allows the answer model for
     this graph. Every sentence of the answer cites the nodes or edges it rests on, and a sentence that cites none is left out."""
     from services.context import policy as model_policy
+    from observability import tracing
     from services.context.llm import make_caller
-    from services.context.pii import strip_contact_details
 
     question, _ = strip_contact_details(" ".join(question.split())[:QUESTION_MAX])
     found = retrieve(record, question)
@@ -1271,9 +1270,9 @@ def ask(record: dict[str, Any], question: str, *, app_env: str, backend: Any = N
             texts = []
         system, user_text = prompt(question, found["nodes"], edges, texts)
     calls: list[dict[str, Any]] = []
-    call = make_caller(backend, app_env=app_env, trace_id=uuid.uuid4().hex, sensitivities={record["sensitivity"]},
+    call = make_caller(backend, app_env=app_env, trace_id=tracing.question_number() or uuid.uuid4().hex, sensitivities={record["sensitivity"]},
                        all_synthetic=bool(record["synthetic"]), calls=calls)
-    text = call("answer", system, user_text, PROMPT_VERSION)
+    text = call("answer", system, user_text, prompts.load("graph_answer").version)
     if not ok:
         out["answer_note"] = f"No written answer: {_blocked_words(reason, record)}. The nodes and edges are the answer."
         return out

@@ -16,6 +16,7 @@ from typing import Any
 import networkx as nx
 
 from contracts.graph import GraphEdge, GraphNode
+from knowledge import course_items
 from services.graph_store import GraphStore
 from services.ontology import Ontology, ontology
 
@@ -109,7 +110,7 @@ def write_normalised(path: Path, source: str, nodes: list[GraphNode], edges: lis
             fh.write(json.dumps({"kind": "edge", "source": source, **e.model_dump(by_alias=True, exclude_none=True)}, sort_keys=True) + "\n")
 
 
-NODE_EXPORT_TYPES = frozenset({"Subsidiary", "Datapoint", "Document", "Expert", "Role", "Topic"})
+NODE_EXPORT_TYPES = frozenset({"Subsidiary", "Datapoint", "Document", "Expert", "Role", "Topic", "Course", "Session"})
 
 
 def load(store: GraphStore, source: str, nodes: list[GraphNode], edges: list[GraphEdge], *, retire_nodes_of: str | None = None,
@@ -191,7 +192,9 @@ def graph_checks(graph: nx.MultiDiGraph, rules: Ontology | None = None) -> list[
                "concept_without_document": review, "one_company_link_per_role": fix, "live_link_on_retired_entity": fix}
 
     def row(rule: str, meaning: str, items: list[str]) -> dict[str, Any]:
-        return {"rule": rule, "meaning": meaning, "failures": len(items), "examples": sorted(items)[:5], "ok": not items,
+        # every reader sees the same examples, so none of them names a course: not everybody may know of it
+        shown = [item for item in sorted(items) if not course_items.named_in(item)]
+        return {"rule": rule, "meaning": meaning, "failures": len(items), "examples": shown[:5], "ok": not items,
                 "action": actions.get(rule, "")}
 
     return [

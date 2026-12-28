@@ -195,6 +195,17 @@ def test_automatic_upload_deduplication_metadata_updates_revisions_and_graph_sco
     assert other_graph["ingestion"]["revision_number"] == 1
 
 
+def test_the_same_file_for_a_second_graph_is_a_document_of_that_graph(mesh):
+    client = TestClient(app)
+    text = "Natural rubber lots are kept off the floor and used first in, first out. " * 2
+    first = _upload(client, text, graph_name="Graph one").json()
+    second = _upload(client, text, graph_name="Graph two").json()
+    assert second["ingestion"]["outcome"] == "INDEXED" and second["context_graph"]["name"] == "Graph two"
+    assert second["document"]["id"] != first["document"]["id"]
+    names = {g["name"] for g in client.get("/api/v1/mesh/uploads", headers=ADMIN).json()["graphs"]}
+    assert {"Graph one", "Graph two"} <= names
+
+
 def test_source_id_retries_are_idempotent_and_changed_content_becomes_a_revision(mesh):
     client = TestClient(app)
     source_id = "ceat:plant:E-03:rubber-storage"
@@ -1026,7 +1037,7 @@ def test_an_upload_is_real_unless_it_is_sent_as_invented(mesh):
     assert invented.status_code == 201, invented.text
     assert invented.json()["synthetic"] is True
     assert json.loads((DATA / "ceat" / "contributions" / "E-03-U002.json").read_text())["synthetic"] is True
-    listed = {u["document"]["id"]: u["synthetic"] for u in client.get("/api/v1/mesh/uploads", headers=ADMIN).json()["uploads"]}
+    listed = {u["document"]["id"]: u["synthetic"] for u in client.get("/api/v1/mesh/uploads", headers=ADMIN).json()["uploads"] if u["node_id"] == "ceat"}
     assert listed == {"ceat:E-03-U001": False, "ceat:E-03-U002": True}
 
 
@@ -1144,3 +1155,15 @@ def test_a_record_file_is_parsed_once_until_it_changes_and_each_caller_gets_its_
     tmp.write_text(json.dumps({"status": "removed", "document": {"tags": ["a"]}}), encoding="utf-8")
     os.replace(tmp, path)  # the way every record is written
     assert packgen.cached_json(path)["status"] == "removed" and len(reads) == 2
+
+
+def test_no_file_is_kept_under_the_roles_an_application_sends(mesh):
+    """The node has no sharing rule for it, so nobody could read the file, not even its own company."""
+    client = TestClient(app)
+    from services import uploads
+    assert "T-01" in uploads.datapoints_of("ceat")
+    offered = client.get("/api/v1/mesh/uploads/items/ceat", headers=ADMIN).json()["items"]
+    assert offered and "T-01" not in {i["code"] for i in offered}
+    refused = client.post("/api/v1/mesh/uploads", data={"node_id": "ceat", "datapoint": "T-01"}, headers=ADMIN,
+                          files={"file": ("a.md", b"Payroll note. The payroll run starts on the 25th of each month.", "text/plain")})
+    assert refused.status_code == 422 and "no catalogue item T-01" in refused.json()["detail"]

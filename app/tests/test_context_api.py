@@ -390,7 +390,7 @@ def test_a_failed_import_puts_back_the_kept_packs_and_the_node_packs(client, mon
     skills, talent = _skillforge_packs()
     assert client.call("import", {"packs": [skills, talent]}, purpose="career_mobility", caller=SERVICE)["status"] == "ok"
     kept_before = (context_api.TALENT_IMPORT / "ceat.talent.pack.json").read_bytes()
-    node_pack = ci._node_pack("ceat")
+    node_pack = ci._node_packs(["ceat"])[0]
     node_before = node_pack.read_bytes()
     changed = copy.deepcopy(talent)
     changed["entities"][0]["label"] += " changed"

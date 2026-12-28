@@ -1,0 +1,133 @@
+{
+  "format": "neuralmesh.knowledge-pack",
+  "format_version": "1.1",
+  "pack": {
+    "pack_id": "zensar.course-208",
+    "scope": "subsidiary",
+    "subsidiary": "zensar",
+    "domain": "courses",
+    "title": "Answers From Your Own Documents With RAG",
+    "maturity_level": "L2",
+    "language": "en",
+    "published_at": "2026-12-26",
+    "synthetic": true
+  },
+  "entities": [
+    {
+      "id": "zensar:course-208",
+      "type": "Course",
+      "label": "Answers From Your Own Documents With RAG",
+      "properties": {
+        "datapoint": "zensar:T-02",
+        "goals": [
+          "Explain the four steps of a RAG system",
+          "Cut documents into pieces that can be found"
+        ]
+      }
+    },
+    {
+      "id": "zensar:course-208-item-1866",
+      "type": "Session",
+      "label": "What a RAG system does",
+      "properties": {
+        "datapoint": "zensar:T-02",
+        "course": "zensar:course-208",
+        "position": 1,
+        "week": 1,
+        "teaches": [
+          "Retrieval-augmented generation",
+          "RAG",
+          "Document Q&A",
+          "Search first answer second",
+          "Embeddings",
+          "Vector embeddings"
+        ]
+      }
+    },
+    {
+      "id": "zensar:course-208-item-1869",
+      "type": "Session",
+      "label": "Cut documents into pieces",
+      "properties": {
+        "datapoint": "zensar:T-02",
+        "course": "zensar:course-208",
+        "position": 2,
+        "week": 1,
+        "teaches": [
+          "Chunking",
+          "Document chunking",
+          "Text splitting",
+          "Chunk size",
+          "Overlap",
+          "Semantic boundaries"
+        ]
+      }
+    }
+  ],
+  "documents": [
+    {
+      "id": "zensar:course-208-item-1867",
+      "datapoint": "zensar:T-02",
+      "part_of": "zensar:course-208-item-1866",
+      "title": "What a RAG system does",
+      "kind": "study_material",
+      "version": "2026-12-26",
+      "summary": "Slides: The problem, Four steps, What an embedding is, Where it goes wrong, Take away.",
+      "skills": [
+        {
+          "skill": "skill:generative-ai",
+          "level": "L"
+        }
+      ],
+      "body": "Slide 2: The problem\nA language model does not know your internal documents\nIt may still answer, and then it guesses\nRAG gives it the right passages together with the question\n\nSlide 3: Four steps\nCut: split the documents into pieces\nStore: save each piece with its embedding\nSearch: find the pieces closest to the question\nAnswer: write the answer only from these pieces\n\nSlide 4: What an embedding is\nA list of numbers that stands for the meaning of a text\nTexts with a similar meaning have similar numbers\nSo \"holiday\" finds \"annual leave\"\n\nSlide 5: Where it goes wrong\nThe right piece was not found\nIt was found, but the answer ignores it\nThe document itself is old\nEach of these needs another repair\n\nSlide 6: Take away\nRAG means search first, answer second\nThe answer names its source\nWithout the right piece no prompt can help"
+    },
+    {
+      "id": "zensar:course-208-item-1868",
+      "datapoint": "zensar:T-02",
+      "part_of": "zensar:course-208-item-1866",
+      "title": "Be the search yourself",
+      "kind": "lab",
+      "version": "2026-12-26",
+      "summary": "Lab: Play the four steps on paper, to see what each step does.",
+      "skills": [
+        {
+          "skill": "skill:generative-ai",
+          "level": "L"
+        }
+      ],
+      "body": "Play the four steps on paper, to see what each step does.\n\n1. Take two pages of an invented holiday policy\n2. Cut them into eight pieces and give each one a number\n3. Let a colleague ask three questions, and choose two pieces for each\n4. Answer only from these pieces and write their numbers beside the answer"
+    },
+    {
+      "id": "zensar:course-208-item-1870",
+      "datapoint": "zensar:T-02",
+      "part_of": "zensar:course-208-item-1869",
+      "title": "Cut documents into pieces",
+      "kind": "study_material",
+      "version": "2026-12-26",
+      "summary": "Slides: Why pieces, Size, Borders, Give each piece its place, Take away.",
+      "skills": [
+        {
+          "skill": "skill:generative-ai",
+          "level": "L"
+        }
+      ],
+      "body": "Slide 2: Why pieces\nA whole manual does not fit the question\nA piece is what the search finds and the model reads\nBad pieces make every later step worse\n\nSlide 3: Size\n200 to 500 words is a good start for manuals\nSmall pieces are exact but lose the context\nLarge pieces keep the context but bring noise\n\nSlide 4: Borders\nCut at headings first, then at paragraphs\nKeep a table together with its header row\nRepeat 10 to 20 percent of the text at the border. This is called overlap\n\nSlide 5: Give each piece its place\nSave the document, the section and the page with it\nThe answer can then name its source\nOld versions can be left out of the search\n\nSlide 6: Take away\nCut by structure, not only by length\nStart with 300 words and a small overlap\nChange one thing at a time and measure"
+    },
+    {
+      "id": "zensar:course-208-item-1871",
+      "datapoint": "zensar:T-02",
+      "part_of": "zensar:course-208-item-1869",
+      "title": "Compare two piece sizes",
+      "kind": "lab",
+      "version": "2026-12-26",
+      "summary": "Lab: Find out which piece size gives better answers for one document.",
+      "skills": [
+        {
+          "skill": "skill:generative-ai",
+          "level": "L"
+        }
+      ],
+      "body": "Find out which piece size gives better answers for one document.\n\n1. Take one document of about 2,000 words\n2. Cut it into pieces of 100 words and again of 400 words\n3. Write five questions and mark the sentence that answers each one\n4. Check for both sizes whether one piece holds the whole answer"
+    }
+  ]
+}

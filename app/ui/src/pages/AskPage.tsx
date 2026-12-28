@@ -6,7 +6,7 @@ import { AlertTriangle, Check, CircleCheck, GitBranch, LoaderCircle, LockKeyhole
 import { getMeshNodes, queryMesh } from '../services/api'
 import type { CompanyId, EvidenceRecord, MeshPurpose, MeshQueryResponse } from '../services/api'
 import { useMeshScope } from '../context/MeshScopeContext'
-import { answerSentences, citationsAsNumbers, modeLabel, plainReason, plainWithheld, ruleMeaning } from '../lib/format'
+import { answerSentences, citationsAsNumbers, modeLabel, nodeState, plainReason, plainWithheld, ruleMeaning } from '../lib/format'
 
 const NODES: { id: CompanyId; label: string; tone: string }[] = [
   { id: 'ceat', label: 'CEAT', tone: '#e8590c' },
@@ -32,8 +32,9 @@ const ROUTE_LABELS: Record<string, string> = {
   named: 'Routed to the companies named',
   own: 'No company matched the wording, so your own company was asked',
   context_graph: 'Routed by the context graph the question matches',
-  user: 'Nodes you chose',
-  none: 'No node matched',
+  courses: 'The question asks for a course',
+  user: 'The companies you chose',
+  none: 'No company matched',
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
@@ -57,7 +58,7 @@ const SOURCES_FIRST = 5 // source cards shown before View more
 export default function AskPage() {
   const [params] = useSearchParams()
   const [question, setQuestion] = useState(params.get('q') || EXAMPLE_QUESTION)
-  const { selectedNodes, setSelectedNodes } = useMeshScope()
+  const { selectedNodes, limited, setSelectedNodes } = useMeshScope()
   const [purpose, setPurpose] = useState<MeshPurpose>('problem_solving')
   const [chooseNodes, setChooseNodes] = useState(false)
   const [allSources, setAllSources] = useState(false) // every source card is shown. The first 5 show until View more is pressed
@@ -81,6 +82,10 @@ export default function AskPage() {
   const seconds = response ? response.steps.reduce((sum, step) => sum + step.ms, 0) / 1000 : 0
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const onlyChosen = chooseNodes || limited // Scope in the top bar and the list on this page choose the same companies
+  // two versions of one document say nothing to the question: only links between different documents are shown
+  const shownLinks = response?.relationships.filter((link) => link.type !== 'SUPERSEDES' || link.source_title !== link.target_title) ?? []
+  const silent = response?.node_results.filter((node) => node.status === 'NODE_UNAVAILABLE').map((node) => displayNode(node.node_id)) ?? []
 
   const toggleNode = (node: CompanyId) => {
     setSelectedNodes(selectedNodes.includes(node)
@@ -90,13 +95,13 @@ export default function AskPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!question.trim() || (chooseNodes && !selectedNodes.length) || busy) return
+    if (!question.trim() || (onlyChosen && !selectedNodes.length) || busy) return
     setBusy(true)
     setError('')
     setResponse(null)
     setAllSources(false)
     try {
-      const { data } = await queryMesh({ question: question.trim(), nodes: chooseNodes ? selectedNodes : undefined, purpose })
+      const { data } = await queryMesh({ question: question.trim(), nodes: onlyChosen ? selectedNodes : undefined, purpose })
       setResponse(data)
       if (data.routing.method === 'none') setChooseNodes(true)  // nothing matched: the company list opens for a choice
     } catch (requestError: unknown) {
@@ -116,7 +121,7 @@ export default function AskPage() {
           <h1>Ask NeuralMesh</h1>
           <p>Ask in your own words. Each company answers only with what its sharing rules allow.</p>
         </div>
-        {response && <span className={`mesh-result-state ${response.status === 'ok' ? 'success' : 'warning'}`}>{response.status === 'ok' ? 'All routed nodes responded' : response.status === 'partial' ? 'Partial response' : 'No node matched. Choose the nodes to ask.'}</span>}
+        {response && <span className={`mesh-result-state ${response.status === 'ok' ? 'success' : 'warning'}`}>{response.status === 'ok' ? 'Every company asked has answered' : response.status === 'partial' ? 'Not every company answered' : 'No company matched. Choose the companies to ask.'}</span>}
       </header>
 
       <form onSubmit={submit} className="ask-composer">
@@ -156,7 +161,7 @@ export default function AskPage() {
                   <option value="career_mobility">Career mobility</option>
                 </select>
               </label>
-              <button type="submit" disabled={busy || !question.trim() || (chooseNodes && selectedNodes.length === 0)} className="ask-submit-button">
+              <button type="submit" disabled={busy || !question.trim() || (onlyChosen && selectedNodes.length === 0)} className="ask-submit-button">
                 {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Send size={16} />}
                 {busy ? 'Searching nodes' : 'Ask NeuralMesh'}
               </button>
@@ -169,7 +174,7 @@ export default function AskPage() {
       </form>
 
       {error && <div role="alert" className="mesh-alert error"><AlertTriangle size={18} />{error}</div>}
-      {busy && <div className="mesh-alert pending"><LoaderCircle size={18} className="animate-spin" />{chooseNodes ? `Requesting evidence from ${selectedNodes.length} independent node${selectedNodes.length === 1 ? '' : 's'}…` : 'Routing the question and requesting evidence…'}</div>}
+      {busy && <div className="mesh-alert pending"><LoaderCircle size={18} className="animate-spin" />{onlyChosen ? `Asking ${selectedNodes.length === 1 ? displayNode(selectedNodes[0]) : `the ${selectedNodes.length} companies you chose`}…` : 'Finding the right companies and asking them…'}</div>}
 
       {response && (
         <div className="ask-results-grid">
@@ -184,12 +189,13 @@ export default function AskPage() {
               {response.routing.context_graphs!.map((g) => <p key={g.id}><strong>{g.name}</strong>{g.chosen ? (g.why ? ` · ${g.why}` : '') : ' · also touched by the question'}<br /><span className="ask-graph-description">{g.description}</span>
                 {g.answer && <span className="ask-graph-answer"><b>From this graph:</b> {g.answer}</span>}
                 {(g.found?.links.length ?? 0) > 0 && <span className="ask-graph-links">{g.found!.links.map((l, i) => STATED[l.type] ? <span key={i}><em>{STATED[l.type]}</em> {l.target} <span className="ask-graph-description">({l.source})</span></span> : <span key={i}>{l.source} <em>{l.type.toLowerCase().replace(/_/g, ' ')}</em> {l.target}</span>)}</span>}</p>)}</div>}
+            {silent.length > 0 && <div className="mesh-alert note">{silent.join(' and ')} could not be reached, so {silent.length === 1 ? 'its' : 'their'} documents are missing here. Ask again later.</div>}
             {response.answer
               ? <div className="mesh-answer-panel"><div className="mesh-answer-title">Answer · {seconds.toFixed(1)} s{response.cached ? ' · reused from the same question asked before' : ''}</div>{answerSentences(response.answer).map((sentence, index) => <p key={index} className={sentence.startsWith('[NOT IN EVIDENCE]') ? 'ask-not-in-evidence' : ''}>{shownSentence(sentence, cards.map((s) => String(s.doc_id ?? '')))}</p>)}</div>
               : response.answer_reason && <div className="mesh-alert note">{response.answer_reason}</div>}
             {response.omitted > 0 && <div className="mesh-alert note">{response.omitted} {response.omitted === 1 ? 'item is' : 'items are'} not shown. An item is left out when the answer has no room for it or when a newer version replaced it.</div>}
-            {response.relationships.length > 0 && <div className="mesh-answer-panel"><div className="mesh-answer-title">Approved links</div>
-              {response.relationships.map((link) => <p key={link.id} title={`${link.source} and ${link.target}`}><b>{link.source_title ?? link.source}</b> {LINK_LABELS[link.type] ?? link.type} <b>{link.target_title ?? link.target}</b>{link.note ? ` · ${link.note}` : ''}</p>)}</div>}
+            {shownLinks.length > 0 && <div className="mesh-answer-panel"><div className="mesh-answer-title">Approved links</div>
+              {shownLinks.map((link) => <p key={link.id} title={`${link.source} and ${link.target}`}><b>{link.source_title ?? link.source}</b> {LINK_LABELS[link.type] ?? link.type} <b>{link.target_title ?? link.target}</b>{link.note ? ` · ${link.note}` : ''}</p>)}</div>}
           </section>
 
           <aside className="ask-side-column">
@@ -200,7 +206,7 @@ export default function AskPage() {
             <section className="mesh-side-panel">
               <div className="mesh-side-heading"><h2>Node responses</h2><span>{response.node_results.length}</span></div>
               <ul className="mesh-node-responses">
-                {response.node_results.map((node) => <li key={node.node_id}><span className={`mesh-response-icon ${node.status === 'ok' ? 'good' : 'bad'}`}>{node.status === 'ok' ? <CircleCheck size={15} /> : node.status.includes('UNAVAILABLE') ? <ServerOff size={15} /> : <AlertTriangle size={15} />}</span><span className="mesh-response-copy"><strong>{displayNode(node.node_id)}</strong><small>{node.status === 'ok' ? `${node.results.length} allowed · ${node.withheld.length} withheld` : node.status}</small></span></li>)}
+                {response.node_results.map((node) => <li key={node.node_id}><span className={`mesh-response-icon ${node.status === 'ok' ? 'good' : 'bad'}`}>{node.status === 'ok' ? <CircleCheck size={15} /> : node.status.includes('UNAVAILABLE') ? <ServerOff size={15} /> : <AlertTriangle size={15} />}</span><span className="mesh-response-copy"><strong>{displayNode(node.node_id)}</strong><small>{node.status === 'ok' ? `${node.results.length} allowed · ${node.withheld.length} withheld` : nodeState(node.status)}</small></span></li>)}
               </ul>
             </section>
             {response.withheld.length > 0 && <section className="mesh-side-panel withheld-panel">
