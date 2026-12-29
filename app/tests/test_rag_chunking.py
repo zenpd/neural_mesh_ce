@@ -287,3 +287,33 @@ def test_recall_of_twenty_invented_documents_improves_with_document_chunking():
 
     assert new_count == 20
     assert old_count < new_count
+
+
+def test_a_sheet_row_is_one_passage_and_a_long_row_repeats_which_row_and_which_thing():
+    short = "Sheet: Pumps | Row: 2\nName: Pump P-101\nSite: Nashik\nPressure limit: 5 bar"
+    assert chunk_document(short) == [short]
+
+    cells = [f"Setting {i:02d}: value {i} of the pump as the maker states it" for i in range(30)] + ["Remark: " + "checked often. " * 80]
+    chunks = chunk_document("Sheet: Pumps | Row: 3\nName: Pump P-102\n" + "\n".join(cells))
+    assert len(chunks) > 1 and all(len(c) <= 600 for c in chunks)
+    assert all(c.startswith("Sheet: Pumps | Row: 3\nName: Pump P-102\n") for c in chunks)
+    assert all(any(cell in c for c in chunks) for cell in cells[:-1])
+
+
+def test_no_word_is_lost_and_no_passage_is_too_long_for_odd_shapes():
+    long_header = "| " + " | ".join(f"column number {i}" for i in range(60)) + " |"
+    for body in (
+        long_header + "\n| " + " | ".join(f"v{i}" for i in range(60)) + " |\n| last | row |",
+        "Required checks:\n\nSheet: Pumps | Row: 2\nName: Pump P-101\nSite: Nashik",
+        "Alpha plan\n\nBeta plan\n\nThe text follows here.\n\nOpen points",
+    ):
+        _assert_every_word_recalled(body, chunk_document(body))
+    link = "x" * 1500
+    chunks = chunk_document(f"The link {link} opens the manual.")
+    assert all(len(c) <= 600 for c in chunks) and "".join(chunks).count("x") == 1500
+
+
+def test_every_passage_of_a_slide_names_the_slide():
+    body = "Slide 1: Restart limits\n\nMaximum pressure 12 bar\n\nStop the line above 80 degrees\n\nSlide 2: (untitled)\n\nThe shift lead signs."
+    assert chunk_document(body) == ["Slide 1: Restart limits: Maximum pressure 12 bar", "Slide 1: Restart limits: Stop the line above 80 degrees",
+                                    "Slide 2: (untitled): The shift lead signs."]

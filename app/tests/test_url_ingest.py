@@ -8,6 +8,8 @@ import re
 import socket
 import sqlite3
 import ssl
+import threading
+import time
 
 import httpx
 import numpy as np
@@ -56,7 +58,7 @@ def _mock_dns(monkeypatch: pytest.MonkeyPatch) -> None:
 def _mock_http(monkeypatch: pytest.MonkeyPatch, handler) -> None:
     _mock_dns(monkeypatch)
 
-    def make_client(hostname: str, addresses: tuple[str, ...]) -> httpx.Client:
+    def make_client(hostname: str, addresses: tuple[str, ...], deadline: float | None = None) -> httpx.Client:
         assert hostname == "docs.neuralmesh.org"
         assert addresses == (PUBLIC_IP,)
         return httpx.Client(
@@ -316,8 +318,63 @@ def test_content_encoding_is_refused(monkeypatch: pytest.MonkeyPatch):
         return _response(request, 200, "compressed", "text/html", **{"content-encoding": "gzip"})
 
     _mock_http(monkeypatch, handler)
-    with pytest.raises(uploads.UploadRefused, match="compression"):
+    with pytest.raises(uploads.UploadRefused, match="compressed"):
         url_ingest.fetch_official_url(URL)
+
+
+def test_an_answer_marked_as_not_compressed_is_read_and_a_missing_robots_file_may_be_anything(monkeypatch: pytest.MonkeyPatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return _response(request, 404, "no", "text/plain", **{"content-encoding": "gzip"})
+        return _response(request, 200, "<p>article</p>", **{"content-encoding": "identity"})
+
+    _mock_http(monkeypatch, handler)
+    assert b"article" in url_ingest.fetch_official_url(URL)[2]
+
+
+def test_words_stay_apart_and_a_nested_list_keeps_its_points():
+    markdown, _ = url_ingest.extract_url_markdown(
+        URL, "Limit 4.2<br>Stop the drive<table><tr><td><p>Seal</p><p>K2</p></td></tr></table>"
+             "<ul><li>Outer<ul><li>Inner</li></ul></li><li>Next</li></ul>")
+    assert "Limit 4.2 Stop the drive" in markdown and "| Seal K2 |" in markdown
+    assert "- Outer\n- Inner\n- Next" in markdown
+
+
+@pytest.mark.parametrize("address", ["224.0.0.1", "64:ff9b::7f00:1", "64:ff9b::a00:7", "::ffff:127.0.0.1"])
+def test_multicast_and_translated_private_addresses_are_refused(monkeypatch: pytest.MonkeyPatch, address: str):
+    monkeypatch.setattr(url_ingest.socket, "getaddrinfo",
+                        lambda *args, **kwargs: [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (address, 443))])
+    with pytest.raises(uploads.UploadRefused, match="non-public address"):
+        url_ingest.validate_official_url(URL)
+
+
+def test_a_site_that_sends_its_headers_byte_by_byte_is_left_at_the_deadline(monkeypatch: pytest.MonkeyPatch):
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    port = server.getsockname()[1]
+
+    def drip():
+        connection, _ = server.accept()
+        connection.recv(2000)
+        try:
+            for byte in b"HTTP/1.1 200 OK\r\nX-Slow: " + b"a" * 30:
+                connection.send(bytes([byte]))
+                time.sleep(0.1)
+        except OSError:
+            pass
+        finally:
+            connection.close()
+
+    threading.Thread(target=drip, daemon=True).start()
+    # a local stand-in for a public site: the address check is left out, the connection is the real one
+    monkeypatch.setattr(url_ingest, "_validate_and_resolve",
+                        lambda url, deadline=None: (f"http://docs.neuralmesh.org:{port}/", "docs.neuralmesh.org", ("127.0.0.1",)))
+    started = time.monotonic()
+    with pytest.raises(uploads.UploadRefused, match="within 60 seconds"):
+        url_ingest._fetch_once(URL, started + 0.5)
+    assert time.monotonic() - started < 2
+    server.close()
 
 
 def test_redirect_to_forbidden_same_origin_page_is_refused(monkeypatch: pytest.MonkeyPatch):
@@ -349,20 +406,19 @@ def test_international_domain_is_refused():
         url_ingest.validate_official_url("https://faß.de/page")
 
 
-def test_proxy_label_names_proxy_without_credentials(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("HTTPS_PROXY", "https://user:secret@proxy.corp.example:8443")
-    assert url_ingest._proxy_label() == "proxy.corp.example:8443"
-
-
-def test_proxy_failure_refusal_names_proxy(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("HTTPS_PROXY", "https://proxy.corp.example:8443")
+@pytest.mark.parametrize("proxy", ["https://user:secret@proxy.corp.example:8443", "http://user:se/cret@proxy.corp.example:8080",
+                                   "http://user:se#cret@proxy.corp.example:8080"])
+def test_the_refusal_says_the_proxy_is_not_used_and_shows_nothing_of_its_address(monkeypatch: pytest.MonkeyPatch, proxy: str):
+    monkeypatch.setenv("HTTPS_PROXY", proxy)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("proxy failed", request=request)
+        raise httpx.ConnectError("no route", request=request)
 
     _mock_http(monkeypatch, handler)
-    with pytest.raises(uploads.UploadRefused, match=r"proxy\.corp\.example:8443"):
+    with pytest.raises(uploads.UploadRefused, match=r"read without it") as refused:
         url_ingest.fetch_official_url(URL)
+    assert "HTTPS_PROXY" in str(refused.value)
+    assert not any(part in str(refused.value) for part in ("user:", "secret", "cret", "proxy.corp"))
 
 
 def test_read_response_honours_the_whole_fetch_deadline(monkeypatch: pytest.MonkeyPatch):

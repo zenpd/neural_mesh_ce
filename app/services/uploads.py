@@ -24,7 +24,7 @@ import os
 import re
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +78,35 @@ _LIST_MARK = re.compile(r"^[ \t]*[-*+][ \t]+", re.M)
 
 class UploadRefused(Exception):
     """The upload was not kept. The message says why in plain words."""
+
+
+def _cell_text(value: Any, number_format: str = "General") -> str:
+    """A cell of a sheet as its reader sees it: a date without an empty time, a percentage as one, a number with the
+    currency or unit of its format, and without the last digits that only the binary form of a fraction has."""
+    if value is None:
+        return ""
+    if isinstance(value, datetime):
+        return value.date().isoformat() if value.time() == datetime.min.time() else value.isoformat(sep=" ")
+    if isinstance(value, timedelta):
+        minutes, seconds = divmod(int(value.total_seconds()), 60)
+        return f"{minutes // 60}:{minutes % 60:02d}:{seconds:02d}"
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return " ".join(str(value).split())
+    shown = number_format.split(";")[0]  # the part for positive numbers
+    percent = "%" in re.sub(r'"[^"]*"|\\.', "", shown)
+    number = value * 100 if percent else value
+    text = str(int(number)) if float(number).is_integer() else format(number, ".15g")
+    if percent:
+        return text + "%"
+    digit = re.search(r"[0#?]", shown)
+    if digit:
+        for unit in re.finditer(r'\[\$([^\]\-]+)[^\]]*\]|"([^"]*)"|([$\u20ac\u00a3\u20b9\u00a5])', shown):
+            word = next((g for g in unit.groups() if g), "").strip()
+            if any(c.isalnum() or c in "$\u20ac\u00a3\u20b9\u00a5" for c in word):
+                text = f"{word} {text}" if unit.start() < digit.start() else f"{text} {word}"
+    return text
 
 
 def extract_text(filename: str, data: bytes) -> tuple[str, str]:
@@ -161,7 +190,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                 if slide._element.get("show") == "0":
                     continue
                 title_shape = slide.shapes.title
-                title = title_shape.text.strip() if title_shape is not None else ""
+                title = " ".join(title_shape.text.split()) if title_shape is not None else ""  # one line, also with a line break in it
                 if title:
                     actual_text_chars += len(title)
                 parts.append(f"Slide {slide_number}: {title or '(untitled)'}")
@@ -188,13 +217,6 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
             extracted_chars = 0
             processed_rows = 0
 
-            def excel_text(value: Any) -> str:
-                if value is None:
-                    return ""
-                if hasattr(value, "isoformat"):
-                    return value.isoformat()
-                return " ".join(str(value).split())
-
             def trim_empty(values: list[str]) -> list[str]:
                 while values and not values[-1]:
                     values.pop()
@@ -209,6 +231,16 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                     )
                 parts.append(part)
                 extracted_chars += block_chars
+
+            def column_names(row: list[str]) -> list[str]:
+                return [value or f"Column {index + 1}" for index, value in enumerate(row)]
+
+            def append_row(number: int, values: list[str], headers: list[str]) -> bool:
+                headers.extend(f"Column {index + 1}" for index in range(len(headers), len(values)))
+                cells = "\n".join(f"{header}: {value}" for header, value in zip(headers, values) if value)
+                if cells:
+                    append_excel_part(f"Sheet: {sheet_name} | Row: {number}\n{cells}")
+                return bool(cells)
 
             visible_sheet_names: set[str] = set()
             try:
@@ -240,10 +272,9 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                 if formula_sheet is not None:
                     formula_sheet.reset_dimensions()
                 headers = None
-                heading = None
+                lead: list[tuple[int, list[str]]] = []  # rows of one cell before the table: its title lines, or a table of one column
                 header_row_number = None
                 data_seen = False
-                decision_made = False
                 sheet_name = " ".join(worksheet.title.split())
 
                 vertical_merges: dict[int, list[tuple[int, int]]] = {}
@@ -281,7 +312,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                                 if formula_value is None:
                                     formula_value = ""
                             value = formula_value
-                        values.append(excel_text(value))
+                        values.append(_cell_text(value, getattr(formula_cell, "number_format", None) or "General"))
 
                     values = trim_empty(values)
 
@@ -308,49 +339,32 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                             f"The Excel workbook exceeds the {EXCEL_MAX_ROWS:,}-row processing limit."
                         )
 
-                    if headers is None and not decision_made:
-                        if heading is None:
-                            heading = (row_number, values)
-                            continue
-                        if len(heading[1]) == 1 and len(values) >= 2:
-                            append_excel_part(
-                                f"Sheet: {sheet_name} | Row: {heading[0]}\n{heading[1][0]}"
-                            )
-                            headers = [value or f"Column {index + 1}" for index, value in enumerate(values)]
-                            header_row_number = row_number
-                            decision_made = True
-                            continue
-                        headers = [value or f"Column {index + 1}" for index, value in enumerate(heading[1])]
-                        header_row_number = heading[0]
-                        decision_made = True
-                        heading = None
+                    if headers is None:
+                        if len(values) == 1 and len(lead) < 5:
+                            lead.append((row_number, values))
+                        elif len(values) >= 2 and all(len(row) == 1 for _, row in lead):
+                            for number, row in lead:
+                                append_excel_part(f"Sheet: {sheet_name} | Row: {number}\n{row[0]}")
+                            headers, header_row_number = column_names(values), row_number
+                        else:  # more single cells than a title has: a table of one column, under its first cell
+                            header_row_number, headers = lead[0][0], column_names(lead[0][1])
+                            for number, row in [*lead[1:], (row_number, values)]:
+                                data_seen = append_row(number, row, headers) or data_seen
+                        continue
+                    data_seen = append_row(row_number, values, headers) or data_seen
 
-                    if len(values) > len(headers):
-                        headers.extend(f"Column {index + 1}" for index in range(len(headers), len(values)))
-                    values.extend([""] * (len(headers) - len(values)))
-                    cells = "\n".join(
-                        f"{header}: {value}"
-                        for header, value in zip(headers, values)
-                        if value
-                    )
-                    if cells:
-                        append_excel_part(f"Sheet: {sheet_name} | Row: {row_number}\n{cells}")
-                        data_seen = True
-
+                if headers is None and len(lead) > 1:  # a short table of one column
+                    header_row_number, headers = lead[0][0], column_names(lead[0][1])
+                    for number, row in lead[1:]:
+                        data_seen = append_row(number, row, headers) or data_seen
                 if not data_seen:
-                    if heading is not None:
-                        header_values = heading[1]
-                        header_row = heading[0]
-                        header_text = "\n".join(header_values)
-                        append_excel_part(f"Sheet: {sheet_name} | Row: {header_row}\n{header_text}")
-                    elif headers is not None and header_row_number is not None:
-                        header_text = "\n".join(
-                            value for value in headers if value and not value.startswith("Column ")
-                        )
+                    only = lead[0] if headers is None and lead else None
+                    if only:
+                        append_excel_part(f"Sheet: {sheet_name} | Row: {only[0]}\n{only[1][0]}")
+                    elif headers is not None:
+                        header_text = "\n".join(value for value in headers if value and not value.startswith("Column "))
                         if header_text:
-                            append_excel_part(
-                                f"Sheet: {sheet_name} | Row: {header_row_number}\n{header_text}"
-                            )
+                            append_excel_part(f"Sheet: {sheet_name} | Row: {header_row_number}\n{header_text}")
             text = "\n\n".join(parts)
         except UploadRefused:
             raise
@@ -999,10 +1013,8 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     if kind == "other":
         document["kind_label"] = kind_label
     matches = concepts_in(rt, text, document["tags"])
-    if not document["tags"]:  # empty: the concepts the text names, in the order it names them
-        document["tags"] = upload_suggest.tags_of(upload_suggest.ordered_concepts(rt, text, matches))
-        if not document["tags"]:  # it names no known concept: the topics of its area, its title and its headings
-            document["tags"] = upload_suggest.fallback_tags(rt, node, dp["domain"], resolved_title, text, headings_of(data, fmt))
+    if not document["tags"]:
+        document["tags"] = upload_suggest.tags_for(rt, resolved_title, data, text, fmt, matches)
     if matches:
         document["concepts"] = list(matches)
     matched_topics = topics_in(rt, node, dp["domain"], text, document["tags"])
@@ -1098,7 +1110,7 @@ def suggest(rt: Any, filename: str, data: bytes, node: str | None = None, code: 
     earlier: dict[str, dict] = {}  # the closest kept input of each company. The form asks about the one of the company chosen in it
     for found in upload_versions.earlier_versions(name, title, hashlib.sha256(data).hexdigest(), normalized_text_sha256(text), graph["id"]):
         earlier.setdefault(found["node_id"], found)
-    tags = [packgen._tag(c["label"]) for c in concepts][: us.MAX_TAGS] or us.fallback_tags(rt, node, dp.get("domain"), title, text, headings_of(data, fmt))
+    tags = [packgen._tag(c["label"]) for c in concepts][: us.MAX_TAGS] or us.fallback_tags(title, text, fmt, headings_of(data, fmt))
     return {"title": title, "tags": tags, "kind": kind, "concepts": concepts,
             "graph": graph, "decided_by": "model" if model else "code", "candidates": candidates,
             "graph_candidates": [{"id": g["id"], "name": g["name"], "closeness": g["closeness"]} for g in graphs], "format": fmt, "chars": len(text),

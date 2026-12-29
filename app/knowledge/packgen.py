@@ -323,6 +323,27 @@ def chunk_text(body: str, size: int = 600) -> list[str]:
     return out
 
 
+_ROW_TITLE = re.compile(r"Sheet: .+ \| Row: \d+")
+_FIELD_LINE = re.compile(r"(?!(?:section|chapter|part|appendix)\b)[^:]{1,60}:\s+\S", re.I)
+
+
+def heading_of(line: str) -> str | None:
+    """The words of a line that reads like a heading, None for any other line. The passages and the tags use this one
+    rule. A marked heading (#) is one. An unmarked line is none when it reads like a sentence, a list item, a table row
+    or a "field: value" line."""
+    marked = re.match(r"^\s{0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$", line)
+    text = (marked.group(1) if marked else line).strip()
+    if not 3 <= len(text) <= 100:
+        return None
+    if marked:
+        return text
+    if text[-1] in ".?!,;" or " | " in text or text.startswith("|") or text[0].islower() or len(text.split()) > 12:
+        return None
+    if re.match(r"(?:[-*+\u2022]|\d+[.)])\s+", text) or _FIELD_LINE.match(text):
+        return None
+    return text
+
+
 def chunk_document(body: str, size: int = 600) -> list[str]:
     """Split an uploaded document without separating its section headings, lists, or table rows from their context."""
     if size < 1:
@@ -344,17 +365,17 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
         return lines[0]
 
     def is_list(lines: list[str]) -> bool:
-        return len(lines) >= 2 and table_rows(lines) is None
+        return len(lines) >= 2 and table_rows(lines) is None and not _ROW_TITLE.fullmatch(lines[0])
+
+    # a slide deck names its slides: only those lines are headings, so every passage of a slide says which slide it is
+    deck = bool(blocks) and re.match(r"Slide \d+: ", blocks[0]) is not None
 
     def is_heading_candidate(lines: list[str]) -> str | None:
         if len(lines) != 1:
             return None
-        heading = re.sub(r"^\s{0,3}#{1,6}\s+", "", lines[0]).strip()
-        if not 3 <= len(heading) <= 100 or heading[-1] in ".?!,;":
-            return None
-        if " | " in heading or heading.startswith("|") or re.match(r"(?:[-*+]|\d+[.)])\s+", heading):
-            return None
-        return heading
+        if deck:
+            return lines[0] if re.match(r"Slide \d+: ", lines[0]) and len(lines[0]) <= 100 else None
+        return heading_of(lines[0])
 
     candidates = []
     for index, lines in enumerate(lines_by_block):
@@ -377,7 +398,8 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
         return f"{heading}: "
 
     def split_at_words(text: str, budget: int) -> list[str]:
-        words = text.split()
+        # a word longer than a passage (a long link, a line of code) is cut where the passage ends
+        words = [word[at:at + budget] for word in text.split() for at in range(0, len(word), budget)]
         chunks: list[str] = []
         current = ""
         for word in words:
@@ -437,6 +459,8 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
 
     def table_chunks(rows: list[str], prefix: str) -> list[str]:
         header = rows[0]
+        if len(prefix) + len(header) > size // 2:  # too long to repeat: it is a row like the others
+            return list_chunks(rows, prefix, None)
         base = f"{prefix}{header}"
         chunks: list[str] = []
         current = base
@@ -454,6 +478,22 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
             chunks.append(current)
         return chunks
 
+    def row_chunks(lines: list[str], prefix: str) -> list[str]:
+        """One row of a sheet: one passage, or cut between its cells. Every part names the sheet and row, and the first
+        cell, which says which thing the row is about."""
+        title, cells = prefix + lines[0], lines[1:]
+        subject = cells[0] if len(cells) > 1 and len(cells[0]) <= size // 4 else ""
+        again = f"{title}\n{subject}" if subject else title
+        chunks: list[str] = []
+        current = title
+        for piece in (p for cell in cells for p in split_line(cell, max(1, size - len(again) - 1))):
+            if current not in (title, again) and len(current) + 1 + len(piece) > size:
+                chunks.append(current)
+                current = again
+            current = f"{current}\n{piece}"
+        chunks.append(current)
+        return chunks
+
     out: list[str] = []
     active_heading: str | None = None
     heading_used = False
@@ -468,16 +508,15 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
             heading_used = False
             continue
 
+        if deck and re.match(r"Slide \d+: ", lines[0]):  # a slide with too long a title: not under the slide before
+            if active_heading and not heading_used:
+                out.append(active_heading)
+            active_heading = None
         prefix = heading_prefix(active_heading)
         if active_heading:
             heading_used = True
-        excel_header = re.match(r"^Sheet: .+ \| Row: \d+$", lines[0]) if lines else None
-        if excel_header:
-            header = lines[0]
-            budget = max(1, size - len(f"{prefix}{header}\n"))
-            for line in lines[1:]:
-                parts = split_line(line, budget) if len(line) > budget else [line]
-                out.extend(f"{prefix}{header}\n{part}" for part in parts)
+        if _ROW_TITLE.fullmatch(lines[0]):
+            out.extend(row_chunks(lines, prefix))
             continue
         rows = table_rows(lines)
         if rows:

@@ -18,6 +18,7 @@ _FALLBACK_STOPWORDS = frozenset({
 _FALLBACK_GENERIC = frozenset({
     "application", "copy", "data", "document", "draft", "file", "form", "guide", "manual", "note", "overview",
     "policy", "process", "procedure", "report", "sheet", "slide", "summary", "update",
+    "appendix", "chapter", "contents", "details", "general", "introduction", "notes", "purpose", "scope", "section", "untitled",
 })
 
 
@@ -119,54 +120,54 @@ def tags_of(concepts: list[dict[str, Any]]) -> list[str]:
     return [packgen._tag(c["label"]) for c in concepts if c.get("strong")][:MAX_TAGS]
 
 
-def fallback_tags(rt: Any, node: str | None, domain: str | None, title: str, text: str,
-                  headings_text: str | None = None) -> list[str]:
-    """Make specific, multi-word tags from matching company topics and document headings without a model call."""
+def headings_in(text: str, fmt: str) -> list[str]:
+    """The headings of a file. A sheet is named by its sheet, a slide by its title, and a table or a list of fields has
+    none. In other files a heading is a line that packgen.heading_of takes and that stands alone as a block, is marked
+    with #, or is a short line above a running line (the text of a PDF has no empty lines)."""
     from knowledge import packgen
-    from services.uploads import topics_in
+    if fmt == "excel":
+        return [n for n in dict.fromkeys(re.findall(r"^Sheet: (.+) \| Row: \d+$", text, re.M)) if not re.fullmatch(r"(?i)sheet\s*\d*", n)]
+    if fmt == "powerpoint":
+        return [t for t in re.findall(r"^Slide \d+: (.+)$", text, re.M) if t != "(untitled)"]
+    if fmt in ("csv", "json"):
+        return []
+    found = []
+    for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n")):
+        lines = [line.strip() for line in block.split("\n") if line.strip()]
+        widest = max(map(len, lines), default=0)
+        for i, line in enumerate(lines):
+            numbered = re.sub(r"^(?:(?:section|chapter|part|appendix)\s+[\w.-]+[:.)-]\s*|(?:\d+(?:\.\d+)+|\d+[.)])\s+)", "", line, flags=re.I)
+            heading = packgen.heading_of(numbered)
+            follows = lines[i + 1] if i + 1 < len(lines) else ""
+            if heading and (len(lines) == 1 or line.startswith("#")
+                            or (widest >= 40 and len(line) <= 0.6 * widest < len(follows) and not follows[0].islower())):
+                found.append(heading)
+    return found
 
-    graph = rt.mesh.graph
-    domains = [domain] if domain else sorted({
-        str(data["domain"]) for _, data in graph.nodes(data=True)
-        if node and data.get("type") == "Topic" and data.get("subsidiary") == node and data.get("domain")
-    })
-    topic_ids = sorted({
-        topic_id
-        for topic_domain in domains
-        for topic_id in topics_in(rt, node or "", topic_domain, text)
-    })
-    sources = [str(graph.nodes[topic_id].get("label") or "") for topic_id in topic_ids]
-    sources.append(title)
 
-    headings: list[str] = []
-    for line in (headings_text or text).splitlines():
-        candidate = line.strip()
-        markdown = re.match(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", candidate)
-        if markdown:
-            headings.append(markdown.group(1))
-            continue
-        candidate = re.sub(r"^\s*(?:(?:section|chapter|part|appendix)\s+[\w.-]+[:.)-]?\s*|\d+(?:\.\d+)*[.)]?\s+)", "", candidate, flags=re.I)
-        words = re.findall(r"[A-Za-z0-9]+", candidate)
-        if candidate and len(words) <= 12 and not candidate.endswith((".", "!", "?", ";")) and (
-            candidate.isupper() or len(words) <= 8
-        ):
-            headings.append(candidate)
-    sources.extend(headings)
+def fallback_tags(title: str, text: str, fmt: str, marked: str | None = None) -> list[str]:
+    """The tags of a file that names no known concept, without a model call: its title, then its headings. ``marked``
+    is the file as written, where headings carry their marks."""
+    from knowledge import packgen
 
     tags: list[str] = []
-    for source in sources:
+    for source in [title, *headings_in(marked or text, fmt)]:
         words = [
             word.lower() for word in re.findall(r"[A-Za-z0-9]+", source)
             if len(word) >= 3 and word.lower() not in _FALLBACK_STOPWORDS and word.lower() not in _FALLBACK_GENERIC
         ]
-        if len(words) < 2:
-            continue
         tag = packgen._tag(" ".join(words[:8]))
-        if tag and tag not in tags:
+        if re.search(r"[a-z]", tag) and tag not in tags:
             tags.append(tag)
-            if len(tags) == MAX_TAGS:
-                break
-    return tags
+    return tags[:MAX_TAGS]
+
+
+def tags_for(rt: Any, title: str, data: bytes, text: str, fmt: str, matches: dict[str, str] | None = None) -> list[str]:
+    """The tags of a file whose tags nobody typed: the same for the fields on the page, the table of a folder and the
+    upload itself."""
+    from services.uploads import concepts_in, headings_of
+    concepts = ordered_concepts(rt, text, concepts_in(rt, text) if matches is None else matches)
+    return tags_of(concepts) or fallback_tags(title, text, fmt, headings_of(data, fmt))
 
 
 def graph_for(concept_ids: set[str], title: str, records: list[tuple[str, dict]], graph_ref) -> dict[str, Any]:

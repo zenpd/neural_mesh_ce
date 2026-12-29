@@ -8,7 +8,7 @@ import os
 import sqlite3
 from io import BytesIO
 from zipfile import ZipFile, ZIP_DEFLATED
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,6 +19,7 @@ from api.auth import issue_poc_token
 from api.main import app
 from api.routers import mesh as mesh_router
 from mcp_nodes.auth import CallerContext
+from mcp_nodes.search import search_node
 from mcp_nodes.server import export_graph_node, load_node_config
 from tests.mesh_harness import build_mesh
 
@@ -1032,6 +1033,67 @@ def test_the_form_is_filled_from_the_file_and_nothing_is_kept(mesh):
     assert client.post("/api/v1/mesh/uploads/suggest", files=files, headers=_headers("ceat")).status_code == 403
 
 
+def test_a_question_about_one_cell_finds_the_row_of_that_thing(mesh):
+    """A register of 40 rows. A passage is a whole row, so the passage with the value also says which pump it is."""
+    from openpyxl import Workbook
+    from services import uploads
+
+    liquids = ["Coolant", "Latex", "Boiler", "Solvent", "Vacuum", "Hydraulic", "Slurry", "Condensate"]
+    duties = ["feed", "return", "transfer", "dosing", "booster"]
+    names = [f"{liquid} {duty} pump" for duty in duties for liquid in liquids]
+    sites = ["Nashik", "Halol", "Nagpur", "Ambernath", "Chennai"]
+    book = Workbook()
+    book.active.title = "Pumps"
+    book.active.append(["Name", "Site", "Pressure limit", "Seal type", "Service interval", "Owner"])
+    for i, name in enumerate(names):
+        book.active.append([name, sites[i % 5], f"{i + 4} bar", f"K{i}-seal", f"{10 * i + 100} hours", f"Fitter team {i}"])
+    stream = BytesIO()
+    book.save(stream)
+    saved = uploads.add_upload(mesh, {"company": "CEAT"}, "ceat", "O-01", "note", "", "pump_register.xlsx", stream.getvalue(), synthetic=True)
+    config = load_node_config("ceat", DATA)
+    caller = CallerContext("row-test", "CEAT", frozenset({"group_user"}), "problem_solving")
+    for question, name, cell in [
+        ("What is the pressure limit of Coolant feed pump?", "Coolant feed pump", "Pressure limit: 4 bar"),
+        ("Which seal type does Slurry return pump use?", "Slurry return pump", "Seal type: K14-seal"),
+        ("What is the service interval of Vacuum transfer pump?", "Vacuum transfer pump", "Service interval: 300 hours"),
+        ("Who owns the Latex dosing pump?", "Latex dosing pump", "Owner: Fitter team 25"),
+        ("At which site is the Condensate booster pump?", "Condensate booster pump", "Site: Chennai"),
+    ]:
+        first = search_node(config, caller, question, "problem_solving")["results"][0]
+        assert first["doc_id"].startswith(saved["document"]["id"] + "#"), question
+        assert f"Name: {name}\n" in first["text"] and cell in first["text"], question
+
+
+def test_tags_come_from_the_title_and_real_headings_and_are_the_same_on_every_path(mesh):
+    from openpyxl import Workbook
+    from services import upload_suggest, uploads
+
+    book = Workbook()
+    book.active.title = "Gaskets"
+    book.active.append(["Name", "Site"])
+    book.active.append(["Gasket 1", "Nashik"])
+    stream = BytesIO()
+    book.save(stream)
+    drill = pdf_bytes("Ladder inspection round", "Every workshop checks its ladders twice a year and the storekeeper",
+                      "writes down which ones carry a red tag and are kept apart from", "the others until they are repaired or thrown away",
+                      "Damaged rungs", "A ladder with a bent or loose rung is taken out of use on the same", "day and tagged")
+    cases = {
+        "gasket_register_2026.xlsx": (stream.getvalue(), ["gasket-register-2026", "gaskets"]),
+        "ladders.pdf": (drill, ["ladder-inspection-round", "damaged-rungs"]),
+        "kiln_list.csv": (b"kiln,site,checked on\nKiln 4,Nashik,2026-10-02\nKiln 5,Halol,2026-11-12\n", ["kiln-list"]),
+        "kiln_five.json": (b'{"site": "Halol", "kiln": "Kiln 5", "heat": "80 degrees", "gas": "12 bar"}', ["kiln-five"]),
+    }
+    for name, (data, expected) in cases.items():
+        text, fmt = uploads.extract_text(name, data)
+        title = upload_suggest.title_of(name, text, fmt)
+        shown = uploads.suggest(mesh, name, data, "ceat", None)["tags"]
+        assert shown == expected == upload_suggest.tags_for(mesh, title, data, text, fmt), name
+        kept = TestClient(app).post("/api/v1/mesh/uploads", data={"node_id": "ceat", "datapoint": "E-03", "tags": "", "graph_name": name},
+                                    files={"file": (name, data, "application/octet-stream")}, headers=ADMIN)
+        assert kept.status_code == 201, kept.text
+        assert kept.json()["document"]["tags"] == expected, name
+
+
 def test_a_title_comes_from_the_heading_a_json_title_or_the_file_name():
     from services.upload_suggest import title_of
     assert title_of("x.md", "Plant 3 audit\n\nText.", "markdown") == "Plant 3 audit"
@@ -1226,32 +1288,34 @@ def test_picture_only_powerpoint_is_rejected_but_text_powerpoint_is_preserved():
     assert "This slide contains enough real text" in extracted
 
 
+def pdf_bytes(*lines: str) -> bytes:
+    """A one-page PDF written by hand: the lines as text, or without any line one small picture, as a scan has."""
+    if lines:
+        drawn = "BT /F1 12 Tf 60 780 Td " + " 0 -22 Td ".join(f"({line}) Tj" for line in lines) + " ET"
+        extra = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        resources = "<< /Font << /F1 5 0 R >> >>"
+    else:
+        drawn = "q 80 0 0 80 100 600 cm /Im1 Do Q"
+        extra = "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n0\nendstream"
+        resources = "<< /XObject << /Im1 5 0 R >> >>"
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+               f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources {resources} >>",
+               f"<< /Length {len(drawn)} >>\nstream\n{drawn}\nendstream", extra]
+    out, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n".encode("latin-1")
+    table = "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+    return out + f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n{table}trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{len(out)}\n%%EOF\n".encode()
+
+
 def test_scanned_pdf_is_rejected_and_text_pdf_is_preserved():
-    from PIL import Image
-    from reportlab.lib.pagesizes import letter
-    from reportlab.lib.utils import ImageReader
-    from reportlab.pdfgen import canvas
     from services.uploads import UploadRefused, extract_text
 
-    image_stream = BytesIO()
-    Image.new("RGB", (8, 8), color="white").save(image_stream, format="PNG")
-    scanned_pdf = BytesIO()
-    scanned_canvas = canvas.Canvas(scanned_pdf, pagesize=letter)
-    scanned_canvas.drawImage(ImageReader(BytesIO(image_stream.getvalue())), 100, 600, width=80, height=80)
-    scanned_canvas.save()
+    with pytest.raises(UploadRefused, match="^This PDF holds only images, so no text could be read\\.$"):
+        extract_text("scanned.pdf", pdf_bytes())
 
-    with pytest.raises(
-        UploadRefused,
-        match="^This PDF holds only images, so no text could be read\\.$",
-    ):
-        extract_text("scanned.pdf", scanned_pdf.getvalue())
-
-    text_pdf = BytesIO()
-    text_canvas = canvas.Canvas(text_pdf, pagesize=letter)
-    text_canvas.drawString(72, 720, "This normal PDF contains enough extractable text to remain supported.")
-    text_canvas.save()
-
-    extracted, fmt = extract_text("text.pdf", text_pdf.getvalue())
+    extracted, fmt = extract_text("text.pdf", pdf_bytes("This normal PDF contains enough extractable text to remain supported."))
     assert fmt == "pdf"
     assert "normal PDF contains enough extractable text" in extracted
 
@@ -1603,3 +1667,28 @@ def test_new_concepts_get_specific_fallback_tags_from_topics_titles_and_headings
         assert all(len(tag.split("-")) >= 2 for tag in tags)
         assert not any(tag in {"report", "policy", "process", "data", "note", "document", "file", "guide", "manual"} for tag in tags)
     assert topic_id in response.json()["document"]["topics"]
+
+
+def test_excel_cells_read_as_the_sheet_shows_them_and_title_rows_name_no_column():
+    from openpyxl import Workbook
+    from services.uploads import extract_text
+
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "Plan"
+    sheet.append(["Maintenance schedule"])
+    sheet.append(["Plant 2, Nashik"])
+    sheet.append(["Machine", "Due on", "Load", "Cost", "Stroke"])
+    sheet.append(["Mixer 4", date(2026, 10, 2), 0.25, 1234.5, 0.1 + 0.2])
+    sheet["C4"].number_format = "0%"
+    sheet["D4"].number_format = '"Rs" #,##0.00'
+    tools = book.create_sheet("Tools")
+    for value in ("Tool", "Torque wrench", "Feeler gauge"):
+        tools.append([value])
+    stream = BytesIO()
+    book.save(stream)
+
+    text, _ = extract_text("plan.xlsx", stream.getvalue())
+    assert "Machine: Mixer 4\nDue on: 2026-10-02\nLoad: 25%\nCost: Rs 1234.5\nStroke: 0.3" in text
+    assert "Maintenance schedule:" not in text and "Plant 2, Nashik" in text
+    assert "Tool: Torque wrench" in text and "Tool: Feeler gauge" in text
