@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import ipaddress
+import concurrent.futures
 import os
 import re
 import socket
 import ssl
+import time
 import unicodedata
 from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
@@ -26,6 +28,8 @@ _BLOCK_TAGS = {"p", "blockquote", "pre", "ul", "ol", "table", *(f"h{i}" for i in
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 _GATE_MARKERS = ("cf-turnstile", "g-recaptcha", "hcaptcha")
 _LOGIN_MARKERS = ("sign in to continue", "log in to continue", "login required", "subscribe to continue")
+_MAX_TAG_DEPTH = 200
+_FETCH_SECONDS = 60.0
 
 
 def _ssl_verify() -> ssl.SSLContext | str:
@@ -56,6 +60,20 @@ class _TreeParser(HTMLParser):
         self.stack = [self.root]
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        closing = {
+            "li": {"li", "p"},
+            "p": {"p"},
+            "tr": {"tr"},
+            "td": {"td", "th"},
+            "th": {"td", "th"},
+        }.get(tag)
+        if closing:
+            for index in range(len(self.stack) - 1, 0, -1):
+                if self.stack[index].tag in closing:
+                    del self.stack[index:]
+                    break
+        if len(self.stack) >= _MAX_TAG_DEPTH:
+            raise uploads.UploadRefused("The webpage is nested too deeply to be read.")
         element = _Element(tag, attrs)
         self.stack[-1].children.append(element)
         if tag not in self._VOID_TAGS:
@@ -77,7 +95,21 @@ class _TreeParser(HTMLParser):
 def _plain(element: _Element, omitted: frozenset[str] = frozenset()) -> str:
     if element.tag in _STRIPPED_TAGS or element.tag == "title" or element.tag in omitted:
         return ""
-    return "".join(child if isinstance(child, str) else _plain(child, omitted) for child in element.children)
+    out = [" "] if element.tag in {"div", "li", "tr", "td", "section", "dt", "dd"} else []
+    for child in element.children:
+        if isinstance(child, str):
+            out.append(child)
+        else:
+            if child.tag == "br":
+                out.append(" ")
+            elif child.tag in {"div", "li", "tr", "td", "section", "dt", "dd"}:
+                out.append(" ")
+            out.append(_plain(child, omitted))
+            if child.tag in {"div", "li", "tr", "td", "section", "dt", "dd"}:
+                out.append(" ")
+    if element.tag in {"div", "li", "tr", "td", "section", "dt", "dd"}:
+        out.append(" ")
+    return "".join(out)
 
 
 def _normalized_text(element: _Element, omitted: frozenset[str] = frozenset()) -> str:
@@ -196,36 +228,45 @@ def _slug(value: str) -> str:
     return (slug[:80].rstrip("-") or "website")
 
 
-def extract_url_markdown(url: str, html_or_text: str) -> tuple[str, str]:
+def extract_url_markdown(url: str, html_or_text: str, plain_text: bool = False) -> tuple[str, str]:
     """Return Markdown and a safe ``.md`` filename for a fetched HTML or text page."""
-    parser = _TreeParser()
-    parser.feed(html_or_text)
-    parser.close()
+    try:
+        if plain_text:
+            parsed = urlsplit(url)
+            fallback = unquote(parsed.path.rsplit("/", 1)[-1]).rsplit(".", 1)[0] or parsed.hostname or "website"
+            return html_or_text, f"{_slug(fallback)}.md"
+        parser = _TreeParser()
+        parser.feed(html_or_text)
+        parser.close()
 
-    def find_title(node: _Element) -> str:
-        if node.tag == "title":
-            return " ".join(
-                "".join(child if isinstance(child, str) else _plain(child) for child in node.children).split()
-            )
-        for child in node.children:
-            if isinstance(child, _Element) and child.tag not in _STRIPPED_TAGS:
-                found = find_title(child)
-                if found:
-                    return found
-        return ""
+        def find_title(node: _Element) -> str:
+            if node.tag == "title":
+                return " ".join(
+                    "".join(child if isinstance(child, str) else _plain(child) for child in node.children).split()
+                )
+            for child in node.children:
+                if isinstance(child, _Element) and child.tag not in _STRIPPED_TAGS:
+                    found = find_title(child)
+                    if found:
+                        return found
+            return ""
 
-    title = find_title(parser.root)
-    blocks = _markdown_blocks(parser.root)
-    if title:
-        blocks.insert(0, f"# {title}")
-    markdown = "\n\n".join(blocks).strip()
+        title = find_title(parser.root)
+        blocks = _markdown_blocks(parser.root)
+        if title:
+            blocks.insert(0, f"# {title}")
+        markdown = "\n\n".join(blocks).strip()
 
-    parsed = urlsplit(url)
-    fallback = unquote(parsed.path.rsplit("/", 1)[-1]).rsplit(".", 1)[0] or parsed.hostname or "website"
-    return markdown, f"{_slug(title or fallback)}.md"
+        parsed = urlsplit(url)
+        fallback = unquote(parsed.path.rsplit("/", 1)[-1]).rsplit(".", 1)[0] or parsed.hostname or "website"
+        return markdown, f"{_slug(title or fallback)}.md"
+    except RecursionError as exc:
+        raise uploads.UploadRefused("The webpage is nested too deeply to be read.") from exc
 
 
 def _domain_name(host: str) -> str:
+    if not host.isascii():
+        raise uploads.UploadRefused("International domain names are not accepted. Use a plain ASCII domain.")
     try:
         normalized = host.rstrip(".").encode("idna").decode("ascii").lower()
     except UnicodeError as exc:
@@ -252,7 +293,23 @@ def _domain_name(host: str) -> str:
     return normalized
 
 
-def _validate_and_resolve(url: str) -> tuple[str, str, tuple[str, ...]]:
+def _resolve_dns(hostname: str, port: int, deadline: float | None = None) -> list[tuple[Any, ...]]:
+    if deadline is None:
+        return socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise uploads.UploadRefused("The website could not be read within 60 seconds.")
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(socket.getaddrinfo, hostname, port, type=socket.SOCK_STREAM)
+    try:
+        return future.result(timeout=remaining)
+    except concurrent.futures.TimeoutError as exc:
+        raise uploads.UploadRefused("The website could not be read within 60 seconds.") from exc
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
+def _validate_and_resolve(url: str, deadline: float | None = None) -> tuple[str, str, tuple[str, ...]]:
     if not isinstance(url, str) or not url.strip() or any(ord(char) <= 32 or ord(char) == 127 for char in url):
         raise uploads.UploadRefused("Enter a valid HTTPS website URL.")
     try:
@@ -281,7 +338,7 @@ def _validate_and_resolve(url: str) -> tuple[str, str, tuple[str, ...]]:
             raise uploads.UploadRefused("This website domain is not on the configured allowlist.")
 
     try:
-        records = socket.getaddrinfo(hostname, port or 443, type=socket.SOCK_STREAM)
+        records = _resolve_dns(hostname, port or 443, deadline)
     except (OSError, socket.gaierror) as exc:
         raise uploads.UploadRefused("The website domain could not be resolved.") from exc
     addresses: list[str] = []
@@ -334,7 +391,7 @@ class _PinnedBackend(httpcore.SyncBackend):
         raise httpcore.ConnectError("The website has no validated public addresses.")
 
 
-def _make_client(hostname: str, addresses: tuple[str, ...]) -> httpx.Client:
+def _make_client(hostname: str, addresses: tuple[str, ...], timeout: float = 20.0) -> httpx.Client:
     verify = _ssl_verify()
     transport = httpx.HTTPTransport(verify=verify, trust_env=False, retries=0)
     # HTTPX has no public DNS-pinning hook; replace the backend before the first request.
@@ -342,14 +399,14 @@ def _make_client(hostname: str, addresses: tuple[str, ...]) -> httpx.Client:
     return httpx.Client(
         transport=transport,
         follow_redirects=False,
-        timeout=20.0,
-        headers={"User-Agent": USER_AGENT},
+        timeout=timeout,
+        headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"},
         verify=verify,
         trust_env=False,
     )
 
 
-def _read_response(response: httpx.Response) -> bytes:
+def _read_response(response: httpx.Response, deadline: float | None = None) -> bytes:
     declared = response.headers.get("content-length")
     if declared:
         try:
@@ -358,17 +415,23 @@ def _read_response(response: httpx.Response) -> bytes:
         except ValueError:
             pass
     content = bytearray()
-    for chunk in response.iter_bytes(chunk_size=64 * 1024):
+    for chunk in response.iter_raw():
+        if deadline is not None and time.monotonic() >= deadline:
+            raise uploads.UploadRefused("The website could not be read within 60 seconds.")
         content.extend(chunk)
         if len(content) > uploads.MAX_BYTES:
             raise uploads.UploadRefused("The webpage is larger than the upload size limit.")
     return bytes(content)
 
 
-def _fetch_once(url: str) -> tuple[int, dict[str, str], bytes, str]:
-    normalized, hostname, addresses = _validate_and_resolve(url)
+def _fetch_once(url: str, deadline: float | None = None, allow_robots_4xx: bool = False) -> tuple[int, dict[str, str], bytes, str]:
+    normalized, hostname, addresses = _validate_and_resolve(url, deadline)
     try:
+        remaining = deadline - time.monotonic() if deadline is not None else 20.0
+        if remaining <= 0:
+            raise uploads.UploadRefused("The website could not be read within 60 seconds.")
         with _make_client(hostname, addresses) as client:
+            client.timeout = httpx.Timeout(remaining)
             with client.stream("GET", normalized) as response:
                 status_code = response.status_code
                 headers = dict(response.headers)
@@ -376,16 +439,20 @@ def _fetch_once(url: str) -> tuple[int, dict[str, str], bytes, str]:
                     return status_code, headers, b"", normalized
                 if status_code in {401, 403, 429}:
                     raise uploads.UploadRefused("This website blocked automated reading or requires sign-in.")
-                if status_code not in {200, 404}:
+                if status_code not in {200, 404} and not (allow_robots_4xx and 400 <= status_code < 500):
                     raise uploads.UploadRefused("The website could not be read.")
                 content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+                if response.headers.get("content-encoding"):
+                    raise uploads.UploadRefused("The webpage uses compression. Read it again without compression.")
                 if status_code == 200 and content_type not in {"text/html", "text/plain"}:
                     raise uploads.UploadRefused("Only HTML and plain-text webpages can be read.")
-                return status_code, headers, _read_response(response), normalized
+                return status_code, headers, _read_response(response, deadline), normalized
     except uploads.UploadRefused:
         raise
     except (httpx.HTTPError, OSError) as exc:
-        if _is_certificate_verification_error(exc):
+        if _proxy_label():
+            reason = f"The website could not be reached because the configured company proxy {_proxy_label()} failed."
+        elif _is_certificate_verification_error(exc):
             reason = "The website's security certificate could not be verified."
         elif isinstance(exc, (httpx.TimeoutException, httpx.ConnectError)):
             reason = "The website could not be reached because of a network error or timeout."
@@ -405,10 +472,19 @@ def _is_certificate_verification_error(exc: BaseException) -> bool:
     return "CERTIFICATE_VERIFY_FAILED" in str(exc).upper()
 
 
-def _follow_redirects(url: str) -> tuple[int, dict[str, str], bytes, str]:
-    current = validate_official_url(url)
+def _proxy_label() -> str:
+    value = os.getenv("HTTPS_PROXY") or os.getenv("ALL_PROXY") or os.getenv("HTTP_PROXY")
+    if not value:
+        return ""
+    parsed = urlsplit(value if "://" in value else "//" + value)
+    host = parsed.hostname or value
+    return f"{host}:{parsed.port}" if parsed.port else host
+
+
+def _follow_redirects(url: str, deadline: float | None = None, allow_robots_4xx: bool = False) -> tuple[int, dict[str, str], bytes, str]:
+    current = _validate_and_resolve(url, deadline)[0]
     for redirect_count in range(MAX_REDIRECTS + 1):
-        status_code, headers, body, final_url = _fetch_once(current)
+        status_code, headers, body, final_url = _fetch_once(current, deadline, allow_robots_4xx)
         if status_code not in _REDIRECT_STATUSES:
             return status_code, headers, body, final_url
         location = headers.get("location")
@@ -416,48 +492,66 @@ def _follow_redirects(url: str) -> tuple[int, dict[str, str], bytes, str]:
             raise uploads.UploadRefused("The website returned a redirect without a destination.")
         if redirect_count == MAX_REDIRECTS:
             raise uploads.UploadRefused("The website redirected too many times.")
-        current = validate_official_url(urljoin(final_url, location))
+        current = _validate_and_resolve(urljoin(final_url, location), deadline)[0]
     raise uploads.UploadRefused("The website redirected too many times.")
 
 
-def _check_robots(url: str) -> None:
+def _check_robots(url: str, deadline: float | None = None) -> RobotFileParser | None:
     parsed = urlsplit(url)
     robots_url = urlunsplit((parsed.scheme, parsed.netloc, "/robots.txt", "", ""))
-    status_code, _, body, _ = _follow_redirects(robots_url)
-    if status_code == 404:
-        return
+    status_code, _, body, _ = _follow_redirects(robots_url, deadline, allow_robots_4xx=True)
+    if status_code in {404, 410}:
+        return None
+    if 400 <= status_code < 500 and status_code not in {401, 403, 429}:
+        return None
     if status_code != 200:
         raise uploads.UploadRefused("The website's robots.txt could not be checked.")
     parser = RobotFileParser()
     parser.set_url(robots_url)
     parser.parse(body.decode("utf-8", errors="replace").splitlines())
-    if not parser.can_fetch(USER_AGENT, url):
-        raise uploads.UploadRefused("This webpage disallows automated reading via robots.txt.")
+    return parser
+
+
+def _visible_text(html_or_text: str) -> str:
+    without_hidden = re.sub(
+        r"(?is)<(?:script|style|noscript|svg|nav|header|footer|aside)\b[^>]*>.*?</(?:script|style|noscript|svg|nav|header|footer|aside)>",
+        " ",
+        html_or_text,
+    )
+    return " ".join(re.sub(r"<[^>]+>", " ", without_hidden).split())
 
 
 def _check_access_gates(html_or_text: str) -> None:
     lower = html_or_text.casefold()
-    if any(marker in lower for marker in _GATE_MARKERS):
+    class_script = " ".join(re.findall(r"(?i)\bclass\s*=\s*[\"'][^\"']*[\"']", html_or_text))
+    class_script += " " + " ".join(re.findall(r"(?i)<script\b[^>]*\bsrc\s*=\s*[\"'][^\"']*[\"']", html_or_text))
+    gate_text = class_script.casefold()
+    visible = _visible_text(html_or_text)
+    short = len(visible) < 500
+    if short and any(marker in gate_text for marker in _GATE_MARKERS):
         raise uploads.UploadRefused("The webpage shows an anti-bot or CAPTCHA check and was not read.")
-    if re.search(r"<input\b[^>]*\btype\s*=\s*['\"]?password\b", lower):
+    if short and re.search(r"<input\b[^>]*\btype\s*=\s*['\"]?password\b", lower):
         raise uploads.UploadRefused("The webpage requires a login and was not read.")
-    if any(marker in " ".join(lower.split()) for marker in _LOGIN_MARKERS):
+    if short and any(marker in " ".join(visible.casefold().split()) for marker in _LOGIN_MARKERS):
         raise uploads.UploadRefused("The webpage requires login or subscription access and was not read.")
 
 
 def fetch_official_url(url: str) -> tuple[str, str, bytes]:
     """Fetch a public page respectfully and return its source URL, Markdown filename and UTF-8 content."""
-    source_url = validate_official_url(url)
+    deadline = time.monotonic() + _FETCH_SECONDS
+    source_url = _validate_and_resolve(url, deadline)[0]
     current = source_url
-    checked_origins: set[str] = set()
+    robots_by_origin: dict[str, RobotFileParser | None] = {}
     for redirect_count in range(MAX_REDIRECTS + 1):
-        current = validate_official_url(current)
+        current = _validate_and_resolve(current, deadline)[0]
         parts = urlsplit(current)
         origin = f"{parts.scheme}://{parts.netloc}"
-        if origin not in checked_origins:
-            _check_robots(current)
-            checked_origins.add(origin)
-        status_code, headers, body, final_url = _fetch_once(current)
+        if origin not in robots_by_origin:
+            robots_by_origin[origin] = _check_robots(current, deadline)
+        parser = robots_by_origin[origin]
+        if parser is not None and not parser.can_fetch(USER_AGENT, current):
+            raise uploads.UploadRefused("This webpage disallows automated reading via robots.txt.")
+        status_code, headers, body, final_url = _fetch_once(current, deadline)
         if status_code in _REDIRECT_STATUSES:
             location = headers.get("location")
             if not location:
@@ -476,7 +570,7 @@ def fetch_official_url(url: str) -> tuple[str, str, bytes]:
         except LookupError:
             page = body.decode("utf-8", errors="replace")
         _check_access_gates(page)
-        markdown, filename = extract_url_markdown(final_url, page)
+        markdown, filename = extract_url_markdown(final_url, page, plain_text=content_type == "text/plain")
         markdown_bytes = markdown.encode("utf-8")
         if len(markdown_bytes) > uploads.MAX_BYTES:
             raise uploads.UploadRefused("The webpage is larger than the upload size limit.")

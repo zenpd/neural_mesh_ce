@@ -400,7 +400,10 @@ export interface UploadSuggestion {
   decided_by: 'model' | 'code'
 }
 export const suggestUpload = (form: FormData) => api.post<UploadSuggestion>('/mesh/uploads/suggest', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120_000 })
-export interface UploadUrlSuggestion extends UploadSuggestion { url: string; chars: number }
+export interface UploadUrlSuggestion extends UploadSuggestion {
+  url: string; chars: number; text_hash: string
+  same_url?: EarlierInput | null
+}
 export interface AddUploadUrlRequest {
   url: string
   node_id: CompanyId
@@ -417,6 +420,7 @@ export interface AddUploadUrlRequest {
   new_item_title?: string | null
   new_item_area?: string | null
   synthetic?: boolean
+  text_hash?: string | null
 }
 export const suggestUploadUrl = (payload: { url: string; node_id?: CompanyId; datapoint?: string }) =>
   api.post<UploadUrlSuggestion>('/mesh/uploads/url/suggest', payload, { timeout: 120_000 })

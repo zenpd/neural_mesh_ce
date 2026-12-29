@@ -57,6 +57,11 @@ class IntroRequest(BaseModel):
     justification: str = Field(min_length=10, max_length=500)
 
 
+def _url_source_id(source_url: str) -> str:
+    import hashlib
+    return source_url if len(source_url) <= 200 else "url:" + hashlib.sha256(source_url.encode("utf-8")).hexdigest()
+
+
 class UrlUploadSuggestionRequest(BaseModel):
     url: str
     node_id: str | None = None
@@ -79,6 +84,7 @@ class UrlUploadRequest(BaseModel):
     new_item_title: str | None = None
     new_item_area: str | None = None
     synthetic: bool = False
+    text_hash: str | None = None
 
 
 class ApprovalReviewRequest(BaseModel):
@@ -846,7 +852,25 @@ async def suggest_upload_url(body: UrlUploadSuggestionRequest,
         )
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    return {**suggestion, "url": source_url, "chars": suggestion["chars"]}
+    import hashlib
+    text_hash = hashlib.sha256(data).hexdigest()
+    same_url = None
+    from services import uploads
+    found = uploads.source_record(source_url)
+    if found:
+        node, record = found
+        same_url = {
+            "id": record["document"]["id"],
+            "title": record["document"]["title"],
+            "file": record["upload"]["file"],
+            "at": record["upload"]["at"],
+            "node_id": node,
+            "company": uploads.company_label(node),
+            "item": record["document"]["datapoint"].split(":", 1)[1],
+            "graph": uploads.graph_ref(record),
+            "match": "same",
+        }
+    return {**suggestion, "url": source_url, "chars": suggestion["chars"], "text_hash": text_hash, "same_url": same_url}
 
 
 @router.post("/uploads/url", status_code=status.HTTP_201_CREATED)
@@ -856,12 +880,17 @@ async def add_upload_url(body: UrlUploadRequest,
     rt = await asyncio.to_thread(runtime)
     try:
         source_url, filename, data = await asyncio.to_thread(url_ingest.fetch_official_url, body.url)
+        import hashlib
+        current_hash = hashlib.sha256(data).hexdigest()
+        if body.text_hash and body.text_hash != current_hash:
+            raise uploads.UploadRefused("The page changed, read it again.")
+        source_id = _url_source_id(source_url)
         record = await asyncio.to_thread(
             uploads.add_upload,
             rt, user, body.node_id, body.datapoint, body.kind, body.title, filename, data,
             body.tags, body.version or None, True, body.graph_id or None, body.graph_name or None,
             body.kind_label or None, body.new_item_title or None, body.new_item_area or None,
-            synthetic=body.synthetic, source_id=source_url, replaces=body.replaces or None,
+            synthetic=body.synthetic, source_id=source_id, source_url=source_url, replaces=body.replaces or None,
             keep_both=body.keep_both,
         )
     except uploads.UploadRefused as exc:

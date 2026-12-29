@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import ipaddress
 import re
 import socket
@@ -73,7 +74,7 @@ def _response(request: httpx.Request, status: int, body: str = "", content_type:
     return httpx.Response(
         status,
         headers={"content-type": content_type, **headers},
-        content=body.encode("utf-8"),
+        stream=httpx.ByteStream(body.encode("utf-8")),
         request=request,
     )
 
@@ -159,6 +160,7 @@ def test_real_httpx_transport_uses_the_validated_addresses_and_verifies_tls(monk
         assert isinstance(backend, url_ingest._PinnedBackend)
         assert client.timeout.read == 20.0
         assert client.headers["user-agent"] == url_ingest.USER_AGENT
+        assert client.headers["accept-encoding"] == "identity"
         assert transport_context is context
         assert transport_context.verify_mode == ssl.CERT_REQUIRED
         assert transport_context.check_hostname is True
@@ -263,6 +265,145 @@ def test_fetch_extracts_clean_markdown_title_headings_lists_and_tables(monkeypat
     assert "secret script" not in markdown and "ignore navigation" not in markdown and "ignore footer" not in markdown
 
 
+def test_br_and_block_boundaries_are_spaced_and_td_then_th_closes_td():
+    markdown, _ = url_ingest.extract_url_markdown(
+        URL,
+        "<p>Limit 4.2<br>Stop the drive</p><div>One</div><div>Two</div>"
+        "<table><tr><td>Left<th>Right</table>",
+    )
+    assert "Limit 4.2 Stop the drive" in markdown
+    assert "One Two" in markdown
+    assert "| Left | Right |" in markdown
+
+
+def test_plain_text_page_is_kept_exactly():
+    text = "First line\r\nSecond line\n\n  indented"
+    markdown, filename = url_ingest.extract_url_markdown(URL, text, plain_text=True)
+    assert markdown == text
+    assert filename == "rotor-inspection.md"
+
+
+def test_1200_unclosed_divs_are_refused_as_too_deep():
+    with pytest.raises(uploads.UploadRefused, match="nested too deeply"):
+        url_ingest.extract_url_markdown(URL, "<div>" * 1200 + "text")
+
+
+def test_long_article_with_hcaptcha_sentence_is_not_refused():
+    page = '<div class="hcaptcha">marker</div>' + ("Article text. " * 40)
+    url_ingest._check_access_gates(page)
+
+
+def test_short_hcaptcha_page_is_refused():
+    with pytest.raises(uploads.UploadRefused, match="anti-bot"):
+        url_ingest._check_access_gates('<div class="hcaptcha">Check</div>')
+
+
+def test_short_password_and_login_pages_are_refused():
+    with pytest.raises(uploads.UploadRefused, match="login"):
+        url_ingest._check_access_gates('<input type="password">')
+    with pytest.raises(uploads.UploadRefused, match="login"):
+        url_ingest._check_access_gates("Sign in to continue")
+
+
+def test_long_article_with_login_sentence_is_not_refused():
+    url_ingest._check_access_gates("Sign in to continue. " + ("Article text. " * 40))
+
+
+def test_content_encoding_is_refused(monkeypatch: pytest.MonkeyPatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return _response(request, 404, "", "text/plain")
+        return _response(request, 200, "compressed", "text/html", **{"content-encoding": "gzip"})
+
+    _mock_http(monkeypatch, handler)
+    with pytest.raises(uploads.UploadRefused, match="compression"):
+        url_ingest.fetch_official_url(URL)
+
+
+def test_redirect_to_forbidden_same_origin_page_is_refused(monkeypatch: pytest.MonkeyPatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return _response(request, 200, "User-agent: *\nDisallow: /private/doc", "text/plain")
+        if request.url.path == "/go":
+            return _response(request, 302, "", "text/html", location="/private/doc")
+        return _response(request, 200, "<p>not reached</p>")
+
+    _mock_http(monkeypatch, handler)
+    with pytest.raises(uploads.UploadRefused, match="robots.txt"):
+        url_ingest.fetch_official_url("https://docs.neuralmesh.org/go")
+
+
+def test_robots_410_is_treated_as_no_robots(monkeypatch: pytest.MonkeyPatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return _response(request, 410, "", "text/plain")
+        return _response(request, 200, "<p>article</p>")
+
+    _mock_http(monkeypatch, handler)
+    source_url, _, content = url_ingest.fetch_official_url(URL)
+    assert source_url == URL and b"article" in content
+
+
+def test_international_domain_is_refused():
+    with pytest.raises(uploads.UploadRefused, match="plain ASCII"):
+        url_ingest.validate_official_url("https://faß.de/page")
+
+
+def test_proxy_label_names_proxy_without_credentials(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("HTTPS_PROXY", "https://user:secret@proxy.corp.example:8443")
+    assert url_ingest._proxy_label() == "proxy.corp.example:8443"
+
+
+def test_proxy_failure_refusal_names_proxy(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("HTTPS_PROXY", "https://proxy.corp.example:8443")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("proxy failed", request=request)
+
+    _mock_http(monkeypatch, handler)
+    with pytest.raises(uploads.UploadRefused, match=r"proxy\.corp\.example:8443"):
+        url_ingest.fetch_official_url(URL)
+
+
+def test_read_response_honours_the_whole_fetch_deadline(monkeypatch: pytest.MonkeyPatch):
+    response = httpx.Response(
+        200,
+        headers={"content-length": "1"},
+        stream=httpx.ByteStream(b"x"),
+        request=httpx.Request("GET", URL),
+    )
+    monotonic = iter([101.0])
+    monkeypatch.setattr(url_ingest.time, "monotonic", lambda: next(monotonic))
+    with pytest.raises(uploads.UploadRefused, match="within 60 seconds"):
+        url_ingest._read_response(response, deadline=100.0)
+
+
+def test_one_byte_each_second_is_refused_at_the_whole_fetch_deadline(monkeypatch: pytest.MonkeyPatch):
+    class SlowStream(httpx.SyncByteStream):
+        def __iter__(self):
+            yield b"x"
+            yield b"y"
+
+    response = httpx.Response(
+        200,
+        headers={"content-length": "2"},
+        stream=SlowStream(),
+        request=httpx.Request("GET", URL),
+    )
+    monotonic = iter([99.0, 161.0])
+    monkeypatch.setattr(url_ingest.time, "monotonic", lambda: next(monotonic))
+    with pytest.raises(uploads.UploadRefused, match="within 60 seconds"):
+        url_ingest._read_response(response, deadline=100.0)
+
+
+def test_long_url_source_id_is_hashed():
+    from api.routers.mesh import _url_source_id
+    source_url = "https://docs.neuralmesh.org/" + ("x" * 250)
+    source_id = _url_source_id(source_url)
+    assert source_id == "url:" + hashlib.sha256(source_url.encode("utf-8")).hexdigest()
+    assert len(source_id) <= 200
+
+
 @pytest.mark.parametrize("page, detail", [
     ('<div class="cf-turnstile">Check</div>', "anti-bot"),
     ('<div class="g-recaptcha">Check</div>', "anti-bot"),
@@ -318,6 +459,43 @@ def test_suggest_endpoint_refuses_allowlist_mismatch_and_robots_blocks(monkeypat
     refused = client.post(f"{BASE}/url/suggest", json={"url": URL}, headers=ADMIN)
     assert refused.status_code == 422
     assert "robots.txt" in refused.json()["detail"]
+
+
+def test_add_refuses_when_page_changed_since_suggest(monkeypatch: pytest.MonkeyPatch, mesh):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return _response(request, 404, "", "text/plain")
+        return _response(
+            request,
+            200,
+            "<html><title>Changed page</title><p>article text long enough for upload suggestions</p></html>",
+        )
+
+    _mock_http(monkeypatch, handler)
+    client = TestClient(app)
+    suggested = client.post(
+        f"{BASE}/url/suggest",
+        json={"url": URL, "node_id": "ceat", "datapoint": "O-01"},
+        headers=ADMIN,
+    )
+    assert suggested.status_code == 200, suggested.text
+    response = client.post(
+        f"{BASE}/url",
+        json={
+            "url": URL,
+            "node_id": "ceat",
+            "datapoint": "O-01",
+            "kind": "note",
+            "title": "Changed page",
+            "graph_name": "Changed page",
+            "keep_both": True,
+            "synthetic": True,
+            "text_hash": "0" * 64,
+        },
+        headers=ADMIN,
+    )
+    assert response.status_code == 422
+    assert "page changed" in response.json()["detail"].casefold()
 
 
 def _deterministic_embeddings(texts: list[str]) -> np.ndarray:
