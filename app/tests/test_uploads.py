@@ -1064,6 +1064,28 @@ def test_a_question_about_one_cell_finds_the_row_of_that_thing(mesh):
         assert f"Name: {name}\n" in first["text"] and cell in first["text"], question
 
 
+def test_a_coded_name_finds_its_own_row_among_rows_that_look_alike(mesh):
+    """Forty rows that differ in a code only. The meaning of the rows is the same, so the exact name has to count."""
+    from openpyxl import Workbook
+    from services import uploads
+
+    book = Workbook()
+    book.active.title = "Pumps"
+    book.active.append(["Name", "Site", "Pressure limit", "Seal type", "Service interval", "Owner"])
+    for i in range(1, 41):
+        book.active.append([f"Pump P-{100 + i}", ["Nashik", "Halol", "Nagpur"][i % 3], f"{i + 4} bar", f"K{i}-seal", f"{10 * i + 100} hours", f"Fitter team {i}"])
+    stream = BytesIO()
+    book.save(stream)
+    uploads.add_upload(mesh, {"company": "CEAT"}, "ceat", "O-01", "note", "", "pump_register.xlsx", stream.getvalue(), synthetic=True)
+    config = load_node_config("ceat", DATA)
+    caller = CallerContext("row-test", "CEAT", frozenset({"group_user"}), "problem_solving")
+    places = []
+    for i in range(1, 41):
+        found = search_node(config, caller, f"What is the pressure limit of Pump P-{100 + i}?", "problem_solving")["results"]
+        places.append(next((n for n, r in enumerate(found, 1) if f"Name: Pump P-{100 + i}\n" in r["text"]), 99))
+    assert max(places) <= 3 and places.count(1) >= 36, places
+
+
 def test_tags_come_from_the_title_and_real_headings_and_are_the_same_on_every_path(mesh):
     from openpyxl import Workbook
     from services import upload_suggest, uploads

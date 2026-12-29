@@ -19,6 +19,10 @@ from knowledge.vector_index import VectorIndex
 
 RRF_K = 60
 CANDIDATES_PER_LIST = 30
+# How the lists of a search add up. Measured on 158 questions about documents, 588 about the rows of registers and 20 about
+# uploads. With the ranks alone, a row that holds the name asked for ("Pump P-101") stood behind rows that only look alike.
+KEYWORD_WEIGHT = 0.6  # the keyword list by its scores, the meaning list by its own takes the rest
+LINK_WEIGHT = 0.05    # a document that carries a concept or a topic of the question comes before an equal one
 
 
 @dataclass
@@ -84,7 +88,8 @@ def fts_query(query: str) -> str:
 
 def _fts_keys(index_path: Path, query: str, *, domains: set[str] | None = None,
               topic_ids: set[str] | None = None, revision_state: str = "current",
-              version: str | None = None, hidden: set[str] = frozenset()) -> list[str]:
+              version: str | None = None, hidden: set[str] = frozenset()) -> list[tuple[str, float]]:
+    """The rows with a word of the question and how well they fit it, the best first."""
     normalized = fts_query(query[:1000])
     if not normalized:
         return []
@@ -115,7 +120,7 @@ def _fts_keys(index_path: Path, query: str, *, domains: set[str] | None = None,
             params.extend(sorted(hidden))
         params.append(CANDIDATES_PER_LIST)
         rows = connection.execute(
-            "SELECT idx.doc_id FROM idx WHERE " + " AND ".join(clauses) +
+            "SELECT idx.doc_id, -bm25(idx) FROM idx WHERE " + " AND ".join(clauses) +
             " ORDER BY bm25(idx) LIMIT ?",
             params,
         ).fetchall()
@@ -123,7 +128,7 @@ def _fts_keys(index_path: Path, query: str, *, domains: set[str] | None = None,
         rows = []
     finally:
         connection.close()
-    return [r[0] for r in rows]
+    return [(key, float(score)) for key, score in rows]
 
 
 def _vector_keys(knowledge: NodeKnowledge, query: str, domains: set[str] | None, *,
@@ -191,13 +196,12 @@ def hybrid_rank(index_path: Path, knowledge: NodeKnowledge, query: str, *, domai
                 concepts: set[str] | None = None, topic_ids: set[str] | None = None,
                 revision_state: str = "current", version: str | None = None,
                 strict_topics: bool = False, limit: int = 10, hidden: set[str] = frozenset()) -> tuple[list[tuple[str, float, int]], dict[str, Any]]:
-    """Return [(row_key, rrf_score, rank)] and a small trace of what each list contributed."""
+    """Return [(row_key, score, rank)] and a small trace of what each list contributed."""
     active_topic_ids = set(topic_ids or ()) if strict_topics else None
     keyword = _fts_keys(index_path, query, domains=domains, topic_ids=active_topic_ids,
                         revision_state=revision_state, version=version, hidden=hidden)
     vector_hits = _vector_keys(knowledge, query, domains, topic_ids=active_topic_ids,
                                revision_state=revision_state, version=version, hidden=hidden)
-    vector = [k for k, _ in vector_hits]
     connection = sqlite3.connect(f"file:{index_path.as_posix()}?mode=ro", uri=True)
     try:
         scope_clauses = ["scope.doc_id = idx.doc_id"]
@@ -229,14 +233,20 @@ def hybrid_rank(index_path: Path, knowledge: NodeKnowledge, query: str, *, domai
         ]
     finally:
         connection.close()
-    concept = _concept_keys(knowledge, every_key, set(concepts or ())) if (keyword or vector) else []
+    concept = _concept_keys(knowledge, every_key, set(concepts or ())) if (keyword or vector_hits) else []
     topic = _topic_keys(knowledge, every_key, set(topic_ids or ()) )
     scores: dict[str, float] = {}
-    for ranked in (keyword, vector, concept, topic):
-        for rank, key in enumerate(ranked, start=1):
-            scores[key] = scores.get(key, 0.0) + 1.0 / (RRF_K + rank)
+    best = max((s for _, s in keyword), default=0.0) or 1.0
+    for key, score in keyword:
+        scores[key] = KEYWORD_WEIGHT * score / best
+    near, far = max((s for _, s in vector_hits), default=0.0), min((s for _, s in vector_hits), default=0.0)
+    for key, score in vector_hits:
+        scores[key] = scores.get(key, 0.0) + (1 - KEYWORD_WEIGHT) * ((score - far) / (near - far) if near > far else 1.0)
+    for linked in (concept, topic):
+        for rank, key in enumerate(linked, start=1):
+            scores[key] = scores.get(key, 0.0) + LINK_WEIGHT * RRF_K / (RRF_K + rank)
     ordered = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
-    trace = {"keyword_hits": len(keyword), "vector_hits": len(vector), "concept_hits": len(concept),
+    trace = {"keyword_hits": len(keyword), "vector_hits": len(vector_hits), "concept_hits": len(concept),
              "topic_hits": len(topic), "strict_topics": strict_topics,
              "topics": sorted(topic_ids or ()), "revision_state": revision_state}
     return [(key, score, i + 1) for i, (key, score) in enumerate(ordered)], trace

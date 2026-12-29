@@ -118,7 +118,7 @@ def test_vector_search_adds_a_document_the_keywords_miss():
     caller = CallerContext("u", "harrisons", frozenset({"group_user"}), "problem_solving")
     config = load_node_config("harrisons")
     question = "milk from the trees thickening early during the rainy months"
-    keyword_only = set(knowledge_view._fts_keys(config.index_path, question))
+    keyword_only = {key for key, _ in knowledge_view._fts_keys(config.index_path, question)}
     by_meaning = {key for key, _ in knowledge_view._vector_keys(config.knowledge, question, None)}
     assert by_meaning - keyword_only, "the vector list should add a document the keyword list does not hold"
     assert any(key.startswith("harrisons:O-05") for key in by_meaning)
@@ -229,7 +229,7 @@ def test_topic_rank_boosts_tagged_docs_without_dropping_untagged_docs(tmp_path, 
         superseded_by={},
     )
     monkeypatch.setattr(knowledge_view, "_fts_keys",
-                        lambda *args, **kwargs: ["ceat:E-03-U002", "ceat:E-03-U001"])
+                        lambda *args, **kwargs: [("ceat:E-03-U002", 1.0), ("ceat:E-03-U001", 1.0)])
     monkeypatch.setattr(knowledge_view, "_vector_keys",
                         lambda *args, **kwargs: [])
 
