@@ -1086,6 +1086,23 @@ def test_a_coded_name_finds_its_own_row_among_rows_that_look_alike(mesh):
     assert max(places) <= 3 and places.count(1) >= 36, places
 
 
+def test_a_row_deep_in_a_csv_file_still_says_what_its_values_are(mesh):
+    from services import uploads
+
+    rows = "".join(f"Mixer M-{i};Halol;{i} bar;2026-{i % 12 + 1:02d}-04\n" for i in range(100, 220))
+    saved = uploads.add_upload(mesh, {"company": "CEAT"}, "ceat", "O-01", "note", "", "mixer_limits.csv",
+                               ("\ufeffMachine;Site;Pressure limit;Last service\n" + rows).encode("utf-8"), synthetic=True)
+    config = load_node_config("ceat", DATA)
+    caller = CallerContext("csv-test", "CEAT", frozenset({"group_user"}), "problem_solving")
+    first = search_node(config, caller, "What is the pressure limit of Mixer M-190?", "problem_solving")["results"][0]
+    assert first["doc_id"].startswith(saved["document"]["id"] + "#")
+    assert "Machine: Mixer M-190\n" in first["text"] and "Pressure limit: 190 bar" in first["text"]
+    quoted, _ = uploads.extract_text("notes.csv", b'who,what\nMeera,"orders the seals,\nand the grease"\nArun,checks the gate every evening\n')
+    assert "what: orders the seals, and the grease" in quoted
+    plain = "One entry on each line and no second column\nThe gate is closed at ten in the evening\n"
+    assert uploads.extract_text("list.csv", plain.encode())[0] == plain.strip()  # no table: as it is written
+
+
 def test_tags_come_from_the_title_and_real_headings_and_are_the_same_on_every_path(mesh):
     from openpyxl import Workbook
     from services import upload_suggest, uploads

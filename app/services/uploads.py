@@ -15,9 +15,11 @@ A deployment with one node per company network moves the writing into a node too
 """
 from __future__ import annotations
 
+import csv
 import functools
 import hashlib
 from collections import Counter
+from collections.abc import Iterable, Iterator
 import io
 import json
 import os
@@ -109,6 +111,69 @@ def _cell_text(value: Any, number_format: str = "General") -> str:
             if any(c.isalnum() or c in "$\u20ac\u00a3\u20b9\u00a5" for c in word):
                 text = f"{word} {text}" if unit.start() < digit.start() else f"{text} {word}"
     return text
+
+
+def _table_parts(sheet: str, rows: Iterable[tuple[int, list[str]]]) -> Iterator[str]:
+    """A table as text: one part for each row, and every cell says the name of its column. ``rows`` are the rows that hold
+    something, with their numbers and without the empty cells at their end. Rows of one cell above the table are its title
+    lines, or else a table of one column. A table that has only its column names gives these."""
+    headers: list[str] | None = None
+    header_row, seen = 0, False
+    lead: list[tuple[int, list[str]]] = []
+
+    def named(row: list[str]) -> list[str]:
+        return [value or f"Column {index + 1}" for index, value in enumerate(row)]
+
+    def part(number: int, values: list[str]) -> str:
+        headers.extend(f"Column {index + 1}" for index in range(len(headers), len(values)))
+        return f"Sheet: {sheet} | Row: {number}\n" + "\n".join(f"{header}: {value}" for header, value in zip(headers, values) if value)
+
+    for number, values in rows:
+        if headers is not None:
+            seen = True
+            yield part(number, values)
+        elif len(values) == 1 and len(lead) < 5:
+            lead.append((number, values))
+        elif len(values) >= 2:
+            for above, row in lead:
+                yield f"Sheet: {sheet} | Row: {above}\n{row[0]}"
+            headers, header_row, lead = named(values), number, []
+        else:  # more single cells than a title has: a table of one column, under its first cell
+            header_row, headers, seen = lead[0][0], named(lead[0][1]), True
+            for below, row in [*lead[1:], (number, values)]:
+                yield part(below, row)
+    if headers is None and len(lead) > 1:  # a short table of one column
+        headers, seen = named(lead[0][1]), True
+        for below, row in lead[1:]:
+            yield part(below, row)
+    elif headers is None and lead:
+        yield f"Sheet: {sheet} | Row: {lead[0][0]}\n{lead[0][1][0]}"
+    elif headers is not None and not seen:
+        only = "\n".join(value for value in headers if not value.startswith("Column "))
+        if only:
+            yield f"Sheet: {sheet} | Row: {header_row}\n{only}"
+
+
+def _csv_text(filename: str, text: str) -> str:
+    """A CSV file read as a sheet, so that a row deep in the file still says what its values are. A file that is no table,
+    or a longer one than a sheet may be, stays as it is written."""
+    from services.upload_suggest import title_from_name
+    first = next((line for line in text.splitlines() if line.strip()), "")
+    mark = max(",;\t|", key=first.count)
+    if not first.count(mark):
+        return text
+    try:
+        rows = []
+        for number, row in enumerate(csv.reader(io.StringIO(text), delimiter=mark), start=1):
+            values = [" ".join(cell.split()) for cell in row]
+            while values and not values[-1]:
+                values.pop()
+            if values:
+                rows.append((number, values))
+    except csv.Error:
+        return text
+    read = "\n\n".join(_table_parts(title_from_name(filename), rows)) if len(rows) <= EXCEL_MAX_ROWS else ""
+    return read if 0 < len(read) <= EXCEL_MAX_CHARS else text
 
 
 def extract_text(filename: str, data: bytes) -> tuple[str, str]:
@@ -234,16 +299,6 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                 parts.append(part)
                 extracted_chars += block_chars
 
-            def column_names(row: list[str]) -> list[str]:
-                return [value or f"Column {index + 1}" for index, value in enumerate(row)]
-
-            def append_row(number: int, values: list[str], headers: list[str]) -> bool:
-                headers.extend(f"Column {index + 1}" for index in range(len(headers), len(values)))
-                cells = "\n".join(f"{header}: {value}" for header, value in zip(headers, values) if value)
-                if cells:
-                    append_excel_part(f"Sheet: {sheet_name} | Row: {number}\n{cells}")
-                return bool(cells)
-
             visible_sheet_names: set[str] = set()
             try:
                 with ZipFile(io.BytesIO(data)) as workbook_zip:
@@ -273,10 +328,6 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                 formula_sheet = formula_sheets.get(worksheet.title)
                 if formula_sheet is not None:
                     formula_sheet.reset_dimensions()
-                headers = None
-                lead: list[tuple[int, list[str]]] = []  # rows of one cell before the table: its title lines, or a table of one column
-                header_row_number = None
-                data_seen = False
                 sheet_name = " ".join(worksheet.title.split())
 
                 vertical_merges: dict[int, list[tuple[int, int]]] = {}
@@ -298,75 +349,55 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                             pass
                 merged_values: dict[tuple[int, int], str] = {}
 
-                cached_rows = worksheet.iter_rows(values_only=True)
-                formula_rows = formula_sheet.iter_rows() if formula_sheet is not None else None
-                for row_number, cached_row in enumerate(cached_rows, start=1):
-                    formula_row = next(formula_rows, ()) if formula_rows is not None else ()
-                    values = []
-                    for column_index, cached_value in enumerate(cached_row):
-                        formula_cell = formula_row[column_index] if column_index < len(formula_row) else None
-                        value = cached_value
-                        if formula_cell is not None and getattr(formula_cell, "data_type", None) == "f":
-                            formula_value = cached_value
-                            if formula_value is None:
-                                array_formula = getattr(formula_cell.value, "text", None)
-                                formula_value = array_formula if array_formula is not None else formula_cell.value
+                def filled_rows() -> Iterator[tuple[int, list[str]]]:
+                    nonlocal processed_rows
+                    cached_rows = worksheet.iter_rows(values_only=True)
+                    formula_rows = formula_sheet.iter_rows() if formula_sheet is not None else None
+                    for row_number, cached_row in enumerate(cached_rows, start=1):
+                        formula_row = next(formula_rows, ()) if formula_rows is not None else ()
+                        values = []
+                        for column_index, cached_value in enumerate(cached_row):
+                            formula_cell = formula_row[column_index] if column_index < len(formula_row) else None
+                            value = cached_value
+                            if formula_cell is not None and getattr(formula_cell, "data_type", None) == "f":
+                                formula_value = cached_value
                                 if formula_value is None:
-                                    formula_value = ""
-                            value = formula_value
-                        values.append(_cell_text(value, getattr(formula_cell, "number_format", None) or "General"))
+                                    array_formula = getattr(formula_cell.value, "text", None)
+                                    formula_value = array_formula if array_formula is not None else formula_cell.value
+                                    if formula_value is None:
+                                        formula_value = ""
+                                value = formula_value
+                            values.append(_cell_text(value, getattr(formula_cell, "number_format", None) or "General"))
 
-                    values = trim_empty(values)
+                        values = trim_empty(values)
 
-                    for column_index, (start_row, end_row) in (
-                        (column_index, merged_range)
-                        for column_index, merged_ranges in vertical_merges.items()
-                        for merged_range in merged_ranges
-                    ):
-                        if start_row == row_number and column_index < len(values):
-                            merged_values[(column_index, end_row)] = values[column_index]
-                        elif start_row < row_number <= end_row:
-                            carried = merged_values.get((column_index, end_row))
-                            if carried:
-                                if column_index >= len(values):
-                                    values.extend([""] * (column_index - len(values) + 1))
-                                values[column_index] = carried
-                    values = trim_empty(values)
+                        for column_index, (start_row, end_row) in (
+                            (column_index, merged_range)
+                            for column_index, merged_ranges in vertical_merges.items()
+                            for merged_range in merged_ranges
+                        ):
+                            if start_row == row_number and column_index < len(values):
+                                merged_values[(column_index, end_row)] = values[column_index]
+                            elif start_row < row_number <= end_row:
+                                carried = merged_values.get((column_index, end_row))
+                                if carried:
+                                    if column_index >= len(values):
+                                        values.extend([""] * (column_index - len(values) + 1))
+                                    values[column_index] = carried
+                        values = trim_empty(values)
 
-                    if not any(values):
-                        continue
-                    processed_rows += 1
-                    if processed_rows > EXCEL_MAX_ROWS:
-                        raise UploadRefused(
-                            f"The Excel workbook exceeds the {EXCEL_MAX_ROWS:,}-row processing limit."
-                        )
+                        if not any(values):
+                            continue
+                        processed_rows += 1
+                        if processed_rows > EXCEL_MAX_ROWS:
+                            raise UploadRefused(
+                                f"The Excel workbook exceeds the {EXCEL_MAX_ROWS:,}-row processing limit."
+                            )
 
-                    if headers is None:
-                        if len(values) == 1 and len(lead) < 5:
-                            lead.append((row_number, values))
-                        elif len(values) >= 2 and all(len(row) == 1 for _, row in lead):
-                            for number, row in lead:
-                                append_excel_part(f"Sheet: {sheet_name} | Row: {number}\n{row[0]}")
-                            headers, header_row_number = column_names(values), row_number
-                        else:  # more single cells than a title has: a table of one column, under its first cell
-                            header_row_number, headers = lead[0][0], column_names(lead[0][1])
-                            for number, row in [*lead[1:], (row_number, values)]:
-                                data_seen = append_row(number, row, headers) or data_seen
-                        continue
-                    data_seen = append_row(row_number, values, headers) or data_seen
+                        yield row_number, values
 
-                if headers is None and len(lead) > 1:  # a short table of one column
-                    header_row_number, headers = lead[0][0], column_names(lead[0][1])
-                    for number, row in lead[1:]:
-                        data_seen = append_row(number, row, headers) or data_seen
-                if not data_seen:
-                    only = lead[0] if headers is None and lead else None
-                    if only:
-                        append_excel_part(f"Sheet: {sheet_name} | Row: {only[0]}\n{only[1][0]}")
-                    elif headers is not None:
-                        header_text = "\n".join(value for value in headers if value and not value.startswith("Column "))
-                        if header_text:
-                            append_excel_part(f"Sheet: {sheet_name} | Row: {header_row_number}\n{header_text}")
+                for part in _table_parts(sheet_name, filled_rows()):
+                    append_excel_part(part)
             text = "\n\n".join(parts)
         except UploadRefused:
             raise
@@ -392,6 +423,8 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                 text = _json_text(parsed)
             except RecursionError as exc:
                 raise UploadRefused(TOO_DEEP) from exc
+        elif fmt == "csv":
+            text = _csv_text(filename, data.decode("utf-8-sig", errors="replace"))
         elif fmt == "markdown":
             # heading marks, list markers and emphasis are layout, not words: the summary and the index keep the words only
             text = re.sub(r"^[ \t]{0,3}#{1,6}[ \t]+", "", text, flags=re.M)
