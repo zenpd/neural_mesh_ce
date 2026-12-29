@@ -32,7 +32,8 @@ KEC = _headers("kec")
 CLIENT = {"Authorization": "Bearer " + issue_poc_token({"sub": "svc:skillforge", "company": "group", "roles": ["context_client", "talent_exporter"]})}
 # what the person's own questions add to the ledgers, and what differs from one call to the next
 VOLATILE = {"trace_id", "timestamp", "looked_up_at", "computed_at", "revision", "exports", "audit", "recent_activity", "search_decisions",
-            "allowed_decisions", "blocked_decisions", "activity_by_node", "entries", "ms", "latency_ms", "timings", "model_calls", "cached"}
+            "allowed_decisions", "blocked_decisions", "activity_by_node", "entries", "ms", "latency_ms", "timings", "model_calls", "cached",
+            "score"}  # the word statistics of an index count every row, so a score moves by thousandths. The documents and their order do not
 # the keys of an answer that repeat what was asked
 ECHO = {"question", "query", "q", "understood_as", "input"}
 

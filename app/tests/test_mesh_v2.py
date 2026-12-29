@@ -723,7 +723,7 @@ def test_legacy_vector_store_fallback_applies_topic_and_revision_scope(monkeypat
         def supports_scoped_filters(self):
             return False
 
-        def search(self, vector, limit, current_only=True):
+        def search(self, vector, limit, current_only=True, also=None):
             assert current_only is False
             return [
                 ("ceat:E-03-01#0", 0.9),
