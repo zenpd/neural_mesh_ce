@@ -338,7 +338,7 @@ export const getAdminSnapshot = () => api.get<{
 export default api
 
 // ── Uploaded inputs and graph search ─────────────────────────────────────────
-export interface SharingRule { ceiling: string | null; never_leave: boolean; company?: string | null; item?: string | null; code?: string | null; item_title?: string | null; shared?: boolean }
+export interface SharingRule { ceiling: string | null; never_leave: boolean; company?: string | null; item?: string | null; code?: string | null; item_title?: string | null; shared?: boolean; audience?: string }
 export interface ContextGraphRef { id: string; name: string }
 export interface ContextGraphSummary { id: string; name: string; inputs: number; removed: number; nodes: CompanyId[]; companies: string[]; latest: string }
 export interface UploadRecord {
@@ -407,7 +407,7 @@ export interface UploadUrlSuggestion extends UploadSuggestion {
 export interface AddUploadUrlRequest {
   url: string
   node_id: CompanyId
-  datapoint: string
+  datapoint?: string
   kind?: string
   title?: string
   tags?: string | string[] | null
@@ -434,12 +434,15 @@ export const renderJsonTemplate = (graphId: string, template?: unknown) => api.p
 export const uploadExportTemplate = (form: FormData) => api.post<{ format: ExportFormat; export_format_list: ExportFormat[] }>('/mesh/uploads/formats/file', form, { headers: { 'Content-Type': 'multipart/form-data' } })
 export const removeExportFormat = (formatId: string) => api.delete<{ removed: string; export_format_list: ExportFormat[] }>(`/mesh/uploads/formats/${encodeURIComponent(formatId)}`)
 export const getUploadItems = (nodeId: CompanyId) => api.get<{ node_id: CompanyId; items: UploadItem[]; new_item_areas?: NewItemArea[] }>(`/mesh/uploads/items/${nodeId}`)
-export interface BatchEntry { replaces?: Pick<EarlierInput, 'id' | 'title' | 'file' | 'at'>; path: string; file?: string; status: 'ok' | 'refused'; reason?: string; graph?: string; graph_id?: string | null; title?: string; kind?: string; company?: string; item?: string }
+export interface BatchEntry { replaces?: Pick<EarlierInput, 'id' | 'title' | 'file' | 'at'>; path: string; file?: string; status: 'ok' | 'refused'; reason?: string; graph?: string; graph_id?: string | null; title?: string; tags?: string[]; kind?: string; company?: string; item?: string }
 export interface BatchPlan { name: string; new_item?: { title: string; area: string } | null; entries: BatchEntry[]; graphs: { name: string; id: string | null; new: boolean; files: number }[]; ok: number; refused: number; notes: string[] }
 export interface BatchResult { saved: (UploadRecord & { path: string })[]; refused: BatchEntry[]; graphs: (ContextGraphRef & { files: number })[]; new_item?: { code: string; title: string } | null; notes: string[] }
 // many files, a folder or one zip: the same form with check=true reads every file and keeps nothing
 export const checkUploads = (form: FormData) => api.post<BatchPlan>('/mesh/uploads/batch', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 600_000 })
 export const addUploads = (form: FormData) => api.post<BatchResult>('/mesh/uploads/batch', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 1_800_000 })
+// who sees the files one company has in a topic: its own people, or every company
+export const shareTopic = (graphId: string, nodeId: CompanyId, audience: 'company' | 'group') =>
+  api.put<{ item: string; audience: string }>(`/mesh/uploads/graphs/${encodeURIComponent(graphId)}/sharing`, { node_id: nodeId, audience })
 export const addUpload = (form: FormData) => api.post<UploadRecord>('/mesh/uploads', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 300_000 })
 export const removeUpload = (docId: string) => api.delete<UploadRecord>(`/mesh/uploads/${encodeURIComponent(docId)}`)
 export const getUploadGraph = (docId: string) => api.get<UploadGraph>(`/mesh/uploads/${encodeURIComponent(docId)}/graph`)

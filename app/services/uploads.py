@@ -42,6 +42,9 @@ NEW_ITEM_AREAS = {"E": "engineering", "O": "operations", "C": "commercial", "R":
 NEW_ITEM_TITLE_MAX = 120
 # A catalogue item named at upload starts with the strictest rule: nothing of it leaves the company.
 NEW_ITEM_RULE = {"sensitivity": "Restricted", "ceiling": "MD", "never_leave": True, "owner_role": "Node owner"}
+# The item of a topic: the people of its company read and ask the whole text, and no other company learns that it exists.
+TOPIC_ITEM_RULE = {"sensitivity": "Confidential", "ceiling": "RAG", "audience": "company", "owner_role": "Node owner"}
+TOPIC_AREA = "corporate"
 FORMATS = {".txt": "text", ".md": "markdown", ".csv": "csv", ".json": "json", ".pdf": "pdf", ".docx": "word",
            ".pptx": "powerpoint", ".xlsx": "excel"}
 MAX_BYTES = 20_000_000
@@ -394,6 +397,11 @@ def _json_text(value: Any, depth: int = 0) -> str:
     return str(value)
 
 
+def headings_of(data: bytes, fmt: str) -> str | None:
+    """The file as written, where its headings carry their marks. None for a format whose text says nothing about headings."""
+    return data.decode("utf-8", errors="replace") if fmt in ("markdown", "text") else None
+
+
 def summary_of(text: str, limit: int = SUMMARY_CHARS) -> str:
     """The first sentences of the text, up to ``limit`` characters."""
     flat = " ".join(text.split())
@@ -463,6 +471,47 @@ def _new_item(node: str, title: str, domain: str, user: dict, synthetic: bool = 
     path = packgen.DATA / node / packgen.ADDED_ITEMS / f"{code}.json"
     _write_atomic(path, item)
     return code, {**item, "domain": domain}, path
+
+
+def topic_item_of(node: str, graph_id: str) -> str | None:
+    """The code of the item that holds this company's files of a topic, None before its first file."""
+    return next((code for code, item in packgen.added_items_of(node).items() if item.get("topic") == graph_id), None)
+
+
+def _new_topic_item(node: str, graph: dict, user: dict, synthetic: bool) -> tuple[str, dict, Path]:
+    items = {**datapoints_of(node), **packgen.added_items_of(node)}
+    letter = next((a["letter"] for a in new_item_areas(node) if a["domain"] == TOPIC_AREA), None)
+    if letter is None:
+        raise UploadRefused(f"{company_label(node)} takes no topics.")
+    number = next((n for n in range(1, 100) if f"{letter}-{n:02d}" not in items and packgen.domain_of(f"{letter}-{n:02d}") == TOPIC_AREA), None)
+    if number is None:
+        raise UploadRefused(f"{company_label(node)} has the most topics it can hold.")
+    code = f"{letter}-{number:02d}"
+    item = {"code": code, "title": f"Topic: {graph['name']}", "topic": graph["id"], **TOPIC_ITEM_RULE, "synthetic": bool(synthetic),
+            "added": {"by_role": "Mesh admin", "by_company": str(user.get("company", "")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
+    path = packgen.DATA / node / packgen.ADDED_ITEMS / f"{code}.json"
+    _write_atomic(path, item)
+    return code, {**item, "domain": TOPIC_AREA}, path
+
+
+@_one_at_a_time
+def share_topic(node: str, graph_id: str, audience: str) -> dict[str, Any]:
+    """Who sees the files a company has in a topic: "company" or "group"."""
+    if audience not in ("company", "group"):
+        raise UploadRefused("Choose the own company or all companies.")
+    code = topic_item_of(node, graph_id)
+    if code is None:
+        raise UploadRefused("This company has no files in this topic whose sharing is set by topic.")
+    path = packgen.DATA / node / packgen.ADDED_ITEMS / f"{code}.json"
+    before = path.read_bytes()
+    _write_atomic(path, {**json.loads(before), "audience": audience})
+    try:
+        packgen.rebuild_domain_pack(node, packgen.domain_of(code), build_vectors=False)
+    except Exception:
+        _write_raw_atomic(path, before)
+        packgen.rebuild_domain_pack(node, packgen.domain_of(code), build_vectors=False)
+        raise
+    return {"node_id": node, "graph_id": graph_id, "item": code, "audience": audience}
 
 
 def _next_id(node: str, code: str) -> str:
@@ -578,7 +627,7 @@ def _all_records(statuses: tuple[str, ...] = ("accepted",)) -> list[tuple[str, d
     return [(node, record) for node in node_ids() for status in statuses for record in packgen.contributions_of(node, status)]
 
 
-def _graph_for(graph_id: str | None, graph_name: str | None, title: str) -> dict[str, str]:
+def _graph_for(graph_id: str | None, graph_name: str | None, title: str, join: bool = False) -> dict[str, str]:
     """The context graph a new upload joins: an existing one by id, a new one by name, or, when neither is given, the
     graph named after the title (joined when it exists, opened when it does not)."""
     existing = {graph_ref(r)["id"]: graph_ref(r) for _, r in _all_records(("accepted", "removed"))}
@@ -592,6 +641,8 @@ def _graph_for(graph_id: str | None, graph_name: str | None, title: str) -> dict
     if graph_name:
         if len(graph_name) > GRAPH_NAME_MAX:
             raise UploadRefused(f"The name of a context graph has at most {GRAPH_NAME_MAX} characters.")
+        if join and graph_name.casefold() in by_name:
+            return by_name[graph_name.casefold()]  # a topic typed by its name is the same topic
         if graph_name.casefold() in by_name:
             raise UploadRefused(f'A context graph named "{graph_name}" exists. Choose it to add this input to it, or give the new graph another name.')
         return {"id": f"g-{uuid.uuid4().hex[:8]}", "name": graph_name}
@@ -811,7 +862,8 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
         raise UploadRefused(f"Name the kind of the document, in 2 to {KIND_LABEL_MAX} characters.")
     new_item = bool(" ".join((new_item_title or "").split()))
     items = items_for_files(node)
-    if not new_item:
+    by_topic = not new_item and not code
+    if not new_item and not by_topic:
         if code not in items:
             raise UploadRefused(f"{node} has no catalogue item {code}.")
         if items[code]["ceiling"] == "LIVE":
@@ -824,9 +876,15 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     text, fmt = extract_text(filename, data)
     resolved_title = " ".join((title or "").split()) or upload_suggest.title_of(filename, text, fmt)
     resolved_title = resolved_title[:200]
-    graph = _graph_for(graph_id, graph_name, resolved_title)
+    graph = _graph_for(graph_id, graph_name, resolved_title, join=by_topic)
     item_file: Path | None = None
-    if new_item:  # named last, so that a refusal above leaves no item behind
+    if by_topic:
+        code = "G-01" if is_shared(node) else topic_item_of(node, graph["id"]) or ""
+    if by_topic and not code:
+        code, dp, item_file = _new_topic_item(node, graph, user, synthetic)
+    elif by_topic:
+        dp = datapoints_of(node)[code]
+    elif new_item:  # named last, so that a refusal above leaves no item behind
         code, dp, item_file = _new_item(node, str(new_item_title), str(new_item_area or ""), user, synthetic)
     else:
         dp = items[code]
@@ -943,6 +1001,8 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     matches = concepts_in(rt, text, document["tags"])
     if not document["tags"]:  # empty: the concepts the text names, in the order it names them
         document["tags"] = upload_suggest.tags_of(upload_suggest.ordered_concepts(rt, text, matches))
+        if not document["tags"]:  # it names no known concept: the topics of its area, its title and its headings
+            document["tags"] = upload_suggest.fallback_tags(rt, node, dp["domain"], resolved_title, text, headings_of(data, fmt))
     if matches:
         document["concepts"] = list(matches)
     matched_topics = topics_in(rt, node, dp["domain"], text, document["tags"])
@@ -1038,7 +1098,8 @@ def suggest(rt: Any, filename: str, data: bytes, node: str | None = None, code: 
     earlier: dict[str, dict] = {}  # the closest kept input of each company. The form asks about the one of the company chosen in it
     for found in upload_versions.earlier_versions(name, title, hashlib.sha256(data).hexdigest(), normalized_text_sha256(text), graph["id"]):
         earlier.setdefault(found["node_id"], found)
-    return {"title": title, "tags": [packgen._tag(c["label"]) for c in concepts][: us.MAX_TAGS], "kind": kind, "concepts": concepts,
+    tags = [packgen._tag(c["label"]) for c in concepts][: us.MAX_TAGS] or us.fallback_tags(rt, node, dp.get("domain"), title, text, headings_of(data, fmt))
+    return {"title": title, "tags": tags, "kind": kind, "concepts": concepts,
             "graph": graph, "decided_by": "model" if model else "code", "candidates": candidates,
             "graph_candidates": [{"id": g["id"], "name": g["name"], "closeness": g["closeness"]} for g in graphs], "format": fmt, "chars": len(text),
             "earlier": earlier}
@@ -1079,7 +1140,8 @@ def list_uploads(rt: Any, company: str, roles: list[str]) -> list[dict[str, Any]
                 item = public(record, node)
                 item["removed"] = record.get("removed")
                 dp = items.get(record["document"]["datapoint"].split(":", 1)[1], {})
-                item["sharing"] = {"ceiling": dp.get("ceiling"), "never_leave": bool(dp.get("never_leave")), "item_title": dp.get("title"), "shared": shared}
+                item["sharing"] = {"ceiling": dp.get("ceiling"), "never_leave": bool(dp.get("never_leave")), "item_title": dp.get("title"), "shared": shared,
+                                   **({"audience": dp["audience"]} if dp.get("audience") else {})}
                 item["in_graph"] = record["document"]["id"] in g and not g.nodes[record["document"]["id"]].get("retired")
                 out.append(item)
     out.sort(key=lambda r: r["upload"]["at"], reverse=True)

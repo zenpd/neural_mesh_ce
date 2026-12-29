@@ -1562,3 +1562,44 @@ def test_no_file_is_kept_under_the_roles_an_application_sends(mesh):
     refused = client.post("/api/v1/mesh/uploads", data={"node_id": "ceat", "datapoint": "T-01"}, headers=ADMIN,
                           files={"file": ("a.md", b"Payroll note. The payroll run starts on the 25th of each month.", "text/plain")})
     assert refused.status_code == 422 and "no catalogue item T-01" in refused.json()["detail"]
+
+
+def test_new_concepts_get_specific_fallback_tags_from_topics_titles_and_headings(mesh, monkeypatch):
+    from services import upload_suggest, uploads
+    from knowledge import packgen
+
+    topic_id, topic = next(
+        (node, data) for node, data in mesh.mesh.graph.nodes(data=True)
+        if data.get("type") == "Topic" and data.get("subsidiary") == "ceat" and data.get("domain") == "engineering"
+    )
+    topic_label = topic["label"]
+    text = (
+        f"# {topic_label}\n\n"
+        "## Infrared sensor calibration procedure\n\n"
+        "The optical pyrometer uses a blackbody reference during quarterly calibration and verification."
+    )
+    monkeypatch.setattr(uploads, "concepts_in", lambda *args, **kwargs: {})
+    monkeypatch.setattr(upload_suggest, "meaning_candidates", lambda *args, **kwargs: {})
+    monkeypatch.setattr(upload_suggest, "confirm", lambda *args, **kwargs: None)
+
+    suggestion = uploads.suggest(mesh, "calibration.md", text.encode(), "ceat", "E-03")
+    response = _upload(
+        TestClient(app),
+        text,
+        node_id="ceat",
+        datapoint="E-03",
+        title=topic_label,
+        tags="",
+        graph_name="Calibration fallback tags",
+    )
+    assert response.status_code == 201, response.text
+    kept_tags = response.json()["document"]["tags"]
+
+    for tags in (suggestion["tags"], kept_tags):
+        topic_words = [word for word in packgen._tag(topic_label).split("-") if word not in {"and", "of", "the"}]
+        assert "-".join(topic_words) in tags
+        assert "infrared-sensor-calibration" in tags
+        assert len(tags) <= 6
+        assert all(len(tag.split("-")) >= 2 for tag in tags)
+        assert not any(tag in {"report", "policy", "process", "data", "note", "document", "file", "guide", "manual"} for tag in tags)
+    assert topic_id in response.json()["document"]["topics"]

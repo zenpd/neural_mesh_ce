@@ -148,6 +148,9 @@ def search_node(
     withheld: list[dict[str, Any]] = []
     trace_id = trace_id or str(uuid.uuid4())
     for row, score, rank in rows:
+        dp = config.datapoints.get(row["dp"])
+        if dp is not None and not may_know(config, caller, dp):  # not named as withheld either: the title would tell of it
+            continue
         requested_mode = mode or row["mode"]
         grant = (
             access_store.active_grant(caller, row["dp"], requested_mode, purpose)

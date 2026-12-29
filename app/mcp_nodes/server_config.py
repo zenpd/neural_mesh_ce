@@ -86,7 +86,7 @@ def load_node_config(node_id: str, data_root: Path | None = None) -> NodeConfig:
             except (OSError, ValueError):
                 continue
             if isinstance(item, dict) and isinstance(item.get("code"), str) and all(isinstance(item.get(f), str) for f in ("title", "sensitivity", "ceiling")):
-                datapoints.setdefault(item["code"], {k: item[k] for k in ("title", "sensitivity", "ceiling", "never_leave", "owner_role") if k in item})
+                datapoints.setdefault(item["code"], {k: item[k] for k in ("title", "sensitivity", "ceiling", "never_leave", "owner_role", "audience") if k in item})
 
     if node.get("node_id") != node_id or policy.get("node") != node_id:
         raise ValueError(f"Node and policy identity do not match {node_id}")

@@ -70,8 +70,8 @@ class UrlUploadSuggestionRequest(BaseModel):
 
 class UrlUploadRequest(BaseModel):
     url: str
-    node_id: str
-    datapoint: str
+    node_id: str = ""
+    datapoint: str = ""
     kind: str = "auto"
     title: str = ""
     tags: str | list[str] | None = None
@@ -887,7 +887,7 @@ async def add_upload_url(body: UrlUploadRequest,
         source_id = _url_source_id(source_url)
         record = await asyncio.to_thread(
             uploads.add_upload,
-            rt, user, body.node_id, body.datapoint, body.kind, body.title, filename, data,
+            rt, user, body.node_id or _person(user)[0], body.datapoint, body.kind, body.title, filename, data,
             body.tags, body.version or None, True, body.graph_id or None, body.graph_name or None,
             body.kind_label or None, body.new_item_title or None, body.new_item_area or None,
             synthetic=body.synthetic, source_id=source_id, source_url=source_url, replaces=body.replaces or None,
@@ -958,8 +958,8 @@ async def upload_items(node_id: str, user: dict = Depends(require_role("mesh_adm
 @router.post("/uploads", status_code=status.HTTP_201_CREATED)
 async def add_upload(
     file: UploadFile = File(...),
-    node_id: str = Form(...),
-    datapoint: str = Form(...),
+    node_id: str = Form(""),
+    datapoint: str = Form(""),
     kind: str = Form("auto"),
     title: str = Form(""),
     tags: str = Form(""),
@@ -984,6 +984,7 @@ async def add_upload(
     says that it is a document of its own. The reason is returned when nothing was kept."""
     from services import json_templates, uploads
     rt = await asyncio.to_thread(runtime)
+    node_id = node_id or _person(user)[0]
     template = None
     if output_template.strip():
         if not json_templates.per_graph():
@@ -1020,14 +1021,15 @@ async def add_upload(
 async def add_uploads(
     files: list[UploadFile] = File(...),
     paths: list[str] = Form([]),
-    node_id: str = Form(...),
-    datapoint: str = Form(...),
+    node_id: str = Form(""),
+    datapoint: str = Form(""),
     check: bool = Form(False),
     new_item_title: str = Form(""),
     new_item_area: str = Form(""),
     graph_name: str = Form(""),
     update_existing: bool = Form(False),
     keep_both: bool = Form(False),
+    edits: str = Form(""),
     user: dict = Depends(require_role("mesh_admin")),
 ) -> dict:
     """Many inputs at once: several files, the files of a folder with their paths in ``paths``, or one .zip of a folder
@@ -1038,6 +1040,7 @@ async def add_uploads(
     in no subfolder. A file with "replaces" in the check takes the place of that input, unless ``keep_both=true``."""
     from services import upload_batch, uploads
     rt = await asyncio.to_thread(runtime)
+    node_id = node_id or _person(user)[0]
     if node_id not in NODE_IDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown subsidiary node")
     if len(files) > upload_batch.MAX_FILES:
@@ -1050,8 +1053,14 @@ async def add_uploads(
             raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"The files have more than {upload_batch.MAX_TOTAL_BYTES // 1_000_000} MB together.")
         given.append((paths[i] if i < len(paths) and paths[i] else file.filename or f"file_{i + 1}", data))
     try:
+        changed = json.loads(edits) if edits.strip() else {}
+    except ValueError:
+        changed = None
+    if not isinstance(changed, dict) or not all(isinstance(v, dict) for v in changed.values()):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The changes of the table could not be read.")
+    try:
         planned = await asyncio.to_thread(upload_batch.plan, rt, given, node_id, datapoint, new_item_title=new_item_title,
-                                          new_item_area=new_item_area, graph_name=graph_name, update_existing=update_existing)
+                                          new_item_area=new_item_area, graph_name=graph_name, update_existing=update_existing, edits=changed)
     except upload_batch.BatchRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if check:
@@ -1060,6 +1069,23 @@ async def add_uploads(
     refreshed = await rt.refresh_from_nodes() if result["saved"] else {}
     await _describe_again(rt, [g["id"] for g in result["graphs"]])
     return {**result, "refresh": {node: refreshed.get(node, "") for node in sorted({r["node_id"] for r in result["saved"]})}}
+
+
+@router.put("/uploads/graphs/{graph_id}/sharing")
+async def share_topic(graph_id: str, body: dict, user: dict = Depends(require_role("mesh_admin"))) -> dict:
+    from services import uploads
+    rt = await asyncio.to_thread(runtime)
+    try:
+        out = await asyncio.to_thread(uploads.share_topic, str(body.get("node_id") or _person(user)[0]), graph_id, str(body.get("audience")))
+    except uploads.UploadRefused as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    config = load_node_config(out["node_id"])
+    store = AccessStore(config.grants_path, config.audit_path, config)
+    await asyncio.to_thread(store.append_event, {"action": "topic_sharing_changed", "caller_sub": str(user.get("sub", "")), "caller_company": _person(user)[0],
+                                                "datapoint_id": out["item"], "decision": "SHARED_WITH_GROUP" if out["audience"] == "group" else "OWN_COMPANY_ONLY",
+                                                "node_id": out["node_id"], "rule_id": "R-TOPIC-SHARING"})
+    await rt.refresh_from_nodes()
+    return out
 
 
 @router.get("/uploads/graphs/{graph_id}")
