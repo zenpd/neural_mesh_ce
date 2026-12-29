@@ -27,6 +27,14 @@ app/neuralmesh_kb_pack/data_pack/*/packs/*/build/
 # Courses an application sent (the texts of the companies) and the pack that is made from them
 app/neuralmesh_kb_pack/data_pack/*/courses/
 app/neuralmesh_kb_pack/data_pack/*/packs/courses/
+# User uploads and their derived extraction state are local application data
+app/neuralmesh_kb_pack/data_pack/*/contributions/
+app/neuralmesh_kb_pack/data_pack/*/extractions/
+app/neuralmesh_kb_pack/data_pack/*/added_items/
+app/neuralmesh_kb_pack/data_pack/*/index.db
+app/neuralmesh_kb_pack/data_pack/zensar/packs/corporate/pack.json
+app/neuralmesh_kb_pack/data_pack/zensar/packs/commercial/pack.json
+/sample_test/
 
 # ── Node / Vite (never commit these) ─────────────────────────────────────────
 node_modules/

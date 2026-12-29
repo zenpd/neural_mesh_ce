@@ -191,7 +191,7 @@ def test_malformed_office_files_are_refused(filename, data, reason):
 def test_empty_office_documents_and_unsupported_formats_are_refused():
     stream = BytesIO()
     Presentation().save(stream)
-    with pytest.raises(UploadRefused, match="At least 40"):
+    with pytest.raises(UploadRefused, match="No text was found\\. The slides may hold pictures only\\."):
         extract_text("empty.pptx", stream.getvalue())
 
     with pytest.raises(UploadRefused, match="At least 40"):

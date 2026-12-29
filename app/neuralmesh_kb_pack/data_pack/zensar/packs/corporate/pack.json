@@ -130,6 +130,76 @@
       "body_file": "contributions/F-02-U003.json"
     },
     {
+      "id": "zensar:F-02-U004",
+      "datapoint": "zensar:F-02",
+      "title": "Zensar Employee Knowledge Enhanced",
+      "kind": "report",
+      "version": "2026-12-29",
+      "tags": [
+        "knowledge-transfer-and-handover",
+        "client-service-desk"
+      ],
+      "summary": "14.4 Promotions Promotions at Zensar recognize sustained high performance, expanded technical capability, leadership maturity, and proven readiness to operate at higher career grade bands. Promotions are evaluated during the annual PRIDE appraisal cycle and mid-year talent reviews.",
+      "supersedes": "zensar:F-02-U001",
+      "concepts": [
+        "concept:client-service-desk",
+        "concept:compliance-calendar",
+        "concept:knowledge-transfer",
+        "concept:overseas-mobilisation-terms"
+      ],
+      "body_file": "contributions/F-02-U004.json"
+    },
+    {
+      "id": "zensar:F-02-U006",
+      "datapoint": "zensar:F-02",
+      "title": "Pump formula uncached b1",
+      "kind": "report",
+      "version": "2026-12-29",
+      "tags": [],
+      "summary": "Sheet: Formula fallback | Row: 2 Name: Pump 1 Calculated: =10+5 Array result: =SUM(10,5)",
+      "body_file": "contributions/F-02-U006.json"
+    },
+    {
+      "id": "zensar:F-02-U007",
+      "datapoint": "zensar:F-02",
+      "title": "Pump Review",
+      "kind": "report",
+      "version": "2026-12-29",
+      "tags": [],
+      "summary": "Slide 1: Pump Review Check the pump pressure and record the result.",
+      "body_file": "contributions/F-02-U007.json"
+    },
+    {
+      "id": "zensar:F-02-U008",
+      "datapoint": "zensar:F-02",
+      "title": "Quarterly pump report",
+      "kind": "report",
+      "version": "2026-12-29",
+      "tags": [],
+      "summary": "Slide 1: (untitled) This deck should fall back to the filename title.",
+      "body_file": "contributions/F-02-U008.json"
+    },
+    {
+      "id": "zensar:F-02-U010",
+      "datapoint": "zensar:F-02",
+      "title": "Pump inspection procedure",
+      "kind": "sop",
+      "version": "2026-12-29",
+      "tags": [],
+      "summary": "Slide 1: Pump inspection procedure Inspect the pump gauge and record the pressure before restarting equipment.",
+      "body_file": "contributions/F-02-U010.json"
+    },
+    {
+      "id": "zensar:F-02-U011",
+      "datapoint": "zensar:F-02",
+      "title": "Normal text PDF: maintenance checks confirm pump pressure before restart.",
+      "kind": "report",
+      "version": "2026-12-29",
+      "tags": [],
+      "summary": "Normal text PDF: maintenance checks confirm pump pressure before restart.",
+      "body_file": "contributions/F-02-U011.json"
+    },
+    {
       "id": "zensar:F-03-U001",
       "datapoint": "zensar:F-03",
       "title": "Meeting Title: API latency incident review",

@@ -48,6 +48,8 @@ MAX_BYTES = 20_000_000
 MIN_CHARS = 40
 SUMMARY_CHARS = 400
 GRAPH_NAME_MAX = 80
+EXCEL_MAX_ROWS = int(os.environ.get("NEURALMESH_EXCEL_MAX_ROWS", "10000"))
+EXCEL_MAX_CHARS = int(os.environ.get("NEURALMESH_EXCEL_MAX_CHARS", "500000"))
 # a PDF or Word file often stores "fi", "fl" and "ff" as one joined letter, which the search and the linking read as no letter at all
 JOINED_LETTERS = str.maketrans({"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl", "\ufb05": "st", "\ufb06": "st"})
 EXPORT_FORMATS = export_formats.FIXED  # the formats written by code. services.export_formats adds the template formats
@@ -90,6 +92,8 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
             pages = [(page.extract_text() or "").strip() for page in reader.pages]
         except Exception as exc:  # noqa: BLE001 - a broken file is refused with the library's words
             raise UploadRefused(f"The PDF could not be read: {type(exc).__name__}.") from exc
+        if reader.pages and not any(pages):
+            raise UploadRefused("This PDF holds only images, so no text could be read.")
         text = "\n\n".join(p for p in pages if p)
     elif fmt == "word":
         import docx
@@ -125,8 +129,10 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
         try:
             presentation = Presentation(io.BytesIO(data))
             parts = []
+            actual_text_chars = 0
 
             def read_shapes(shapes, title_id=None):
+                nonlocal actual_text_chars
                 found = []
                 for shape in shapes:
                     if shape.shape_id == title_id:
@@ -135,6 +141,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                         rows = []
                         for row in shape.table.rows:
                             cells = [" ".join(cell.text.split()).replace("|", r"\|") for cell in row.cells]
+                            actual_text_chars += sum(len(cell) for cell in cells)
                             if any(cells):
                                 rows.append("| " + " | ".join(cells) + " |")
                         if rows:
@@ -142,6 +149,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                             found.append("\n".join((rows[0], divider, *rows[1:])))
                     elif shape.has_text_frame and shape.text.strip():
                         found.append(shape.text.strip())
+                        actual_text_chars += len(shape.text.strip())
                     elif shape.shape_type == MSO_SHAPE_TYPE.GROUP:
                         found.extend(read_shapes(shape.shapes, title_id))
                 return found
@@ -151,44 +159,205 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                     continue
                 title_shape = slide.shapes.title
                 title = title_shape.text.strip() if title_shape is not None else ""
+                if title:
+                    actual_text_chars += len(title)
                 parts.append(f"Slide {slide_number}: {title or '(untitled)'}")
                 parts.extend(read_shapes(slide.shapes, title_shape.shape_id if title_shape is not None else None))
             text = "\n\n".join(parts)
+            if actual_text_chars < MIN_CHARS:
+                raise UploadRefused("No text was found. The slides may hold pictures only.")
+        except UploadRefused:
+            raise
         except Exception as exc:  # noqa: BLE001 - malformed office documents are refused with the parser's error type
             raise UploadRefused(f"The PowerPoint file could not be read: {type(exc).__name__}.") from exc
     elif fmt == "excel":
         from openpyxl import load_workbook
+        from openpyxl.utils.cell import range_boundaries
+        from xml.etree import ElementTree
+        from zipfile import ZipFile
 
-        workbook = None
+        cached_workbook = None
+        formula_workbook = None
         try:
-            workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False)
+            cached_workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+            formula_workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False)
             parts = []
-            for worksheet in workbook.worksheets:
+            extracted_chars = 0
+            processed_rows = 0
+
+            def excel_text(value: Any) -> str:
+                if value is None:
+                    return ""
+                if hasattr(value, "isoformat"):
+                    return value.isoformat()
+                return " ".join(str(value).split())
+
+            def trim_empty(values: list[str]) -> list[str]:
+                while values and not values[-1]:
+                    values.pop()
+                return values
+
+            def append_excel_part(part: str) -> None:
+                nonlocal extracted_chars
+                block_chars = len(part) + (2 if parts else 0)
+                if extracted_chars + block_chars > EXCEL_MAX_CHARS:
+                    raise UploadRefused(
+                        f"The Excel workbook exceeds the {EXCEL_MAX_CHARS:,}-character extraction limit."
+                    )
+                parts.append(part)
+                extracted_chars += block_chars
+
+            visible_sheet_names: set[str] = set()
+            try:
+                with ZipFile(io.BytesIO(data)) as workbook_zip:
+                    workbook_xml = workbook_zip.read("xl/workbook.xml")
+                workbook_root = ElementTree.fromstring(workbook_xml)
+                for sheet_node in workbook_root.findall(
+                    ".//{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheets/"
+                    "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet"
+                ):
+                    if sheet_node.get("state", "visible") == "visible":
+                        visible_sheet_names.add(sheet_node.get("name", ""))
+            except (KeyError, ElementTree.ParseError):
+                visible_sheet_names = {
+                    worksheet.title
+                    for worksheet in cached_workbook.worksheets
+                    if worksheet.sheet_state == "visible"
+                }
+            formula_sheets = {
+                worksheet.title: worksheet
+                for worksheet in formula_workbook.worksheets
+                if worksheet.title in visible_sheet_names
+            }
+            for worksheet in cached_workbook.worksheets:
+                if worksheet.title not in visible_sheet_names:
+                    continue
+                worksheet.reset_dimensions()
+                formula_sheet = formula_sheets.get(worksheet.title)
+                if formula_sheet is not None:
+                    formula_sheet.reset_dimensions()
                 headers = None
+                heading = None
+                header_row_number = None
+                data_seen = False
+                decision_made = False
                 sheet_name = " ".join(worksheet.title.split())
-                for row_number, row in enumerate(worksheet.iter_rows(values_only=True), start=1):
-                    values = [
-                        value.isoformat() if hasattr(value, "isoformat") else " ".join(str(value).split()) if value is not None else ""
-                        for value in row
-                    ]
-                    if headers is None:
-                        if not any(values):
-                            continue
-                        headers = [value or f"Column {index + 1}" for index, value in enumerate(values)]
-                        continue
+
+                vertical_merges: dict[int, list[tuple[int, int]]] = {}
+                if formula_sheet is not None:
+                    worksheet_path = getattr(formula_sheet, "_worksheet_path", None)
+                    if worksheet_path:
+                        try:
+                            with ZipFile(io.BytesIO(data)) as workbook_zip:
+                                sheet_xml = workbook_zip.read(worksheet_path)
+                            root = ElementTree.fromstring(sheet_xml)
+                            for merge_node in root.findall(".//{http://schemas.openxmlformats.org/spreadsheetml/2006/main}mergeCell"):
+                                reference = merge_node.get("ref")
+                                if not reference:
+                                    continue
+                                min_col, min_row, max_col, max_row = range_boundaries(reference)
+                                if min_col == max_col and min_row < max_row:
+                                    vertical_merges.setdefault(min_col - 1, []).append((min_row, max_row))
+                        except (KeyError, ElementTree.ParseError):
+                            pass
+                merged_values: dict[tuple[int, int], str] = {}
+
+                cached_rows = worksheet.iter_rows(values_only=True)
+                formula_rows = formula_sheet.iter_rows() if formula_sheet is not None else None
+                for row_number, cached_row in enumerate(cached_rows, start=1):
+                    formula_row = next(formula_rows, ()) if formula_rows is not None else ()
+                    values = []
+                    for column_index, cached_value in enumerate(cached_row):
+                        formula_cell = formula_row[column_index] if column_index < len(formula_row) else None
+                        value = cached_value
+                        if formula_cell is not None and getattr(formula_cell, "data_type", None) == "f":
+                            formula_value = cached_value
+                            if formula_value is None:
+                                array_formula = getattr(formula_cell.value, "text", None)
+                                formula_value = array_formula if array_formula is not None else formula_cell.value
+                                if formula_value is None:
+                                    formula_value = ""
+                            value = formula_value
+                        values.append(excel_text(value))
+
+                    values = trim_empty(values)
+
+                    for column_index, (start_row, end_row) in (
+                        (column_index, merged_range)
+                        for column_index, merged_ranges in vertical_merges.items()
+                        for merged_range in merged_ranges
+                    ):
+                        if start_row == row_number and column_index < len(values):
+                            merged_values[(column_index, end_row)] = values[column_index]
+                        elif start_row < row_number <= end_row:
+                            carried = merged_values.get((column_index, end_row))
+                            if carried:
+                                if column_index >= len(values):
+                                    values.extend([""] * (column_index - len(values) + 1))
+                                values[column_index] = carried
+                    values = trim_empty(values)
+
                     if not any(values):
                         continue
+                    processed_rows += 1
+                    if processed_rows > EXCEL_MAX_ROWS:
+                        raise UploadRefused(
+                            f"The Excel workbook exceeds the {EXCEL_MAX_ROWS:,}-row processing limit."
+                        )
+
+                    if headers is None and not decision_made:
+                        if heading is None:
+                            heading = (row_number, values)
+                            continue
+                        if len(heading[1]) == 1 and len(values) >= 2:
+                            append_excel_part(
+                                f"Sheet: {sheet_name} | Row: {heading[0]}\n{heading[1][0]}"
+                            )
+                            headers = [value or f"Column {index + 1}" for index, value in enumerate(values)]
+                            header_row_number = row_number
+                            decision_made = True
+                            continue
+                        headers = [value or f"Column {index + 1}" for index, value in enumerate(heading[1])]
+                        header_row_number = heading[0]
+                        decision_made = True
+                        heading = None
+
                     if len(values) > len(headers):
                         headers.extend(f"Column {index + 1}" for index in range(len(headers), len(values)))
                     values.extend([""] * (len(headers) - len(values)))
-                    cells = "\n".join(f"{header}: {value}" for header, value in zip(headers, values))
-                    parts.append(f"Sheet: {sheet_name} | Row: {row_number}\n{cells}")
+                    cells = "\n".join(
+                        f"{header}: {value}"
+                        for header, value in zip(headers, values)
+                        if value
+                    )
+                    if cells:
+                        append_excel_part(f"Sheet: {sheet_name} | Row: {row_number}\n{cells}")
+                        data_seen = True
+
+                if not data_seen:
+                    if heading is not None:
+                        header_values = heading[1]
+                        header_row = heading[0]
+                        header_text = "\n".join(header_values)
+                        append_excel_part(f"Sheet: {sheet_name} | Row: {header_row}\n{header_text}")
+                    elif headers is not None and header_row_number is not None:
+                        header_text = "\n".join(
+                            value for value in headers if value and not value.startswith("Column ")
+                        )
+                        if header_text:
+                            append_excel_part(
+                                f"Sheet: {sheet_name} | Row: {header_row_number}\n{header_text}"
+                            )
             text = "\n\n".join(parts)
-        except Exception as exc:  # noqa: BLE001 - malformed office documents are refused with the parser's error type
+        except UploadRefused:
+            raise
+        except Exception as exc:  # noqa: BLE001 - malformed office documents are refused with the library's words
             raise UploadRefused(f"The Excel workbook could not be read: {type(exc).__name__}.") from exc
         finally:
-            if workbook is not None:
-                workbook.close()
+            if formula_workbook is not None:
+                formula_workbook.close()
+            if cached_workbook is not None:
+                cached_workbook.close()
     else:
         text = data.decode("utf-8", errors="replace")
         if fmt == "json":

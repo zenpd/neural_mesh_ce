@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from io import BytesIO
+from zipfile import ZipFile, ZIP_DEFLATED
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -1039,6 +1041,219 @@ def test_a_title_comes_from_the_heading_a_json_title_or_the_file_name():
     assert title_of("s.json", "title: Month 4 status\n\nnote: x", "json") == "Month 4 status"
     long = "This first line is a full sentence with far more than fifteen words in it, so it is not a heading at all."
     assert title_of("field_notes.txt", long + "\nmore", "text") == "Field notes"
+
+
+def test_excel_formula_cached_values_and_uncached_formula_fallback():
+    from openpyxl import Workbook
+    from openpyxl.worksheet.formula import ArrayFormula
+    from services.uploads import extract_text
+
+    def workbook_bytes(cached: bool) -> bytes:
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Calculations"
+        sheet.append(["Name", "Result"])
+        sheet.append(["Pump", "=1+1"])
+        sheet["C1"] = "Array"
+        sheet["C2"] = ArrayFormula(ref="C2", text="=SUM(A2:A2)")
+        stream = BytesIO()
+        workbook.save(stream)
+        source = stream.getvalue()
+        if not cached:
+            return source
+
+        rewritten = BytesIO()
+        with ZipFile(BytesIO(source), "r") as original, ZipFile(rewritten, "w", ZIP_DEFLATED) as output:
+            for item in original.infolist():
+                content = original.read(item.filename)
+                if item.filename == "xl/worksheets/sheet1.xml":
+                    xml = content.decode("utf-8")
+                    xml = xml.replace("<f>1+1</f><v></v>", "<f>1+1</f><v>42</v>")
+                    content = xml.encode("utf-8")
+                output.writestr(item, content)
+        return rewritten.getvalue()
+
+    cached_text, _ = extract_text("formula.xlsx", workbook_bytes(cached=True))
+    uncached_text, _ = extract_text("formula.xlsx", workbook_bytes(cached=False))
+    assert "Result: 42" in cached_text
+    assert "Result: =1+1" in uncached_text
+    assert "Array: =SUM(A2:A2)" in uncached_text
+
+
+def test_excel_skips_hidden_sheets_and_distant_formatting_empty_cells(monkeypatch):
+    from openpyxl import Workbook, load_workbook
+    from openpyxl.styles import Font
+    from services import uploads
+    from services.uploads import extract_text
+
+    workbook = Workbook()
+    visible = workbook.active
+    visible.title = "Visible"
+    visible.append(["Asset", "Status"])
+    visible.append(["Pump 1", "Running"])
+    visible["Z100000"].font = Font(bold=True)
+
+    hidden = workbook.create_sheet("Hidden")
+    hidden.sheet_state = "hidden"
+    hidden.append(["Secret", "Hidden"])
+    hidden.append(["H-1", "HIDDEN-SHEET-DATA"])
+
+    very_hidden = workbook.create_sheet("Very hidden")
+    very_hidden.sheet_state = "veryHidden"
+    very_hidden.append(["Secret", "Very hidden"])
+    very_hidden.append(["VH-1", "VERY-HIDDEN-SHEET-DATA"])
+
+    stream = BytesIO()
+    workbook.save(stream)
+    text, _ = extract_text("maintenance.xlsx", stream.getvalue())
+    assert "Pump 1" in text
+    assert "Running" in text
+    assert "HIDDEN-SHEET-DATA" not in text
+    assert "VERY-HIDDEN-SHEET-DATA" not in text
+    assert len(text) < 1000
+
+    read_only = load_workbook(BytesIO(stream.getvalue()), read_only=True)
+    read_only.close()
+
+
+def test_excel_row_and_character_limits_are_clear(monkeypatch):
+    from openpyxl import Workbook
+    from services import uploads
+    from services.uploads import extract_text
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["Name", "Description"])
+    for index in range(11):
+        sheet.append([f"Pump {index}", "value"])
+    stream = BytesIO()
+    workbook.save(stream)
+
+    monkeypatch.setattr(uploads, "EXCEL_MAX_ROWS", 10)
+    with __import__("pytest").raises(uploads.UploadRefused, match="10-row processing limit"):
+        extract_text("too-many.xlsx", stream.getvalue())
+
+    monkeypatch.setattr(uploads, "EXCEL_MAX_ROWS", 100)
+    monkeypatch.setattr(uploads, "EXCEL_MAX_CHARS", 20)
+    with __import__("pytest").raises(uploads.UploadRefused, match="character extraction limit"):
+        extract_text("too-long.xlsx", stream.getvalue())
+
+
+def test_excel_heading_and_header_only_rows_are_preserved():
+    from openpyxl import Workbook
+    from services.uploads import extract_text
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Heading"
+    sheet.append(["Pump register"])
+    sheet.append(["Asset", "Status"])
+    sheet.append(["Pump 1", "Running"])
+
+    header_only = workbook.create_sheet("Header only")
+    header_only.append(["Asset", "Status"])
+
+    stream = BytesIO()
+    workbook.save(stream)
+    text, _ = extract_text("heading.xlsx", stream.getvalue())
+    assert "Sheet: Heading | Row: 1\nPump register" in text
+    assert "Sheet: Heading | Row: 3\nAsset: Pump 1\nStatus: Running" in text
+    assert "Sheet: Header only | Row: 1\nAsset\nStatus" in text
+
+
+def test_excel_vertically_merged_cells_are_carried_only_within_the_range():
+    from openpyxl import Workbook
+    from services.uploads import extract_text
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Merged"
+    sheet.append(["Region", "Pump"])
+    sheet.merge_cells("A2:A4")
+    sheet["A2"] = "North"
+    sheet["B2"] = "Pump 1"
+    sheet["B3"] = "Pump 2"
+    sheet["B4"] = "Pump 3"
+    sheet["A5"] = "South"
+    sheet["B5"] = "Pump 4"
+
+    stream = BytesIO()
+    workbook.save(stream)
+    text, _ = extract_text("merged.xlsx", stream.getvalue())
+    assert "Region: North\nPump: Pump 1" in text
+    assert "Region: North\nPump: Pump 2" in text
+    assert "Region: North\nPump: Pump 3" in text
+    assert "Region: South\nPump: Pump 4" in text
+
+
+def test_excel_and_powerpoint_title_suggestions_use_filenames_when_needed():
+    from services.upload_suggest import title_of
+
+    assert title_of("pump_register.xlsx", "", "excel") == "Pump register"
+    assert title_of("quarterly_review.pptx", "Slide 1: Pump review\nDetails", "powerpoint") == "Pump review"
+    assert title_of("quarterly_review.pptx", "Slide 2: (untitled)", "powerpoint") == "Quarterly review"
+
+
+def test_picture_only_powerpoint_is_rejected_but_text_powerpoint_is_preserved():
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.util import Inches
+    from services.uploads import UploadRefused, extract_text
+
+    image_stream = BytesIO()
+    Image.new("RGB", (2, 2), color="white").save(image_stream, format="PNG")
+
+    picture_deck = Presentation()
+    for _ in range(3):
+        slide = picture_deck.slides.add_slide(picture_deck.slide_layouts[6])
+        slide.shapes.add_picture(BytesIO(image_stream.getvalue()), Inches(1), Inches(1), width=Inches(1))
+    picture_bytes = BytesIO()
+    picture_deck.save(picture_bytes)
+
+    with pytest.raises(UploadRefused, match="^No text was found\\. The slides may hold pictures only\\.$"):
+        extract_text("pictures.pptx", picture_bytes.getvalue())
+
+    text_deck = Presentation()
+    slide = text_deck.slides.add_slide(text_deck.slide_layouts[6])
+    text_shape = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(6), Inches(1))
+    text_shape.text_frame.text = "This slide contains enough real text to pass the extraction check."
+    text_bytes = BytesIO()
+    text_deck.save(text_bytes)
+
+    extracted, fmt = extract_text("text.pptx", text_bytes.getvalue())
+    assert fmt == "powerpoint"
+    assert "Slide 1: (untitled)" in extracted
+    assert "This slide contains enough real text" in extracted
+
+
+def test_scanned_pdf_is_rejected_and_text_pdf_is_preserved():
+    from PIL import Image
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+    from services.uploads import UploadRefused, extract_text
+
+    image_stream = BytesIO()
+    Image.new("RGB", (8, 8), color="white").save(image_stream, format="PNG")
+    scanned_pdf = BytesIO()
+    scanned_canvas = canvas.Canvas(scanned_pdf, pagesize=letter)
+    scanned_canvas.drawImage(ImageReader(BytesIO(image_stream.getvalue())), 100, 600, width=80, height=80)
+    scanned_canvas.save()
+
+    with pytest.raises(
+        UploadRefused,
+        match="^This PDF holds only images, so no text could be read\\.$",
+    ):
+        extract_text("scanned.pdf", scanned_pdf.getvalue())
+
+    text_pdf = BytesIO()
+    text_canvas = canvas.Canvas(text_pdf, pagesize=letter)
+    text_canvas.drawString(72, 720, "This normal PDF contains enough extractable text to remain supported.")
+    text_canvas.save()
+
+    extracted, fmt = extract_text("text.pdf", text_pdf.getvalue())
+    assert fmt == "pdf"
+    assert "normal PDF contains enough extractable text" in extracted
 
 
 def test_tags_and_the_graph_follow_strong_matches_only(mesh):
