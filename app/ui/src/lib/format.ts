@@ -10,7 +10,9 @@ export function decisionTone(decision: string): Tone {
 }
 
 // "BLOCKED_BY_POLICY" -> "Blocked by policy"
+const DECISIONS: Record<string, string> = { SHARED_WITH_GROUP: 'Shared with all companies', OWN_COMPANY_ONLY: 'Own company only' }
 export function decisionLabel(decision: string): string {
+  if (DECISIONS[decision]) return DECISIONS[decision]
   const words = decision.toLowerCase().replace(/_/g, ' ').trim()
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
@@ -67,6 +69,7 @@ const RULES: Record<string, string> = {
   'R-EXPERT-CONSENT': 'Only experts who opted in are searched',
   'R-EXPERT-INTRO': 'An introduction needs the owner\'s approval',
   'R-LIVE-01': 'A live lookup at the node',
+  'R-TOPIC-SHARING': 'A mesh admin chose who sees a topic',
   'R-LOG-01': 'A stop had cut off the last entry of the log',
 }
 
@@ -119,7 +122,7 @@ const ACTIONS: Record<string, string> = {
   search: 'Search', summarize: 'Summary', find_experts: 'Expert search', describe_capabilities: 'Capabilities read',
   export_graph: 'Metadata export', request_access: 'Access request', request_intro: 'Introduction request',
   review: 'Owner review', live: 'Live lookup', health: 'Health check', find_courses: 'Course search',
-  unfinished_entry_set_aside: 'Unfinished entry set aside',
+  unfinished_entry_set_aside: 'Unfinished entry set aside', topic_sharing_changed: 'Topic sharing',
 }
 export const actionWords = (action: string) => ACTIONS[action] ?? action.replace(/_/g, ' ')
 
@@ -155,6 +158,7 @@ export function sharingWords(rule?: { ceiling?: string | null; never_leave?: boo
   const who = company || rule.company || 'the company'
   if (rule.never_leave) return `Never leaves ${who}`
   if (rule.audience === 'company') return `Seen by people of ${who} only`
+  if (rule.audience === 'group') return 'Seen by people of all companies'
   switch (String(rule.ceiling ?? '').toUpperCase()) {
     case 'MD': return `Title only leaves ${who}`
     case 'SUM': return `Summary leaves ${who}`

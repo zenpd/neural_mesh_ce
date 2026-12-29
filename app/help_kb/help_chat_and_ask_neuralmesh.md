@@ -16,10 +16,11 @@ The chat finds the guide sections that match the question, and the answer model 
 
 ## Common tasks
 
-- **Upload an input to the context graph:** open **Data ingest**, choose **Files**, pick the company and the catalogue item, choose a new context graph (type its name) or an existing one, set the kind, title and tags, choose a file (.txt, .md, .csv, .json, .pdf, .docx, .pptx or .xlsx, up to 20 MB) and press **Add to the graph**. The text is read and linked to the concepts named in it.
-- **Upload an input to an existing graph:** open the graph under **Uploaded graphs** and press **Add input to this graph**.
-- **Read a website into the context graph:** open **Data ingest**, choose **Website URL**, read the official public HTTPS page, check the suggested fields, and press **Add to the graph**.
-- **Ingest your own graph as JSON:** open **Data ingest**, choose **Graph JSON**, choose a .json file with nodes and edges or press **Paste a graph JSON**, press **Ingest**, then **Add to the graph**. **Download sample** shows the JSON structure. The answer gives the graph id to query it with POST /api/v1/context-graphs/<id>/query and a signed-in person's token.
+- **Add an input (a document) to a context graph:** open **Data ingest**, choose **Files**, choose the file, check the topic, title and tags, and press **Add**. Each topic is one context graph. To start one, choose **New topic** and type its name. Only a mesh admin adds documents.
+- **Add an input to an existing context graph:** choose its topic on **Data ingest**, or open the graph under **Context graph** and press **Upload input to this graph**.
+- **Add a web page:** open **Data ingest**, choose **Website URL**, type the address, press **Read page**, check the fields, and press **Add**.
+- **Add your own graph as JSON:** open **Data ingest**, choose **Graph JSON**, choose the file or paste it, press **Check**, then **Add**. **Download sample** shows the JSON structure.
+- **Share a topic with all companies, or close it again:** a mesh admin opens the topic under **Context graph**, presses a file, and presses **Share with all companies** or **Own company only**. Until then other companies see nothing of the files.
 - **Download a context graph:** open the graph and choose a format under "Download this context graph as".
 - **Change which companies a question goes to:** use **Scope** in the top bar, or pick companies on the Ask NeuralMesh page.
 - **Clear the chat:** press the bin icon in the chat header. The conversation is kept only in this browser tab.

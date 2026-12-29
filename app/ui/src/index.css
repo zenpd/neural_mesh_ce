@@ -549,11 +549,19 @@ input[type="file"].mesh-field::file-selector-button { height: 100%; margin: 0 10
 .context-form label span { font-weight: 400; color: var(--mesh-muted); }
 .context-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; align-items: start; }
 .context-detail { display: grid; gap: 10px; }
-.context-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: var(--mesh-text-small); }
+.context-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; align-items: baseline; margin: 0; font-size: var(--mesh-text-small); }
 .context-detail dt { color: var(--mesh-muted); }
 .context-detail dd { margin: 0; color: var(--mesh-ink); }
 .context-download { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .context-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.context-form-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.context-form-actions > .context-note { align-self: center; color: var(--mesh-muted); font-size: var(--mesh-text-small); }
+.context-company { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: var(--mesh-text-small); }
+.context-company select { width: 280px; }
+.context-batch table { table-layout: fixed; }
+.context-batch th:first-child { width: 20%; }
+.context-batch th:last-child { width: 14%; }
+.context-batch td { overflow-wrap: anywhere; }
 .context-earlier { display: grid; gap: 6px; margin: 0; padding: 10px 14px 12px; border: 1px solid var(--mesh-accent); border-radius: 8px; font-size: var(--mesh-text-small); color: var(--mesh-muted); }
 .context-earlier legend { padding: 0 6px; font-weight: 700; color: var(--mesh-ink); }
 .context-form .context-earlier label { display: flex; gap: 8px; align-items: center; font-weight: 400; }
@@ -592,7 +600,7 @@ input[type="file"].mesh-field::file-selector-button { height: 100%; margin: 0 10
 .context-ingest-outcome { min-width: 0; }
 .context-ingest-list li, .context-ingest-outcome strong, .context-detail dd { overflow-wrap: anywhere; }
 .context-form label span.context-parse-note { color: var(--mesh-bad); }
-@media (max-width: 900px) { .context-graph-grid, .context-form-row { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .context-graph-grid, .context-form-row, .context-form-row.three { grid-template-columns: 1fr; } }
 
 /* Context graph: the quality notes of a graph, and the links found in the text of an input */
 .context-quality { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; font-size: 13px; }
@@ -612,7 +620,7 @@ input[type="file"].mesh-field::file-selector-button { height: 100%; margin: 0 10
 .context-batch table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .context-batch th, .context-batch td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--mesh-border, #e6e8f0); }
 .context-batch tr.refused td { color: #8a4b00; }
-.context-batch em { font-style: normal; font-size: 12px; padding: 1px 6px; border-radius: 6px; background: #fff4e5; color: #8a4b00; white-space: nowrap; }
+.context-batch em { display: inline-block; font-style: normal; font-size: 12px; padding: 1px 6px; border-radius: 6px; background: #fff4e5; color: #8a4b00; }
 .context-batch em.approved { background: #ebfbee; color: #2b6a35; }
 .context-batch small { display: block; margin-top: 6px; color: var(--mesh-text-muted, #5c6378); }
 

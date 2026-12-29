@@ -44,21 +44,48 @@ Each company decides what leaves its node, item by item. An item can be withheld
 
 The withheld list shows the reason for each item. Withheld is the company's decision and not an error.
 
-## How to share a document with other companies
+## How to add a document
 
-A mesh admin adds documents. If you are not one, give the file to a mesh admin. Open **Data ingest**, choose **Files**, and choose the file (.txt, .md, .csv, .json, .pdf, .docx, .pptx or .xlsx, up to 20 MB), the company that owns it and the catalogue item. The catalogue item decides how far the document is shared: title only, approved summary or passages. It is chosen for every file, so nothing is shared by oversight. **Others** is for material that belongs to no one company, because every connected company may read it. The document stays on your company's node and is linked to the topics named in it.
+Only a mesh admin adds documents. If you are not one, give the file to a mesh admin.
+
+1. Open **Data ingest** and choose **Files**.
+2. Choose the file: .txt, .md, .csv, .json, .pdf, .docx, .pptx or .xlsx, up to 20 MB.
+3. Check the topic, the title and the tags. They are filled from the file and you can change them. Each topic is one context graph.
+4. To start a topic, choose **New topic** and type its name.
+5. Press **Add**.
+
+The file belongs to your own company. To add it for another company, press **Change** beside "Uploading for". **Others** is for material that belongs to no one company, and every connected company may read it. A file in a new topic is seen by people of its own company only. The document stays on that company's node.
+
+## How to add many files or a folder
+
+Choose several files or a .zip in the file field, or press **Choose a folder**. Each subfolder becomes one topic with the name of the folder. The page lists every file with its topic, title and tags, and the files that cannot be added with the reason. You can change the topic, title and tags in the list. Then press **Add** once. At most 100 files and 200 MB are taken at once. A file inputs.csv at the top of the folder may give a file its topic, title, company, catalogue item and whether it is real data.
+
+## How to add a web page
+
+Open **Data ingest** and choose **Website URL**. Type the address of a public https page and press **Read page**. Check the topic, title and tags and press **Add**. A page that needs a login is not read. When your company already has the page of this address, the button says **Replace the earlier version**.
 
 ## How to replace a document with a new version
 
-A mesh admin chooses the new file on **Data ingest**, under the company the document belongs to. When a document of this company has the same name or the same title, for example "note.md" for the file "note-v2.md", the form asks whether the file is a new version of it. With **Yes, replace it** questions use the new text, and the old one stays as an older version that you can still ask for. With **No, keep both** each one is a document of its own, such as the notes of two weeks. For a folder the form asks once for all its files. A file that is there already is not added again.
+Choose the new file on **Data ingest**, under the company the document belongs to. When the page finds an earlier document with the same name or title, it asks "Is this a new version of this document?". With **Yes, replace it** questions use the new text, and the old one stays as an older version. With **No, keep both** each one is a document of its own, such as the notes of two weeks. A file that is there already is not added again.
 
-## How to upload many files at once
+## How to share a topic with other companies
 
-A mesh admin opens **Data ingest**, chooses **Files**, and chooses several files, a .zip of a folder, or a folder with **Choose a folder**. Each subfolder becomes one context graph named after it. The form lists every file with its graph, title and kind, and the files that cannot be kept with the reason, before anything is kept. **Add to the graph** then keeps the files listed as "will be added". The Company and the Catalogue item of the form apply to every file. A file inputs.csv at the top of the folder may give a file its topic, title, company, item and whether it is real data. At most 100 files and 200 MB are taken at once, and each file follows the rules of a single upload.
+People of other companies see nothing of a new topic: no text, no title and no topic name. A file added to a topic that your company has shared already is shared too. A mesh admin can share a topic:
+
+1. Open **Context graph** and choose the topic.
+2. Press one of your company's files in it.
+3. Under "Who can read it" press **Share with all companies**.
+4. The page says how many files this is about. Confirm.
+
+The files of that company in this topic are then shared. Files of other companies in the topic do not change. Press **Own company only** to close them again. Files added before topics keep the sharing they had and have no such button.
 
 ## How to add your own graph as JSON
 
-Open **Data ingest** and choose **Graph JSON**. Choose a .json file with nodes and edges, or press **Paste a graph JSON** and paste it, then press **Ingest**. Ingest checks the JSON and keeps nothing yet: it lists each place to fix, or closes the box and fills the company and the context graph from the JSON. Then press **Add to the graph** for a new graph, or **Append to the graph** to replace the graph chosen. A mesh admin may also choose a document first and add a JSON to it: Add or Append then keeps the document and the JSON as the drawing of its graph. Anyone who is not a mesh admin gives a JSON only. The JSON names the graph ("graph"), the company that owns the data ("company"), the nodes (each with "type" and "name") and the edges (each with "type", "source" and "target"). **Download sample** gives a small invented example in the format. Missing ids are made from the type and the name. A missing sensitivity is Restricted, a missing sharing keeps the graph to your company and mesh admins, and a missing "synthetic" means the data is treated as real, so no cloud model reads it. Only a mesh admin marks a graph as invented with "synthetic": true. A graph of **Others** is read by every company, so its JSON says "sharing": "group" and a sensitivity of Internal or Public. When a node type, an edge end or another needed field is missing, nothing is kept and each place to fix is listed, counting from 0. The answer gives the graph id, and the graph is queried by that id with POST /api/v1/context-graphs/<id>/query and a signed-in person's token. An application's service token reads only the graphs shared with the group. The JSON file of a graph made from documents on **Data ingest** carries that graph's "graph_id". A mesh admin may change the file, ingest it on **Data ingest** and press **Append to the graph** with that graph chosen: it corrects that graph, shown under it as "Corrected with JSON", and a later file replaces the correction. The file is taken when it names one company. An ingested graph is kept by the central service as written, not at your company's node.
+Open **Data ingest** and choose **Graph JSON**. Choose a .json file with nodes and edges or paste it, then press **Check**. A .json file of this kind chosen under **Files** opens here too. Check keeps nothing yet. It lists each place to fix, counting from 0, or it shows the topic. Choose **New topic** for a new graph, or an existing graph to replace it. Then press **Add**.
+
+The JSON names the graph ("graph"), the company that owns the data ("company"), the nodes (each with "type" and "name") and the edges (each with "type", "source" and "target"). **Download sample** gives a small invented example. A missing sensitivity is Restricted. A missing sharing keeps the graph to your company and mesh admins. A missing "synthetic" means the data is real, so no cloud model reads it. A graph of **Others** is read by every company, so its JSON says "sharing": "group" and a sensitivity of Internal or Public. A person who is not a mesh admin adds a graph as JSON for their own company only.
+
+The graph is queried by its id with POST /api/v1/context-graphs/<id>/query and a signed-in person's token. An application's service token reads only the graphs shared with the group. A mesh admin may also download the JSON of a topic, change it, and add it with that topic chosen. It changes the drawing of the topic and is shown as "Corrected with JSON". The files stay.
 
 ## Is my company's data safe when I use NeuralMesh
 
