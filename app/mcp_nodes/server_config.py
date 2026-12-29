@@ -14,7 +14,7 @@ import yaml
 
 from knowledge import course_items
 from mcp_nodes.knowledge_view import NodeKnowledge, load_node_knowledge
-from mcp_nodes.policy import authorize_caller, may_know
+from mcp_nodes.policy import authorize_caller, closed_to_others, may_know
 from shared.registry import node_ids
 
 
@@ -183,7 +183,7 @@ def capabilities_payload(config: NodeConfig, caller: Any) -> dict[str, Any]:
             "datapoints": [],
         }
 
-    # A never-leave datapoint is listed only to the node's own company and to mesh admins, as in the central graph.
+    # A closed datapoint is listed only to the node's own company and to mesh admins, as in the central graph.
     own = caller.company == config.node_id or "mesh_admin" in caller.roles
     return {
         "node_id": config.node_id,
@@ -199,7 +199,7 @@ def capabilities_payload(config: NodeConfig, caller: Any) -> dict[str, Any]:
                 "approval_upgrade": datapoint.get("upgrade_with_approval"),
             }
             for datapoint_id, datapoint in sorted(config.datapoints.items())
-            if own or (not datapoint.get("never_leave") and may_know(config, caller, datapoint))
+            if own or not closed_to_others(datapoint)
         ],
         "packs": pack_listing(config, None if own else caller),
         "profile": node_profile(config),
@@ -223,15 +223,15 @@ def pack_listing(config: NodeConfig, caller: Any = None) -> list[dict[str, Any]]
 
 
 def node_profile(config: NodeConfig, concept_labels: dict[str, str] | None = None) -> str:
-    """Short text built from listed metadata only: no summary, no body, nothing of a hidden datapoint. A never-leave
-    datapoint is left out with its documents' concepts: the profile reaches every group user and the router. Courses are
+    """Short text built from listed metadata only: no summary, no body, nothing of a hidden datapoint. A closed datapoint
+    is left out with its documents and their concepts: the profile reaches every group user and the router. Courses are
     left out as well: some are known to their own company only, and a question about courses is routed by the graph."""
     packs = [p for p in config.knowledge.packs if p["pack"]["domain"] != course_items.DOMAIN]
     parts = [f"{config.display}, level {config.level}, {len(packs)} packs."]
     concepts: list[str] = []
     for pack in packs:
         listed = [d for d in pack.get("datapoints", [])
-                  if d.get("graph_visibility", "listed") == "listed" and not d.get("never_leave")]
+                  if d.get("graph_visibility", "listed") == "listed" and not closed_to_others(d)]
         if not listed:
             continue
         docs = [d for d in pack.get("documents", []) if d["datapoint"] in {x["id"] for x in listed}]

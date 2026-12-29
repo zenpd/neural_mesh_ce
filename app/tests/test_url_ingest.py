@@ -453,9 +453,9 @@ def test_one_byte_each_second_is_refused_at_the_whole_fetch_deadline(monkeypatch
 
 
 def test_long_url_source_id_is_hashed():
-    from api.routers.mesh import _url_source_id
+    from services.uploads import url_source_id
     source_url = "https://docs.neuralmesh.org/" + ("x" * 250)
-    source_id = _url_source_id(source_url)
+    source_id = url_source_id(source_url)
     assert source_id == "url:" + hashlib.sha256(source_url.encode("utf-8")).hexdigest()
     assert len(source_id) <= 200
 
@@ -646,3 +646,28 @@ def test_mocked_page_indexes_searches_and_deduplicates_revisions(monkeypatch: py
         mode="RAG",
     )["results"]
     assert any(current["document"]["id"] in result["doc_id"] and "3.5 mm/s" in result["text"] for result in found_updated)
+
+
+def test_a_page_has_versions_in_one_company_and_is_new_to_another(monkeypatch: pytest.MonkeyPatch, mesh):
+    page = {"text": ""}
+    monkeypatch.setattr(url_ingest, "fetch_official_url", lambda url: (URL, "rotor-inspection.md", page["text"].encode()))
+    client = TestClient(app)
+
+    def add(limit, node, **fields):
+        page["text"] = f"# Rotor inspection\n\nThe bearing vibration of the rotor stays below {limit} millimetres each second at the monthly check."
+        read = client.post(f"{BASE}/url/suggest", json={"url": URL, "node_id": node}, headers=ADMIN)
+        assert read.status_code == 200, read.text
+        same = read.json()["same_url"]
+        replaces = {"replaces": same["id"]} if same else {"graph_name": "Rotor inspection"}
+        added = client.post(f"{BASE}/url", json={"url": URL, "node_id": node, "synthetic": True, **replaces, **fields}, headers=ADMIN)
+        assert added.status_code == 201, added.text
+        return same, added.json()
+
+    first = add("4.5", "ceat")[1]
+    second = add("4.0", "ceat")[1]
+    same, third = add("3.5", "ceat")
+    assert same["id"] == second["document"]["id"] and third["revision_number"] == 3
+    assert third["document"]["datapoint"] == first["document"]["datapoint"]
+    same, other = add("3.0", "kec")
+    assert same is None and other["node_id"] == "kec" and other["revision_number"] == 1
+    assert other["context_graph"]["id"] == first["context_graph"]["id"]

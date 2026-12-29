@@ -84,7 +84,7 @@ def fts_query(query: str) -> str:
 
 def _fts_keys(index_path: Path, query: str, *, domains: set[str] | None = None,
               topic_ids: set[str] | None = None, revision_state: str = "current",
-              version: str | None = None) -> list[str]:
+              version: str | None = None, hidden: set[str] = frozenset()) -> list[str]:
     normalized = fts_query(query[:1000])
     if not normalized:
         return []
@@ -110,6 +110,9 @@ def _fts_keys(index_path: Path, query: str, *, domains: set[str] | None = None,
             scope.append("idx.version = ?")
             params.append(version)
         clauses.append("EXISTS (SELECT 1 FROM idx_scope scope WHERE " + " AND ".join(scope) + ")")
+        if hidden:
+            clauses.append("idx.dp NOT IN (" + ",".join("?" for _ in hidden) + ")")
+            params.extend(sorted(hidden))
         params.append(CANDIDATES_PER_LIST)
         rows = connection.execute(
             "SELECT idx.doc_id FROM idx WHERE " + " AND ".join(clauses) +
@@ -125,11 +128,12 @@ def _fts_keys(index_path: Path, query: str, *, domains: set[str] | None = None,
 
 def _vector_keys(knowledge: NodeKnowledge, query: str, domains: set[str] | None, *,
                  topic_ids: set[str] | None = None, revision_state: str = "current",
-                 version: str | None = None) -> list[tuple[str, float]]:
+                 version: str | None = None, hidden: set[str] = frozenset()) -> list[tuple[str, float]]:
     if not embedder.available() or not knowledge.pack_dirs:
         return []
     vector = embedder.embed([query[:1000]])[0]
     hits: list[tuple[str, float]] = []
+    without = [{"datapoint": {"$nin": sorted(hidden)}}] if hidden else None  # however many there are, they take no place
     for domain, pack_dir in knowledge.pack_dirs.items():
         if (domains and domain not in domains) or domain == course_items.DOMAIN:  # courses have a search of their own (mcp_nodes/courses.py)
             continue
@@ -138,7 +142,7 @@ def _vector_keys(knowledge: NodeKnowledge, query: str, domains: set[str] | None,
         superseded_only = revision_state == "superseded"
         if (topic_ids or current_only or superseded_only or version) and not index.supports_scoped_filters():
             # Existing stores are still searchable until the next build writes scoped metadata.
-            legacy_hits = index.search(vector, CANDIDATES_PER_LIST * 4, current_only=False)
+            legacy_hits = index.search(vector, CANDIDATES_PER_LIST * 4, current_only=False, also=without)
             for key, score in legacy_hits:
                 document_id = key.split("#", 1)[0]
                 document = knowledge.documents.get(document_id, {})
@@ -151,8 +155,8 @@ def _vector_keys(knowledge: NodeKnowledge, query: str, domains: set[str] | None,
                     continue
                 hits.append((key, score))
         else:
-            hits.extend(index.search(vector, CANDIDATES_PER_LIST, topic_ids=topic_ids,
-                                     current_only=current_only, superseded_only=superseded_only, version=version))
+            hits.extend(index.search(vector, CANDIDATES_PER_LIST, topic_ids=topic_ids, current_only=current_only,
+                                     superseded_only=superseded_only, version=version, also=without))
     hits.sort(key=lambda h: -h[1])
     return hits[:CANDIDATES_PER_LIST]
 
@@ -186,13 +190,13 @@ def _topic_keys(knowledge: NodeKnowledge, all_keys: list[str], topic_ids: set[st
 def hybrid_rank(index_path: Path, knowledge: NodeKnowledge, query: str, *, domains: set[str] | None = None,
                 concepts: set[str] | None = None, topic_ids: set[str] | None = None,
                 revision_state: str = "current", version: str | None = None,
-                strict_topics: bool = False, limit: int = 10) -> tuple[list[tuple[str, float, int]], dict[str, Any]]:
+                strict_topics: bool = False, limit: int = 10, hidden: set[str] = frozenset()) -> tuple[list[tuple[str, float, int]], dict[str, Any]]:
     """Return [(row_key, rrf_score, rank)] and a small trace of what each list contributed."""
     active_topic_ids = set(topic_ids or ()) if strict_topics else None
     keyword = _fts_keys(index_path, query, domains=domains, topic_ids=active_topic_ids,
-                        revision_state=revision_state, version=version)
+                        revision_state=revision_state, version=version, hidden=hidden)
     vector_hits = _vector_keys(knowledge, query, domains, topic_ids=active_topic_ids,
-                               revision_state=revision_state, version=version)
+                               revision_state=revision_state, version=version, hidden=hidden)
     vector = [k for k, _ in vector_hits]
     connection = sqlite3.connect(f"file:{index_path.as_posix()}?mode=ro", uri=True)
     try:
@@ -214,6 +218,9 @@ def hybrid_rank(index_path: Path, knowledge: NodeKnowledge, query: str, *, domai
         if version:
             scope_clauses.append("idx.version = ?")
             scope_params.append(version)
+        if hidden:
+            scope_clauses.append("idx.dp NOT IN (" + ",".join("?" for _ in hidden) + ")")
+            scope_params.extend(sorted(hidden))
         every_key = [
             r[0] for r in connection.execute(
                 "SELECT idx.doc_id FROM idx JOIN idx_scope scope ON " + " AND ".join(scope_clauses),

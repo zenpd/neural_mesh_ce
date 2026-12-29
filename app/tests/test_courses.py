@@ -569,7 +569,7 @@ def test_a_course_changes_nothing_for_a_question_about_something_else(mesh):
             route = mesh.graph.route(set(r["concepts"]), set(r["named_subsidiaries"]), set(r["topics"]))
             node, person = load_node_config("zensar"), CallerContext("x", "zensar", frozenset({"group_user"}), "learning")
             hits = [(h["doc_id"], h["score"]) for h in search_node(node, person, q, "learning")["results"]]
-            out.append((r["concepts"], r["topics"], route["docs"], route["domains"], route["subsidiaries"], hits, mesh.page("/routing", "ceat", q=q).json()))
+            out.append((r["concepts"], r["topics"], route["docs"], route["subsidiaries"], hits, mesh.page("/routing", "ceat", q=q).json()))
         return out
     before = seen()
     profile = mesh.graph.graph.nodes["org:zensar"]["profile"]

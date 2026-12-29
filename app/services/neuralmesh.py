@@ -226,12 +226,10 @@ class MeshOrchestrator:
                 routing["context_graphs"], routing["question_check"] = await asyncio.to_thread(self._context_graphs, state, concepts)
         if chosen:
             routing.update(method="user", subsidiaries=chosen)
-            if self.mesh is not None and (concepts or topics):
-                graph_route = self.mesh.route(set(concepts), set(resolved.get("named_subsidiaries", [])), set(topics))
-                routing["domains"] = {k: sorted(v) for k, v in graph_route["domains"].items() if k in chosen}
             return {"routing": routing}
         if self.mesh is not None and (concepts or topics):
-            graph_route = self.mesh.route(set(concepts), set(resolved.get("named_subsidiaries", [])), set(topics))
+            graph_route = self.mesh.route(set(concepts), set(resolved.get("named_subsidiaries", [])), set(topics),
+                                          state.get("company") or "", list(state.get("roles") or []))
             subs = sorted(s for s in graph_route["subsidiaries"] if s in self.node_urls)
             if state.get("context"):
                 from services.context_tools import context_documents
@@ -240,7 +238,6 @@ class MeshOrchestrator:
                 routing["context_documents"] = self._shown(docs, state)
             if subs:
                 routing.update(method="graph", subsidiaries=subs,
-                               domains={k: sorted(v) for k, v in graph_route["domains"].items()},
                                narrowed_out=sorted(graph_route["narrowed_out"]),
                                datapoints=self._shown(graph_route["datapoints"], state),
                                hop_concepts=sorted(graph_route["hop_concepts"]))
@@ -490,7 +487,7 @@ class MeshOrchestrator:
         blocked = {n["node_id"] for n in state.get("node_results", []) if n.get("status") == "BLOCKED_BY_POLICY"}
         routing = state.get("routing", {})
         chosen = set(routing.get("subsidiaries") or []) if routing.get("method") == "user" else None
-        links = self.mesh.expand(documents, blocked, only=chosen)
+        links = self.mesh.expand(documents, blocked, only=chosen, company=state.get("company") or "", roles=list(state.get("roles") or []))
         available = {n["node_id"] for n in state.get("node_results", []) if n.get("status") == "ok"}
         added: list[dict] = []
         for link in links["used"]:

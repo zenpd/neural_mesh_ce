@@ -17,6 +17,7 @@ import numpy as np
 
 from knowledge import adapters, course_items, embedder
 from knowledge.names import norm_tokens, phrase_in as _phrase_in
+from mcp_nodes.policy import closed_to_others
 from services import graph_intake
 from knowledge.validator import GROUP_NAMESPACES
 from services.graph_store import GraphStore, review_sides
@@ -30,8 +31,6 @@ def HOP_TYPES() -> frozenset[str]:  # noqa: N802 - read at use, so a rules reloa
 
 def JUDGEMENT_TYPES() -> frozenset[str]:  # noqa: N802
     return ontology().group("judgement")
-DOMAIN_OF_LETTER = {"E": "engineering", "O": "operations", "C": "commercial", "R": "research",
-                    "F": "corporate", "L": "lessons", "M": "mesh", "T": "talent", "G": "general"}
 # Tuned on paraphrased questions: the right concept scores about 0.5, an unrelated one under 0.3.
 VOCABULARY_MIN_SCORE = 0.45
 
@@ -145,7 +144,9 @@ class MeshGraph:
                     by_vector[vocab_ids[i]] = float(scores[i])
         return {"concepts": concepts, "topics": topics, "named_subsidiaries": sorted(orgs), "vector_matches": by_vector}
 
-    def route(self, concepts: set[str], named: set[str], topics: set[str] | None = None) -> dict[str, Any]:
+    def route(self, concepts: set[str], named: set[str], topics: set[str] | None = None, company: str | None = None,
+              roles: list[str] | tuple[str, ...] = ()) -> dict[str, Any]:
+        """The documents, companies and experts the concepts lead to. A document the asker may not know of leads nowhere."""
         g = self.graph
         topics = set(topics or ())
         hop: set[str] = set()
@@ -164,13 +165,15 @@ class MeshGraph:
                     continue
                 for a, _, d in g.in_edges(c, data=True):
                     if d["type"] in ("MENTIONS", "EXPLAINS_SKILL", "ABOUT_TOPIC") and d["status"] == "approved" and g.nodes[a].get("type") == "Document" \
+                            and not self.unknown_to(a, company, roles) \
                             and not course_items.is_course_item(g.nodes[a].get("datapoint")):  # courses are asked for by companies_with_courses
                         out.add(a)
                 if g.nodes[c].get("type") == "Skill":  # concepts that are part of the skill
                     for a, _, d in g.in_edges(c, data=True):
                         if d["type"] == "PART_OF_SKILL" and d["status"] == "approved" and not g.nodes[a].get("retired"):
                             out |= {x for x, _, e in g.in_edges(a, data=True)
-                                    if e["type"] == "MENTIONS" and e["status"] == "approved" and g.nodes[x].get("type") == "Document" and not g.nodes[x].get("retired")}
+                                    if e["type"] == "MENTIONS" and e["status"] == "approved" and g.nodes[x].get("type") == "Document" and not g.nodes[x].get("retired")
+                                    and not self.unknown_to(x, company, roles)}
             return out
 
         direct = docs_of(concepts | topics)
@@ -185,15 +188,10 @@ class MeshGraph:
         docs = direct | via_hop
         datapoints = {g.nodes[d].get("datapoint") for d in docs if g.nodes[d].get("datapoint")}
         orgs = {g.nodes[d].get("subsidiary") for d in docs if g.nodes[d].get("subsidiary")}
-        domains: dict[str, set[str]] = {}
-        for dp in datapoints:
-            node, code = dp.split(":", 1)
-            domain = (g.nodes[dp].get("domain") if dp in g else None) or DOMAIN_OF_LETTER.get(code[0], "corporate")
-            domains.setdefault(node, set()).add(domain)
         experts = sorted({a for d in docs for a, _, e in g.in_edges(d, data=True)
                           if e["type"] == "EVIDENCED_BY" and e["status"] == "approved" and g.nodes[a].get("type") == "Expert" and not g.nodes[a].get("retired")})
         return {"hop_concepts": hop, "direct_docs": direct, "hop_docs": via_hop, "docs": docs, "datapoints": datapoints,
-                "subsidiaries": orgs, "domains": domains, "experts": experts, "narrowed_out": set()}
+                "subsidiaries": orgs, "experts": experts, "narrowed_out": set()}
 
     def _narrow(self, r: dict[str, Any], named: set[str]) -> None:
         """Keep the named subsidiaries, plus any routed subsidiary that an approved cross-subsidiary link joins
@@ -216,8 +214,8 @@ class MeshGraph:
         r.clear()
         r.update(narrowed)
 
-    def expand(self, documents: set[str], blocked_subsidiaries: set[str] = frozenset(),
-               only: set[str] | None = None) -> dict[str, list[dict]]:
+    def expand(self, documents: set[str], blocked_subsidiaries: set[str] = frozenset(), only: set[str] | None = None,
+               company: str | None = None, roles: list[str] | tuple[str, ...] = ()) -> dict[str, list[dict]]:
         """Approved judgement relationships between the given documents and anything they link to.
         A relationship with an end at a subsidiary that blocked the caller is hidden, and so is one with an end outside
         ``only``, the companies the person chose to ask."""
@@ -231,6 +229,8 @@ class MeshGraph:
                 if data["type"] not in JUDGEMENT_TYPES() or data["id"] in seen:
                     continue
                 seen.add(data["id"])
+                if self.unknown_to(a, company, roles) or self.unknown_to(b, company, roles):
+                    continue
                 item = {"id": data["id"], "type": data["type"], "source": a, "target": b,
                         "source_title": self.label(a), "target_title": self.label(b),
                         "note": data["properties"].get("note"), "approvals": data.get("approvals", []),
@@ -276,12 +276,12 @@ class MeshGraph:
     def private_owner(self, entity_id: str) -> str | None:
         """The company whose people alone may see an entity, None for an entity every company may see. The catalogue
         item decides: the entity itself, or the one it names as its datapoint, as a document, a course, a session and
-        the subject of a course do. Two rules close an item: never_leave, and the audience "company" (a course that is
-        not shared). The central graph keeps the names of such an entity and shows them to that company and to mesh
+        the subject of a course do. Two rules close an item: never_leave, and the audience "company" (a topic or a
+        course that is not shared). The central graph keeps the names of such an entity and shows them to that company and to mesh
         admins. Of a never-leave document anyone else learns only when the owning node reports it as withheld in an
-        answer, which the node decides per question and audits. Of a closed course nobody else learns at all."""
+        answer, which the node decides per question and audits. Of a company-only item nobody else learns at all."""
         d, item = self._with_item(entity_id)
-        closed = item.get("never_leave") or self.is_closed_course(entity_id)
+        closed = closed_to_others(item) or self.is_company_only(entity_id)
         return str(d.get("subsidiary") or entity_id.split(":", 1)[0]) if closed else None
 
     def _with_item(self, entity_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -289,14 +289,18 @@ class MeshGraph:
         d = self.graph.nodes.get(entity_id) or {}
         return d, d if d.get("type") == "Datapoint" else self.graph.nodes.get(d.get("datapoint") or "") or {}
 
-    def is_closed_course(self, entity_id: str) -> bool:
-        """A course that its company did not share, or an entry or a subject of one."""
+    def is_company_only(self, entity_id: str) -> bool:
+        """An entry of a topic or a course that its company did not share."""
         d, item = self._with_item(entity_id)
         return item.get("audience") == "company" or (not item and d.get("type") in ("Course", "Session"))
 
     def shown_to(self, entity_id: str, company: str | None, roles: list[str] | tuple[str, ...] = ()) -> bool:
         owner = self.private_owner(entity_id)
         return owner is None or owner == company or "mesh_admin" in roles
+
+    def unknown_to(self, entity_id: str, company: str | None, roles: list[str] | tuple[str, ...] = ()) -> bool:
+        """Whether the reader may not learn that the entity exists: it is neither named nor counted for them."""
+        return self.is_company_only(entity_id) and not self.shown_to(entity_id, company, roles)
 
     def companies_with_courses(self, visible: Any) -> list[str]:
         """The companies that have a course the asker may see, by the rule ``visible`` of the caller."""

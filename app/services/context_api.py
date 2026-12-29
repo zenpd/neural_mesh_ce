@@ -125,7 +125,7 @@ def _is_course_part(rt: MeshRuntime, doc: str) -> bool:
     return course_items.is_course_item(rt.mesh.graph.nodes.get(doc, {}).get("datapoint"))
 
 
-def _skill_documents(rt: MeshRuntime, skill: str) -> list[tuple[str, str | None]]:
+def _skill_documents(rt: MeshRuntime, skill: str, reader: str | None) -> list[tuple[str, str | None]]:
     """Documents that explain the skill, directly or through a concept that is part of the skill. The decks and labs of
     courses are not among them: an application shows them by its own rule, so it asks for them (learning_sources)."""
     g = rt.mesh.graph
@@ -135,7 +135,8 @@ def _skill_documents(rt: MeshRuntime, skill: str) -> list[tuple[str, str | None]
     for concept, _ in rt.mesh.neighbours(skill, "PART_OF_SKILL", "in"):
         for doc, _ in rt.mesh.neighbours(concept, "MENTIONS", "in"):
             docs.setdefault(doc, None)
-    return sorted((d, lvl) for d, lvl in docs.items() if g.nodes.get(d, {}).get("type") == "Document" and not _is_course_part(rt, d))
+    return sorted((d, lvl) for d, lvl in docs.items() if g.nodes.get(d, {}).get("type") == "Document" and not _is_course_part(rt, d)
+                  and not rt.mesh.unknown_to(d, reader))  # ``reader`` is the company of the person asked for, None for a service call
 
 
 def _experts_for(rt: MeshRuntime, skill: str) -> list[dict[str, Any]]:
@@ -174,7 +175,8 @@ async def _fetch_summary(rt: MeshRuntime, user: EndUser, doc: str, purpose: str)
 
 
 # ── the six tools ───────────────────────────────────────────────────────────
-def role_context(rt: MeshRuntime, role_id: str | None = None, title: str | None = None, company: str | None = None) -> dict[str, Any]:
+def role_context(rt: MeshRuntime, role_id: str | None = None, title: str | None = None, company: str | None = None,
+                 reader: str | None = None) -> dict[str, Any]:
     if not role_id:
         if not (title and company):
             raise ValueError("Give a role ID, or a title and a company")
@@ -185,7 +187,7 @@ def role_context(rt: MeshRuntime, role_id: str | None = None, title: str | None 
     for item in _required(rt, role_id):
         concepts = [c for c, _ in rt.mesh.neighbours(item["skill"], "PART_OF_SKILL", "in")]
         skills.append({**item, "concepts": [{"id": c, "label": rt.mesh.label(c)} for c in concepts],
-                       "documents": len(_skill_documents(rt, item["skill"])),
+                       "documents": len(_skill_documents(rt, item["skill"], reader)),
                        "consented_experts": len(_experts_for(rt, item["skill"]))})
     return {"schema_version": "1.0", "role": role_id, "label": rt.mesh.label(role_id),
             "subsidiary": role_id.split(":", 1)[0], "required_skills": skills, "similar_roles": similar_roles(rt, role_id)}
@@ -199,7 +201,7 @@ async def skill_context(rt: MeshRuntime, user: EndUser, skill: str, level: str |
     related = sorted({b for b, _ in rt.mesh.neighbours(skill, "RELATED_TO")} | {a for a, _ in rt.mesh.neighbours(skill, "RELATED_TO", "in")})
     broader = [b for b, _ in rt.mesh.neighbours(skill, "BROADER")]
     roles = sorted({r for r, _ in rt.mesh.neighbours(skill, "REQUIRES_SKILL", "in")})
-    docs = [d for d, lvl in _skill_documents(rt, skill)
+    docs = [d for d, lvl in _skill_documents(rt, skill, user.company)
             if g.nodes.get(d, {}).get("kind") != "role_profile" and _datapoint_allows(rt, d, purpose)
             and (level is None or lvl is None or LEVEL_ORDER[lvl] >= LEVEL_ORDER[level])]
     fetched = [r for r in [await _fetch_summary(rt, user, d, purpose) for d in docs[:5]] if r]
@@ -225,6 +227,8 @@ async def learning_sources(rt: MeshRuntime, user: EndUser, skill: str, target_le
     superseded = {b for a, b, d in g.edges(data=True) if d["type"] == "SUPERSEDES" and d["status"] == "approved"}
     candidates, dropped = [], []
     for doc, lvl in rt.mesh.neighbours(skill, "EXPLAINS_SKILL", "in"):
+        if rt.mesh.unknown_to(doc, user.company):
+            continue
         if _is_course_part(rt, doc) and not (courses and rt.mesh.private_owner(doc) in (None, user.company)):
             continue
         level = lvl["properties"].get("level")

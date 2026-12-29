@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
+from collections import Counter
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
@@ -13,9 +15,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from api.auth import require_role, require_user
 from api.schemas.mesh import MeshQueryRequest, MeshQueryResponse
 from mcp_nodes.access_store import AccessStore
+from mcp_nodes.policy import closed_to_others
 from mcp_nodes.server import load_node_config
 from api.schemas.mesh import check_node_list
-from services import mesh_query
+from services import graph_intake, mesh_query
 from services.mesh_runtime import runtime
 from services.neuralmesh import NODE_IDS, MeshOrchestrator
 from shared import chained_log
@@ -55,11 +58,6 @@ class IntroRequest(BaseModel):
     expert_id: str
     purpose: Purpose = "problem_solving"
     justification: str = Field(min_length=10, max_length=500)
-
-
-def _url_source_id(source_url: str) -> str:
-    import hashlib
-    return source_url if len(source_url) <= 200 else "url:" + hashlib.sha256(source_url.encode("utf-8")).hexdigest()
 
 
 class UrlUploadSuggestionRequest(BaseModel):
@@ -112,11 +110,11 @@ async def query_mesh(
 @router.get("/routing")
 async def preview_routing(q: str, user: dict = Depends(require_user)) -> dict:
     """Resolve and route a question on the graph only, without calling any node. The datapoints and documents follow
-    the rule of the graph view: a never-leave one of another company is left out (mesh admins see all)."""
+    the rule of the graph view: a closed one of another company is left out (mesh admins see all)."""
     mesh = (await asyncio.to_thread(runtime)).mesh
     resolved = await asyncio.to_thread(mesh.resolve, q)
-    route = mesh.route(set(resolved["concepts"]), set(resolved["named_subsidiaries"]), set(resolved["topics"]))
     company, roles = _person(user)
+    route = mesh.route(set(resolved["concepts"]), set(resolved["named_subsidiaries"]), set(resolved["topics"]), company, roles)
     route = {**route, "datapoints": {d for d in route["datapoints"] if mesh.shown_to(d, company, roles)},
              "docs": {d for d in route["docs"] if mesh.shown_to(d, company, roles)}}
     return {
@@ -136,8 +134,11 @@ async def graph_view(user: dict = Depends(require_user)) -> dict:
     rt = await asyncio.to_thread(runtime)
     reports = {s: {"nodes": r.nodes, "edges": r.edges, "warnings": len(r.warnings), "retired_edges": r.retired_edges,
                    "retired_nodes": r.retired_nodes} for s, r in rt.mesh.last_reports.items()}
-    return {**_view_for(rt, user), "store": rt.store.counts(), "exports": rt.export_status, "group_packs": rt.group_packs,
-            "revision": rt.store.revision(), "checks": rt.mesh.checks, "reports": reports}
+    company, roles = _person(user)
+    # the counts of the store and of the last loads are about every entry, the closed ones too: for mesh admins
+    loads = {"store": rt.store.counts(), "exports": rt.export_status, "reports": reports} if "mesh_admin" in roles else {}
+    return {**_view_for(rt, user), **loads, "group_packs": rt.group_packs, "revision": rt.store.revision(),
+            "checks": _checks_for(rt, _open_to(rt, company, roles))}
 
 
 def _person(user: dict) -> tuple[str, list[str]]:
@@ -145,7 +146,7 @@ def _person(user: dict) -> tuple[str, list[str]]:
 
 
 def _view_for(rt, user: dict) -> dict:
-    """The graph view without the entities of never-leave datapoints of other companies (mesh admins see all)."""
+    """The graph view without the entities of closed datapoints of other companies (mesh admins see all)."""
     company, roles = _person(user)
     view = rt.mesh.view()
     nodes = [n for n in view["nodes"] if rt.mesh.shown_to(n["id"], company, roles)]
@@ -183,9 +184,26 @@ _DOMAINS_CACHE: dict[str, tuple] = {}
 
 
 def _open_to(rt, company: str, roles: list[str]):
-    """Whether the reader may know of an entity. A course that a company did not share is not even counted for others."""
-    closed = {n for n in rt.mesh.graph if rt.mesh.is_closed_course(n) and not rt.mesh.shown_to(n, company, roles)}
+    """Whether the reader may know of an entity. A topic or a course that a company did not share is not even counted
+    for others."""
+    closed = {n for n in rt.mesh.graph if rt.mesh.unknown_to(n, company, roles)}
     return lambda entity: entity not in closed
+
+
+def _checks_for(rt, shown) -> list[dict]:
+    """The checks of the graph, counted on what the reader may know of."""
+    g = rt.mesh.graph
+    open_nodes = [n for n in g if shown(n)]
+    return rt.mesh.checks if len(open_nodes) == len(g) else graph_intake.graph_checks(g.subgraph(open_nodes))
+
+
+def _sources_for(rt, shown) -> dict:
+    """What each source loaded, without what the reader may not know of."""
+    g = rt.mesh.graph
+    hidden = [n for n, d in g.nodes(data=True) if not d.get("retired") and not shown(n)]  # a retired entry is in no load
+    links = Counter(d.get("source") for a, b, d in g.edges(data=True) if d["status"] != "retired" and not (shown(a) and shown(b)))
+    entries = Counter(f"node:{g.nodes[n].get('subsidiary') or n.split(':', 1)[0]}" for n in hidden)
+    return {s: {"nodes": r.nodes - entries[s], "edges": r.edges - links[s], "warnings": len(r.warnings)} for s, r in rt.mesh.last_reports.items()}
 
 
 def _domains_view(rt, shown) -> dict:
@@ -210,8 +228,8 @@ def _domains_view(rt, shown) -> dict:
                 "counts": edge_counts.get(et.name, {})} for et in rules.edge_types.values() if et.domain == name]
         domains.append({"domain": name, "node_types": nts, "edge_types": ets,
                         "entities": sum(n["count"] for n in nts), "links": sum(sum(c.values()) for e in ets for c in [e["counts"]])})
-    sources = {s: {"nodes": r.nodes, "edges": r.edges, "warnings": len(r.warnings)} for s, r in rt.mesh.last_reports.items()}
-    return {"domains": domains, "groups": {k: sorted(v) for k, v in rules.groups.items()}, "sources": sources, "revision": rt.store.revision(), "checks": rt.mesh.checks}
+    return {"domains": domains, "groups": {k: sorted(v) for k, v in rules.groups.items()}, "sources": _sources_for(rt, shown),
+            "revision": rt.store.revision(), "checks": _checks_for(rt, shown)}
 
 
 @router.get("/applications")
@@ -241,7 +259,7 @@ async def applications(user: dict = Depends(require_user)) -> dict:
         if "count" in spec:
             return sum(1 for n, d in g.nodes(data=True) if d.get("type") == spec["count"] and not d.get("retired") and shown(n))
         if "edges" in spec:
-            return sum(1 for _, _, d in g.edges(data=True) if d["type"] == spec["edges"] and d["status"] != "retired")
+            return sum(1 for a, b, d in g.edges(data=True) if d["type"] == spec["edges"] and d["status"] != "retired" and shown(a) and shown(b))
         if "latest" in spec:
             return max((d.get(spec.get("field", "at")) or "" for _, d in g.nodes(data=True)
                         if d.get("type") == spec["latest"] and not d.get("retired")), default=None) or None
@@ -392,6 +410,12 @@ def _innermost(exc: BaseException) -> str:
     return str(exc)[:200] or type(exc).__name__
 
 
+def _knows(person: tuple[str, list[str]], node_id: str, datapoint: dict) -> bool:
+    """Whether a list or a count shown to the person may hold this item of the node."""
+    company, roles = person
+    return company == node_id or "mesh_admin" in roles or not closed_to_others(datapoint)
+
+
 def _owner_words(node_id: str) -> str:
     return "Shared inputs, read by every connected company" if registered_node(node_id).shared else "Subsidiary operated"
 
@@ -440,7 +464,7 @@ async def list_mesh_nodes(
                 "level": config.level,
                 "port": config.port,
                 "schema_version": config.schema_version,
-                "datapoint_count": len(config.datapoints),
+                "datapoint_count": sum(1 for dp in config.datapoints.values() if _knows(_person(user), node_id, dp)),
                 "datapoints": [],
                 "owner": _owner_words(node_id),
                 "shared": registered_node(node_id).shared,
@@ -486,7 +510,7 @@ async def search_experts(
             return {"node_id": node_id, "status": "unavailable", "experts": []}
 
     def shown(expert: dict) -> dict:
-        # evidence is listed by title, and a never-leave document of another company is left out, as in the graph
+        # evidence is listed by title, and a closed document of another company is left out, as in the graph
         evidence = [doc for doc in expert.get("evidence", []) if mesh.shown_to(doc, company, roles)]
         return {**expert, "evidence": evidence, "evidence_titles": [mesh.label(doc) for doc in evidence]}
 
@@ -575,8 +599,7 @@ async def governance_snapshot(user: dict = Depends(require_user)) -> dict:
         def datapoint_title(dp_id: str | None, config=config, node_id=node_id) -> str | None:
             # the title of a datapoint in the ledger, except of an item another company keeps to itself (as in the graph)
             dp = config.datapoints.get(dp_id or "", {})
-            private = dp.get("never_leave") or dp.get("audience") == "company"
-            if not dp or (private and company != node_id and "mesh_admin" not in roles):
+            if not dp or not _knows((company, roles), node_id, dp):
                 return None
             return dp.get("title")
         for request in store.pending():
@@ -609,7 +632,7 @@ async def governance_snapshot(user: dict = Depends(require_user)) -> dict:
                     "action": entry.get("action"),
                     "datapoint_id": entry.get("datapoint_id"),
                     "datapoint_title": datapoint_title(entry.get("datapoint_id")),
-                    "datapoint_hidden": bool(config.datapoints.get(entry.get("datapoint_id") or "", {}).get("never_leave"))
+                    "datapoint_hidden": closed_to_others(config.datapoints.get(entry.get("datapoint_id") or "", {}))
                     and datapoint_title(entry.get("datapoint_id")) is None,
                     "decision": entry.get("decision"),
                     "rule_id": entry.get("rule_id"),
@@ -835,7 +858,7 @@ async def suggest_upload(file: UploadFile = File(...), node_id: str = Form(""), 
     rt = await asyncio.to_thread(runtime)
     data = await file.read()
     try:
-        return await asyncio.to_thread(uploads.suggest, rt, file.filename or "upload.txt", data, node_id or None, datapoint or None)
+        return await asyncio.to_thread(uploads.suggest, rt, file.filename or "upload.txt", data, node_id or _person(user)[0], datapoint or None)
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
@@ -843,22 +866,19 @@ async def suggest_upload(file: UploadFile = File(...), node_id: str = Form(""), 
 @router.post("/uploads/url/suggest")
 async def suggest_upload_url(body: UrlUploadSuggestionRequest,
                              user: dict = Depends(require_role("mesh_admin"))) -> dict:
+    """What the form fills in for a web page. ``same_url`` is the newest kept version of this address in the company the
+    page is uploaded for (``node_id``, else the company of the login)."""
     from services import uploads, url_ingest
     rt = await asyncio.to_thread(runtime)
+    node = body.node_id or _person(user)[0]
     try:
         source_url, filename, data = await asyncio.to_thread(url_ingest.fetch_official_url, body.url)
-        suggestion = await asyncio.to_thread(
-            uploads.suggest, rt, filename, data, body.node_id or None, body.datapoint or None,
-        )
+        suggestion = await asyncio.to_thread(uploads.suggest, rt, filename, data, node, body.datapoint or None)
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    import hashlib
-    text_hash = hashlib.sha256(data).hexdigest()
     same_url = None
-    from services import uploads
-    found = uploads.source_record(source_url)
-    if found:
-        node, record = found
+    record = await asyncio.to_thread(uploads.source_record, node, source_url)
+    if record:
         same_url = {
             "id": record["document"]["id"],
             "title": record["document"]["title"],
@@ -870,7 +890,7 @@ async def suggest_upload_url(body: UrlUploadSuggestionRequest,
             "graph": uploads.graph_ref(record),
             "match": "same",
         }
-    return {**suggestion, "url": source_url, "chars": suggestion["chars"], "text_hash": text_hash, "same_url": same_url}
+    return {**suggestion, "url": source_url, "chars": suggestion["chars"], "text_hash": hashlib.sha256(data).hexdigest(), "same_url": same_url}
 
 
 @router.post("/uploads/url", status_code=status.HTTP_201_CREATED)
@@ -880,18 +900,15 @@ async def add_upload_url(body: UrlUploadRequest,
     rt = await asyncio.to_thread(runtime)
     try:
         source_url, filename, data = await asyncio.to_thread(url_ingest.fetch_official_url, body.url)
-        import hashlib
-        current_hash = hashlib.sha256(data).hexdigest()
-        if body.text_hash and body.text_hash != current_hash:
+        if body.text_hash and body.text_hash != hashlib.sha256(data).hexdigest():
             raise uploads.UploadRefused("The page changed, read it again.")
-        source_id = _url_source_id(source_url)
         record = await asyncio.to_thread(
             uploads.add_upload,
             rt, user, body.node_id or _person(user)[0], body.datapoint, body.kind, body.title, filename, data,
             body.tags, body.version or None, True, body.graph_id or None, body.graph_name or None,
             body.kind_label or None, body.new_item_title or None, body.new_item_area or None,
-            synthetic=body.synthetic, source_id=source_id, source_url=source_url, replaces=body.replaces or None,
-            keep_both=body.keep_both,
+            synthetic=body.synthetic, source_id=uploads.url_source_id(source_url), source_url=source_url,
+            replaces=body.replaces or None, keep_both=body.keep_both,
         )
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
@@ -949,7 +966,7 @@ async def upload_items(node_id: str, user: dict = Depends(require_role("mesh_adm
     from services import uploads
     if node_id not in NODE_IDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown subsidiary node")
-    items = await asyncio.to_thread(uploads.items_for_files, node_id)
+    items = await asyncio.to_thread(uploads.items_to_choose, node_id)
     return {"node_id": node_id, "items": [{"code": code, "title": dp["title"], "ceiling": dp["ceiling"], "never_leave": bool(dp.get("never_leave")),
                                            "owner_role": dp.get("owner_role"), "domain": dp["domain"]} for code, dp in sorted(items.items())],
             "new_item_areas": await asyncio.to_thread(uploads.new_item_areas, node_id)}
@@ -1042,7 +1059,7 @@ async def add_uploads(
     rt = await asyncio.to_thread(runtime)
     node_id = node_id or _person(user)[0]
     if node_id not in NODE_IDS:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown subsidiary node")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, uploads.NO_COMPANY)
     if len(files) > upload_batch.MAX_FILES:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"At most {upload_batch.MAX_FILES} files are taken at once.")
     given, total = [], 0
@@ -1191,10 +1208,10 @@ async def decide_link(doc_id: str, link_id: str, body: dict, user: dict = Depend
     from services import graph_extract, uploads
     node = doc_id.split(":", 1)[0]
     company, roles = _person(user)
-    if node not in NODE_IDS or uploads.record_of(node, doc_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No upload record for this document")
     if "mesh_admin" not in roles and company != node:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "A mesh admin or the company that keeps the upload decides on its links")
+    if node not in NODE_IDS or uploads.record_of(node, doc_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No upload record for this document")
     try:
         return await asyncio.to_thread(graph_extract.decide, doc_id, link_id, str(body.get("status", "")), user)
     except KeyError:
@@ -1263,10 +1280,10 @@ async def keep_input(doc_id: str, user: dict = Depends(require_user)) -> dict:
     from services import uploads
     node = doc_id.split(":", 1)[0]
     company, roles = _person(user)
-    if node not in NODE_IDS or uploads.record_of(node, doc_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No upload record for this document")
     if "mesh_admin" not in roles and company != node:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "A mesh admin or the company that keeps the upload decides on its inputs")
+    if node not in NODE_IDS or uploads.record_of(node, doc_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No upload record for this document")
     try:
         return await asyncio.to_thread(uploads.keep_input, node, doc_id, user)
     except KeyError:

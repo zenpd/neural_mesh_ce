@@ -113,6 +113,10 @@ def search_node(
 
     revision_state, version_filter = _revision_intent(query)
 
+    # An item the caller may not know of takes no part in the ranking: it is not named as withheld (the title would tell of
+    # it), and it takes no place from a document the caller does get.
+    hidden = {code for code, dp in config.datapoints.items() if not may_know(config, caller, dp)}
+
     def rank_documents(state: str):
         return hybrid_rank(
             config.index_path,
@@ -125,6 +129,7 @@ def search_node(
             version=version_filter,
             strict_topics=strict_topics,
             limit=max(1, min(limit, 30)),
+            hidden=hidden,
         )
 
     ranked, trace = rank_documents(revision_state)
@@ -148,9 +153,6 @@ def search_node(
     withheld: list[dict[str, Any]] = []
     trace_id = trace_id or str(uuid.uuid4())
     for row, score, rank in rows:
-        dp = config.datapoints.get(row["dp"])
-        if dp is not None and not may_know(config, caller, dp):  # not named as withheld either: the title would tell of it
-            continue
         requested_mode = mode or row["mode"]
         grant = (
             access_store.active_grant(caller, row["dp"], requested_mode, purpose)

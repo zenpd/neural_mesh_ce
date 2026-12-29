@@ -48,6 +48,12 @@ def may_know(config: NodeAuthConfig, caller: CallerContext, datapoint: Mapping[s
     return datapoint.get("audience") != "company" or caller.company == config.node_id
 
 
+def closed_to_others(datapoint: Mapping[str, object]) -> bool:
+    """For a text or a count that every company reads, where there is no caller to ask ``may_know`` about: nothing of a
+    never-leave item or of an item with the audience "company" goes into it."""
+    return bool(datapoint.get("never_leave")) or datapoint.get("audience") == "company"
+
+
 def evaluate_access(
     config: NodeAuthConfig,
     caller: CallerContext,

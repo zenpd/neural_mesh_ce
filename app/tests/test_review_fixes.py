@@ -134,7 +134,7 @@ def test_changes_of_the_upload_records_run_one_at_a_time(monkeypatch):
         return stub
 
     monkeypatch.setattr(uploads, "node_ids", another_thread_tries([]))
-    with pytest.raises(uploads.UploadRefused, match="not a registered company"):
+    with pytest.raises(uploads.UploadRefused, match="no company of the mesh"):
         uploads.add_upload(None, {}, "ceat", "E-03", "note", "", "note.txt", b"")
     monkeypatch.setattr(uploads, "record_of", another_thread_tries(None))
     with pytest.raises(KeyError):

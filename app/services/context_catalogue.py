@@ -478,7 +478,7 @@ def released_status(records: list[dict[str, Any]], withheld: list[dict[str, Any]
 # ── handlers ────────────────────────────────────────────────────────────────
 async def h_role_context(ctx: CallContext, inp: RoleContextIn) -> ToolResult:
     try:
-        out = context_api.role_context(ctx.rt, inp.role, inp.title, inp.company)
+        out = context_api.role_context(ctx.rt, inp.role, inp.title, inp.company, ctx.user.company if ctx.user else None)
     except NotFound as exc:
         return not_found(ctx, str(exc), "Role")
     out.pop("schema_version", None)

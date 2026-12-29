@@ -139,12 +139,15 @@ def _list(files: list[tuple[str, bytes]]) -> tuple[dict[str, dict[str, str]], li
 def _source_id(node: str, code: str, set_name: str, path: str, graph_id: str | None) -> str:
     """What finds a file again when its folder is sent again. The name of the folder or the zip belongs to it:
     "payroll/overview.txt" and "travel/overview.txt" are two documents, and "docs_v2.zip" brings the files of "docs_v1.zip"
-    again. An id from the time before the name belonged to it counts for a file of the same graph."""
-    without_name = f"batch:{node}:{code}:{path}"
-    if graph_id and any(r.get("source_id") == without_name and uploads.graph_ref(r)["id"] == graph_id for _, r in uploads._all_records()):
-        return without_name
+    again. A file of the same graph keeps the id it was given under a catalogue item, or before the name belonged to it."""
     place = f"{upload_versions.plain_name(set_name)}/{path}"
-    return f"batch:{node}:{code}:{place if len(place) <= 150 else hashlib.sha256(place.encode('utf-8')).hexdigest()}"
+    place = place if len(place) <= 150 else hashlib.sha256(place.encode("utf-8")).hexdigest()
+    for _, r in uploads._all_records():
+        parts = str(r.get("source_id") or "").split(":", 3)
+        if (len(parts) == 4 and parts[:2] == ["batch", node] and parts[3] in (place, path) and uploads.graph_ref(r)["id"] == graph_id
+                and (not code or parts[2] == code)):
+            return r["source_id"]
+    return f"batch:{node}:{code}:{place}"
 
 
 def _new_version_of(entry: dict[str, Any], paths: set[str], sha: str, text_sha256: str) -> tuple[dict[str, Any] | None, str]:
@@ -185,7 +188,7 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
     if not files and not refused:
         raise BatchRefused("No file to read was found.")
     by_name = {uploads.graph_ref(r)["name"].casefold(): uploads.graph_ref(r) for _, r in uploads._all_records()}
-    by_sha = {r["upload"].get("sha256"): r for _, r in uploads._all_records()}
+    by_sha = {(owner, r["upload"].get("sha256")): r for owner, r in uploads._all_records()}  # each company's own files
     entries: list[dict[str, Any]] = [{"path": r["path"], "status": "refused", "reason": r["reason"]} for r in refused]
     seen: dict[str, str] = {}
     paths = {p for p, _ in files}
@@ -195,7 +198,8 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
         row = {**rows.get(path, {}), **{k: str(typed[k]) for k in ("topic", "title", "tags") if typed.get(k)}}
         entry: dict[str, Any] = {"path": path, "file": name, "status": "ok"}
         folder = path.split("/")[0] if "/" in path else ""
-        graph = (row.get("topic") or _words(folder or root))[: uploads.GRAPH_NAME_MAX]  # empty for a loose file: its title names its graph
+        topic = " ".join(row.get("topic", "").split())
+        graph = (topic or _words(folder or root))[: uploads.GRAPH_NAME_MAX]  # empty for a loose file: its title names its graph
         entry_node, entry_code = node, code
         try:
             if not name.lower().endswith(READ):
@@ -223,17 +227,17 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
             text, fmt = uploads.extract_text(name, data)
             sha = hashlib.sha256(data).hexdigest()
             source_id = row.get("source_id") or None
-            if sha in by_sha and not source_id and not update_existing:
-                raise uploads.UploadRefused(f'The same file is already an input of "{uploads.graph_ref(by_sha[sha])["name"]}".')
+            if (entry_node, sha) in by_sha and not source_id and not update_existing:
+                raise uploads.UploadRefused(f'The same file is already an input of "{uploads.graph_ref(by_sha[entry_node, sha])["name"]}".')
             if sha in seen:
                 raise uploads.UploadRefused(f"The same file as {seen[sha]}.")
             seen[sha] = path
             title = row.get("title") or upload_suggest.title_of(name, text, fmt)
             kind = upload_kind.by_rules(title, name, text, fmt)["kind"]
-            if len(graph) < 3 and folder and root:  # a short folder name such as "hr" is said with the name of the set
+            if not topic and len(graph) < 3 and folder and root:  # a short folder name such as "hr" is said with the name of the set
                 graph = f"{_words(root)} {folder}"[: uploads.GRAPH_NAME_MAX]
-            graph = graph if len(graph) >= 3 else " ".join(title.split())[: uploads.GRAPH_NAME_MAX].strip()
-            if len(graph) < 3:
+            graph = graph if topic or len(graph) >= 3 else " ".join(title.split())[: uploads.GRAPH_NAME_MAX].strip()
+            if not topic and len(graph) < 3:
                 raise uploads.UploadRefused("The name of the graph, taken from the folder or the title, has fewer than 3 characters.")
             existing = by_name.get(graph.casefold())
             if update_existing and not source_id:
@@ -242,7 +246,7 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
                          node_id=entry_node, company=uploads.company_label(entry_node), item=entry_code, new_item=new_item, chars=len(text),
                          title_from="list" if row.get("title") else "file",
                          synthetic=row.get("real_data", "").lower() in ("no", "false", "0"), source_id=source_id, data=data)
-            entry["tags"] = uploads._tags(row["tags"]) if row.get("tags") else upload_suggest.tags_of(upload_suggest.ordered_concepts(rt, text, uploads.concepts_in(rt, text)))
+            entry["tags"] = uploads._tags(row["tags"]) if row.get("tags") else upload_suggest.tags_for(rt, title, data, text, fmt)
             newer, unclear = _new_version_of(entry, paths, sha, uploads.normalized_text_sha256(text)) if existing and not source_id else (None, "")
             if unclear:
                 notes.append(unclear)

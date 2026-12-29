@@ -21,7 +21,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp_nodes.auth import caller_context_from_token, load_auth_config
 from mcp_nodes.access_store import AccessStore
 from mcp_nodes.knowledge_view import NodeKnowledge, fts_query, hybrid_rank, load_node_knowledge
-from mcp_nodes.policy import PolicyDecision, authorize_caller, evaluate_access
+from mcp_nodes.policy import PolicyDecision, authorize_caller, closed_to_others, evaluate_access
 from shared.registry import node_ids
 
 
@@ -59,13 +59,13 @@ def find_experts_node(
     # one skill word finds its expert and one shared title word alone lists no profile.
     query_tokens = set(re.findall(r"[a-z0-9]+", query.lower()[:500])) - _STOP_WORDS
     needed = 1 if len(query_tokens) <= 2 else 2
-    # The concepts of a never-leave document count only for the node's own company and mesh admins: no reader of
-    # another company sees an expert listed or ranked higher because of a document that never leaves.
+    # The concepts of a closed document count only for the node's own company and mesh admins: no reader of
+    # another company sees an expert listed or ranked higher because of a document that is closed to it.
     own = caller.company == config.node_id or "mesh_admin" in caller.roles
 
     def counted(doc_id: str) -> bool:
         datapoint = str(config.knowledge.documents.get(doc_id, {}).get("datapoint", "")).split(":", 1)[-1]
-        return own or not config.datapoints.get(datapoint, {}).get("never_leave")
+        return own or not closed_to_others(config.datapoints.get(datapoint, {}))
 
     matches: list[tuple[int, Mapping[str, Any]]] = []
     for expert in config.experts:

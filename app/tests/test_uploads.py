@@ -42,7 +42,7 @@ def mesh(monkeypatch):
     rt = SimpleNamespace(mesh=graph, store=graph.store, orchestrator=orchestrator, export_status={}, group_packs=[], refresh_from_nodes=refresh)
     monkeypatch.setattr(mesh_router, "runtime", lambda: rt)
     mesh_router._graph.cache_clear()
-    for node in ("ceat", "others"):
+    for node in ("ceat", "kec", "others"):
         for folder in ("contributions", "added_items"):
             for path in (DATA / node / folder).glob("*.json"):
                 path.unlink()

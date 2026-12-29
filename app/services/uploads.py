@@ -45,6 +45,8 @@ NEW_ITEM_RULE = {"sensitivity": "Restricted", "ceiling": "MD", "never_leave": Tr
 # The item of a topic: the people of its company read and ask the whole text, and no other company learns that it exists.
 TOPIC_ITEM_RULE = {"sensitivity": "Confidential", "ceiling": "RAG", "audience": "company", "owner_role": "Node owner"}
 TOPIC_AREA = "corporate"
+NO_COMPANY = ("Your login belongs to no company of the mesh, or the company sent is not one. Choose the company the files "
+              "belong to. Nothing was kept.")
 FORMATS = {".txt": "text", ".md": "markdown", ".csv": "csv", ".json": "json", ".pdf": "pdf", ".docx": "word",
            ".pptx": "powerpoint", ".xlsx": "excel"}
 MAX_BYTES = 20_000_000
@@ -458,10 +460,16 @@ def new_item_areas(node: str) -> list[dict[str, str]]:
     return [{"letter": letter, "domain": domain, "title": packgen.DOMAIN_TITLES[domain]} for letter, domain in NEW_ITEM_AREAS.items() if domain in have]
 
 
-def _new_item(node: str, title: str, domain: str, user: dict, synthetic: bool = False) -> tuple[str, dict, Path]:
+def items_to_choose(node: str) -> dict[str, dict[str, Any]]:
+    """The items a person may name for a file. The item of a topic is not one of them: the topic decides it."""
+    topics = {code for code, item in packgen.added_items_of(node).items() if item.get("topic")}
+    return {code: dp for code, dp in items_for_files(node).items() if code not in topics}
+
+
+def _new_item(node: str, title: str, domain: str, user: dict, synthetic: bool = False) -> tuple[str, dict, Path, dict]:
     """Name a new catalogue item of the node in the area ``domain`` and keep it under added_items. The item takes the
     next free code of the area's letter and the rule NEW_ITEM_RULE. Returns the code, the item with its domain, and the
-    file written, so that a failed upload can take it back."""
+    file and content to write. Nothing is written here: the caller writes it with the upload record."""
     title = " ".join((title or "").split())
     if is_shared(node):
         raise UploadRefused("Every input of the shared node goes under its one shared item. A new item is added to a company.")
@@ -483,8 +491,7 @@ def _new_item(node: str, title: str, domain: str, user: dict, synthetic: bool = 
     item = {"code": code, "title": title, **NEW_ITEM_RULE, "synthetic": bool(synthetic),  # the mark of the upload that named it
             "added": {"by_role": "Mesh admin", "by_company": str(user.get("company", "")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
     path = packgen.DATA / node / packgen.ADDED_ITEMS / f"{code}.json"
-    _write_atomic(path, item)
-    return code, {**item, "domain": domain}, path
+    return code, {**item, "domain": domain}, path, item
 
 
 def topic_item_of(node: str, graph_id: str) -> str | None:
@@ -492,20 +499,20 @@ def topic_item_of(node: str, graph_id: str) -> str | None:
     return next((code for code, item in packgen.added_items_of(node).items() if item.get("topic") == graph_id), None)
 
 
-def _new_topic_item(node: str, graph: dict, user: dict, synthetic: bool) -> tuple[str, dict, Path]:
+def _new_topic_item(node: str, graph: dict, user: dict, synthetic: bool) -> tuple[str, dict, Path, dict]:
+    """The item of a company's files in a topic, as _new_item gives it. It starts with TOPIC_ITEM_RULE."""
     items = {**datapoints_of(node), **packgen.added_items_of(node)}
     letter = next((a["letter"] for a in new_item_areas(node) if a["domain"] == TOPIC_AREA), None)
     if letter is None:
         raise UploadRefused(f"{company_label(node)} takes no topics.")
     number = next((n for n in range(1, 100) if f"{letter}-{n:02d}" not in items and packgen.domain_of(f"{letter}-{n:02d}") == TOPIC_AREA), None)
     if number is None:
-        raise UploadRefused(f"{company_label(node)} has the most topics it can hold.")
+        raise UploadRefused(f"{company_label(node)} has no free number for another topic: a company holds at most about 95. "
+                            "Add the file to a topic it has files in already.")
     code = f"{letter}-{number:02d}"
     item = {"code": code, "title": f"Topic: {graph['name']}", "topic": graph["id"], **TOPIC_ITEM_RULE, "synthetic": bool(synthetic),
             "added": {"by_role": "Mesh admin", "by_company": str(user.get("company", "")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
-    path = packgen.DATA / node / packgen.ADDED_ITEMS / f"{code}.json"
-    _write_atomic(path, item)
-    return code, {**item, "domain": TOPIC_AREA}, path
+    return code, {**item, "domain": TOPIC_AREA}, packgen.DATA / node / packgen.ADDED_ITEMS / f"{code}.json", item
 
 
 @_one_at_a_time
@@ -513,6 +520,8 @@ def share_topic(node: str, graph_id: str, audience: str) -> dict[str, Any]:
     """Who sees the files a company has in a topic: "company" or "group"."""
     if audience not in ("company", "group"):
         raise UploadRefused("Choose the own company or all companies.")
+    if node not in node_ids():
+        raise UploadRefused(NO_COMPANY)
     code = topic_item_of(node, graph_id)
     if code is None:
         raise UploadRefused("This company has no files in this topic whose sharing is set by topic.")
@@ -546,13 +555,20 @@ def _latest_source_revision(node: str, code: str, source_id: str) -> dict | None
                default=None)
 
 
-def source_record(source_id: str) -> tuple[str, dict] | None:
-    """The accepted upload record with this stable source ID, if one exists."""
-    for node in node_ids():
-        for record in packgen.contributions_of(node, "accepted"):
-            if record.get("source_id") == source_id or record.get("upload", {}).get("source_url") == source_id:
-                return node, record
-    return None
+def url_source_id(source_url: str) -> str:
+    """The stable source ID of a web page: its address, or a hash of an address that is too long for an ID."""
+    return source_url if len(source_url) <= 200 else "url:" + hashlib.sha256(source_url.encode("utf-8")).hexdigest()
+
+
+def source_record(node: str, source_url: str) -> dict | None:
+    """The newest kept version of this web page in one company, None when the company keeps none."""
+    if node not in node_ids():
+        return None
+    records = packgen.contributions_of(node, "accepted")
+    replaced = {r["document"].get("supersedes") for r in records}
+    found = [r for r in records if r["document"]["id"] not in replaced
+             and (r.get("source_id") == url_source_id(source_url) or r.get("upload", {}).get("source_url") == source_url)]
+    return max(found, key=lambda r: (r["upload"].get("at", ""), r.get("revision_number", 1)), default=None)
 
 
 def _next_revision_number(node: str, code: str, source_id: str) -> int:
@@ -848,15 +864,19 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
                  synthetic: bool, source_id: str | None, replaces: str | None = None, keep_both: bool = False,
                  source_url: str | None = None) -> tuple[dict, dict[str, Any]]:
     """Keep one uploaded file as a document of ``node``'s item ``code`` in a context graph, and rebuild the pack of its
-    domain. Returns the record without the body, with the rebuild counts. Raises UploadRefused with the reason when
+    domain. Without a code and a new item the upload is by topic: the file goes under the item of this company's files in
+    the topic, and one whose earlier version is in the topic under another item stays under that item. Returns the record
+    without the body, with the rebuild counts. Raises UploadRefused with the reason when
     nothing was kept. A supplied or automatically matched ``source_id`` is stable within a node and catalogue item:
     unchanged bytes and metadata are a no-op, metadata-only changes update in place, and changed text creates a revision. ``synthetic`` says
     the file is invented data. The record keeps it, and a file sent without it is real (the real data plan, step 1)."""
+    if node not in node_ids():
+        raise UploadRefused(NO_COMPANY)
     if replaces:
         owner = replaces.split(":", 1)[0]
         if owner != node and owner in node_ids():
             raise UploadRefused(f"The earlier version belongs to {company_label(owner)}. A file of {company_label(node)} does not take its place.")
-        earlier = record_of(node, replaces) if owner == node and node in node_ids() else None
+        earlier = record_of(node, replaces) if owner == node else None
         if earlier is None or earlier.get("status") != "accepted":
             raise UploadRefused("The earlier version is not there any more. Choose the file again.")
         code, source_id = earlier["document"]["datapoint"].split(":", 1)[1], _with_source_id(node, earlier)
@@ -864,8 +884,6 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
         newest = _latest_source_revision(node, code, source_id)
         if newest and newest["document"]["id"] != replaces and newest["upload"].get("sha256") != hashlib.sha256(data).hexdigest():
             raise UploadRefused("Another file took the place of the earlier version in the meantime. Choose the file again.")
-    if node not in node_ids():
-        raise UploadRefused(f"{node} is not a registered company.")
     source_id = (source_id or "").strip() or None
     if source_id and (len(source_id) > 200 or any(ord(char) < 32 or ord(char) == 127 for char in source_id)):
         raise UploadRefused("A source ID must be at most 200 characters and contain no control characters.")
@@ -891,47 +909,56 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     resolved_title = " ".join((title or "").split()) or upload_suggest.title_of(filename, text, fmt)
     resolved_title = resolved_title[:200]
     graph = _graph_for(graph_id, graph_name, resolved_title, join=by_topic)
-    item_file: Path | None = None
+    text_sha256 = normalized_text_sha256(text)
     if by_topic:
-        code = "G-01" if is_shared(node) else topic_item_of(node, graph["id"]) or ""
+        code = "G-01" if is_shared(node) else ""
+    elif not new_item and packgen.added_items_of(node).get(code, {}).get("topic") not in (None, graph["id"]):
+        raise UploadRefused(f"{code} holds the files of one topic. Choose that topic, or another catalogue item.")
+
+    # the input of this graph the file is a newer copy of: by its source ID, or else by its bytes, its text or its name
+    match = None
+    for candidate in [] if new_item else packgen.contributions_of(node, "accepted"):
+        doc, upload = candidate.get("document", {}), candidate.get("upload", {})
+        if graph_ref(candidate).get("id") != graph["id"] or (not by_topic and doc.get("datapoint") != f"{node}:{code}"):
+            continue  # an input belongs to one graph: the same file for another graph is a document of that graph
+        if source_id:
+            found = candidate.get("source_id") == source_id
+        else:
+            found = (upload.get("sha256") == raw_sha256 or upload.get("text_sha256") == text_sha256
+                     or (not upload.get("text_sha256") and normalized_text_sha256(doc.get("body") or "") == text_sha256)
+                     or (not keep_both and upload.get("file") == Path(filename).name
+                         and str(doc.get("title", "")).casefold() == resolved_title.casefold()))
+        if found:
+            match = candidate
+            break
+
+    pending: tuple[Path, dict] | None = None  # an item file to write with the record, so that a refusal leaves no item behind
+    created = False
+    if by_topic and match:
+        code = match["document"]["datapoint"].split(":", 1)[1]
+    elif by_topic and not code:
+        code = topic_item_of(node, graph["id"]) or ""
     if by_topic and not code:
-        code, dp, item_file = _new_topic_item(node, graph, user, synthetic)
-    elif by_topic:
-        dp = datapoints_of(node)[code]
-    elif new_item:  # named last, so that a refusal above leaves no item behind
-        code, dp, item_file = _new_item(node, str(new_item_title), str(new_item_area or ""), user, synthetic)
+        code, dp, path, item = _new_topic_item(node, graph, user, synthetic)
+        pending, created = (path, item), True
+    elif new_item:
+        code, dp, path, item = _new_item(node, str(new_item_title), str(new_item_area or ""), user, synthetic)
+        pending, created = (path, item), True
     else:
-        dp = items[code]
+        dp = datapoints_of(node)[code]
+        item = packgen.added_items_of(node).get(code, {})
+        if (item.get("topic") == graph["id"] and item.get("audience") != "company"
+                and not any(r["document"]["datapoint"] == f"{node}:{code}" for r in packgen.contributions_of(node, "accepted"))):
+            # the company took all its files out of the topic: what it shared then does not open what it adds now
+            pending = (packgen.DATA / node / packgen.ADDED_ITEMS / f"{code}.json", {**item, "audience": "company"})
     detected = None
     if kind == AUTO_KIND:
         from services import upload_kind
         detected = upload_kind.detect(resolved_title, Path(filename).name, text, KINDS, fmt=fmt, call_model=_kind_caller(rt, dp.get("sensitivity"), synthetic))
         kind, kind_label = detected["kind"], detected["label"]
-    text_sha256 = normalized_text_sha256(text)
+    if match and not source_id:
+        source_id = _with_source_id(node, match)
     source_revision = _latest_source_revision(node, code, source_id) if source_id and not new_item else None
-    if not source_id and not new_item:
-        for _, candidate in _all_records():
-            candidate_doc = candidate.get("document", {})
-            candidate_upload = candidate.get("upload", {})
-            if candidate_doc.get("datapoint") != f"{node}:{code}":
-                continue
-            if graph_ref(candidate).get("id") != graph.get("id"):
-                continue  # an input belongs to one graph: the same file for another graph is a document of that graph
-            same_graph_input = (
-                not keep_both and candidate_upload.get("file") == Path(filename).name
-                and str(candidate_doc.get("title", "")).casefold() == resolved_title.casefold()
-            )
-            if (
-                candidate_upload.get("sha256") == raw_sha256
-                or candidate_upload.get("text_sha256") == text_sha256
-                or (not candidate_upload.get("text_sha256")
-                    and normalized_text_sha256(candidate_doc.get("body") or "") == text_sha256)
-                or same_graph_input
-            ):
-                source_revision, source_id = candidate, _with_source_id(node, candidate)
-                break
-        if source_revision and source_id:
-            source_revision = _latest_source_revision(node, code, source_id)
 
     provided_tags = _tags(tags)
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -1029,22 +1056,23 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
                          **({"source_url": source_url} if source_url else {}),
                          "by_role": "Mesh admin", "by_company": str(user.get("company", "")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
     path = _folder(node) / f"{doc_id.split(':', 1)[1]}.json"
-    _write_atomic(path, record)
+    item_before = pending[0].read_bytes() if pending and pending[0].is_file() else None
     try:
+        if pending:
+            _write_atomic(*pending)
+        _write_atomic(path, record)
         built = packgen.rebuild_domain_pack(node, dp["domain"], build_vectors=build_vectors)
-    except PackCheckFailed as exc:
+    except Exception as exc:
         path.unlink(missing_ok=True)
-        if item_file:
-            item_file.unlink(missing_ok=True)
+        if pending and item_before is None:
+            pending[0].unlink(missing_ok=True)
+        elif pending:
+            _write_raw_atomic(pending[0], item_before)
         _rebuild_without(node, dp["domain"], doc_id)
-        raise UploadRefused(str(exc).removeprefix("Pack validation failed: ")) from exc
-    except Exception:
-        path.unlink(missing_ok=True)
-        if item_file:
-            item_file.unlink(missing_ok=True)
-        _rebuild_without(node, dp["domain"], doc_id)
+        if isinstance(exc, PackCheckFailed):
+            raise UploadRefused(str(exc).removeprefix("Pack validation failed: ")) from exc
         raise
-    return record, {**public(record, node), "rebuild": built, **({"new_item": {"code": code, "title": dp["title"], "domain": dp["domain"]}} if item_file else {})}
+    return record, {**public(record, node), "rebuild": built, **({"new_item": {"code": code, "title": dp["title"], "domain": dp["domain"]}} if created else {})}
 
 
 def _rebuild_without(node: str, domain: str, doc_id: str) -> None:
@@ -1145,15 +1173,18 @@ def list_uploads(rt: Any, company: str, roles: list[str]) -> list[dict[str, Any]
         if "mesh_admin" not in roles and node != company and not shared:
             continue
         items = datapoints_of(node)
+        topic_items = {code: item["topic"] for code, item in packgen.added_items_of(node).items() if item.get("topic")}
         for status in ("accepted", "removed"):
             for record in packgen.contributions_of(node, status):
                 if record.get("cleared"):  # the removed records of a graph taken off the list: kept on disk, not shown
                     continue
                 item = public(record, node)
                 item["removed"] = record.get("removed")
-                dp = items.get(record["document"]["datapoint"].split(":", 1)[1], {})
+                code = record["document"]["datapoint"].split(":", 1)[1]
+                dp = items.get(code, {})
                 item["sharing"] = {"ceiling": dp.get("ceiling"), "never_leave": bool(dp.get("never_leave")), "item_title": dp.get("title"), "shared": shared,
-                                   **({"audience": dp["audience"]} if dp.get("audience") else {})}
+                                   # only where the sharing is set by topic: the page shows its button for these
+                                   **({"audience": dp["audience"]} if topic_items.get(code) == item["context_graph"]["id"] else {})}
                 item["in_graph"] = record["document"]["id"] in g and not g.nodes[record["document"]["id"]].get("retired")
                 out.append(item)
     out.sort(key=lambda r: r["upload"]["at"], reverse=True)

@@ -253,7 +253,6 @@ def test_curated_topic_resolves_and_routes_only_its_assigned_documents():
     assert "ceat:topic/raw-material-storage" in resolved["topics"]
     assert "ceat:E-03-02" in route["docs"]
     assert "ceat:E-03-01" not in route["docs"]
-    assert route["domains"]["ceat"] == {"engineering"}
 
 
 def test_kec_tower_topic_resolves_and_routes_only_tower_documents():
@@ -265,7 +264,6 @@ def test_kec_tower_topic_resolves_and_routes_only_tower_documents():
     assert "kec:topic/tower-design-and-inspection" in resolved["topics"]
     assert {"kec:E-04-01", "kec:E-04-03"} <= route["docs"]
     assert "kec:E-05-01" not in route["docs"]
-    assert route["domains"]["kec"] == {"engineering"}
 
 
 def test_zensar_integration_topic_resolves_and_routes_its_playbooks():
@@ -277,7 +275,6 @@ def test_zensar_integration_topic_resolves_and_routes_its_playbooks():
     assert "zensar:topic/integration-and-transition" in resolved["topics"]
     assert {"zensar:C-05-01", "zensar:C-05-02", "zensar:C-05-04"} <= route["docs"]
     assert "zensar:C-05-03" not in route["docs"]
-    assert route["domains"]["zensar"] == {"commercial"}
 
 
 def test_harrisons_spoilage_topic_resolves_and_routes_aggregate_documents():
@@ -289,7 +286,6 @@ def test_harrisons_spoilage_topic_resolves_and_routes_aggregate_documents():
     assert "harrisons:topic/latex-spoilage-seasonal-causes" in resolved["topics"]
     assert {"harrisons:O-05-01", "harrisons:O-05-03"} <= route["docs"]
     assert "harrisons:O-05-02" not in route["docs"]
-    assert route["domains"]["harrisons"] == {"operations"}
 
 
 def test_raychem_termination_topic_resolves_and_routes_installation_documents():
@@ -301,7 +297,6 @@ def test_raychem_termination_topic_resolves_and_routes_installation_documents():
     assert "raychem:topic/cable-joint-and-termination-installation" in resolved["topics"]
     assert {"raychem:E-01-01", "raychem:E-01-02", "raychem:E-01-04"} <= route["docs"]
     assert "raychem:E-01-03" not in route["docs"]
-    assert route["domains"]["raychem"] == {"engineering"}
 
 
 def test_cross_subsidiary_link_counts_only_after_both_owners_approve():

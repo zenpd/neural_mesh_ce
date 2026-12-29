@@ -135,6 +135,8 @@ def sharing_words(dp: dict, company: str, shared: bool) -> str:
         return "Shared with every connected company"
     if dp.get("never_leave"):
         return f"Never leaves {company}"
+    if dp.get("audience") == "company":
+        return f"Seen by people of {company} only"
     return {"MD": f"Title only leaves {company}", "SUM": f"Summary leaves {company}", "RAG": f"Full text leaves {company}",
             "LIVE": f"Asked live from {company}"}.get(str(dp.get("ceiling") or "").upper(), "")
 
