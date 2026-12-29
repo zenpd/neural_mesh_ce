@@ -28,7 +28,8 @@ function AuthenticatedApp() {
         <Route path="/governance" element={<GovernancePage />} />
         <Route path="/admin" element={isAdmin ? <AdminPage /> : <Navigate to="/" replace />} />
         <Route path="/domains" element={<DomainsPage />} />
-        <Route path="/context-graph" element={<ContextGraphPage />} />
+        <Route path="/data-ingest" element={<ContextGraphPage key="ingest" mode="ingest" />} />
+        <Route path="/context-graph" element={<ContextGraphPage key="graphs" mode="graphs" />} />
         <Route path="/applications" element={<ApplicationsPage />} />
         <Route path="*" element={<Navigate to="/ask" replace />} />
       </Routes>

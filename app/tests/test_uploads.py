@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from io import BytesIO
+from zipfile import ZipFile, ZIP_DEFLATED
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -436,11 +438,98 @@ def test_only_a_mesh_admin_uploads_and_a_bad_upload_is_refused_with_its_reason(m
     sent = client.post("/api/v1/mesh/uploads", data={"node_id": "ceat", "datapoint": "E-03"},
                        files={"file": ("p.json", pack.encode(), "application/json")}, headers=ADMIN)
     assert sent.status_code == 422 and "import tool" in sent.json()["detail"]
-    assert client.post("/api/v1/mesh/uploads", data={"node_id": "ceat", "datapoint": "E-03"},
-                       files={"file": ("x.xlsx", b"1234" * 20, "application/octet-stream")}, headers=ADMIN).json()["detail"].startswith(".xlsx is not read")
+    malformed = client.post("/api/v1/mesh/uploads", data={"node_id": "ceat", "datapoint": "E-03"},
+                            files={"file": ("x.xlsx", b"1234" * 20, "application/octet-stream")}, headers=ADMIN)
+    assert malformed.status_code == 422 and "Excel workbook could not be read" in malformed.json()["detail"]
+    unsupported = client.post("/api/v1/mesh/uploads", data={"node_id": "ceat", "datapoint": "E-03"},
+                              files={"file": ("x.xls", b"1234" * 20, "application/octet-stream")}, headers=ADMIN)
+    assert unsupported.status_code == 422 and ".xls is not read" in unsupported.json()["detail"]
     assert not list((DATA / "ceat" / "contributions").glob("*.json"))  # nothing kept
     items = client.get("/api/v1/mesh/uploads/items/ceat", headers=ADMIN).json()["items"]
     assert any(i["code"] == "E-01" and i["never_leave"] for i in items) and any(i["code"] == "E-03" and i["ceiling"] == "SUM" for i in items)
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "expected_format"),
+    [
+        ("maintenance.pptx", "powerpoint", "powerpoint"),
+        ("maintenance.xlsx", "excel", "excel"),
+    ],
+)
+def test_single_upload_accepts_powerpoint_and_excel(mesh, monkeypatch, filename, content, expected_format):
+    from services import uploads
+    from tests.test_rag_chunking import excel_bytes, powerpoint_bytes
+
+    monkeypatch.setattr(uploads, "extract_record", lambda *args: None)
+    data = powerpoint_bytes(body=f"Single upload marker for {content} content.") if content == "powerpoint" else excel_bytes([
+        ("Maintenance", [["Asset", "Status"], ["PUMP-SINGLE", f"Single upload marker for {content} content."]])
+    ])
+    response = TestClient(app).post(
+        "/api/v1/mesh/uploads",
+        data={"node_id": "others", "datapoint": "G-01", "kind": "note", "title": f"Invented {content} upload",
+              "synthetic": "true"},
+        files={"file": (filename, data, "application/octet-stream")},
+        headers=ADMIN,
+    )
+
+    assert response.status_code == 201, response.text
+    assert response.json()["upload"]["format"] == expected_format
+    assert response.json()["synthetic"] is True
+
+
+def test_office_upload_text_uses_the_existing_rag_index_search_and_citation(mesh, monkeypatch):
+    from mcp_nodes import knowledge_view
+    from mcp_nodes.auth import CallerContext
+    from mcp_nodes.server import load_node_config
+    from mcp_nodes.search import search_node
+    from services import uploads
+    from tests.test_rag_chunking import excel_bytes, powerpoint_bytes
+
+    monkeypatch.setattr(uploads, "extract_record", lambda *args: None)
+    monkeypatch.setattr(knowledge_view.embedder, "available", lambda: False)
+    files = [
+        ("slide_deck.pptx", powerpoint_bytes(
+            title="Invented slide search example",
+            body="The cyan pump valve must be inspected before restart. SLIDE-SEARCH-771.",
+        )),
+        ("worksheet.xlsx", excel_bytes([
+            ("Invented pump worksheet", [
+                ["Asset", "Procedure", "Marker"],
+                ["Pump 9", "Inspect the return valve before restart", "SHEET-SEARCH-882"],
+            ]),
+        ])),
+    ]
+    saved_ids = []
+    try:
+        for filename, data in files:
+            saved = uploads.add_upload(
+                mesh,
+                {"company": "Zensar"},
+                "others",
+                "G-01",
+                "note",
+                f"Invented {filename} search test",
+                filename,
+                data,
+                build_vectors=False,
+                synthetic=True,
+            )
+            saved_ids.append(saved["document"]["id"])
+
+        config = load_node_config("others", DATA)
+        caller = CallerContext("office-format-rag-test", "KEC", frozenset({"group_user"}), "problem_solving")
+        expected = (
+            ("SLIDE-SEARCH-771", "Slide 1: Invented slide search example", saved_ids[0]),
+            ("SHEET-SEARCH-882", "Sheet: Invented pump worksheet | Row: 2", saved_ids[1]),
+        )
+        for marker, context, doc_id in expected:
+            result = search_node(config, caller, marker, "problem_solving", mode="RAG")["results"]
+            hit = next(item for item in result if item["doc_id"].startswith(doc_id + "#"))
+            assert marker in hit["text"] and context in hit["text"]
+            assert hit["citation"] == f"Others · G-01 · {doc_id.split(':', 1)[1]}"
+    finally:
+        for doc_id in saved_ids:
+            uploads.remove_upload("others", doc_id, {"company": "Zensar", "roles": ["mesh_admin"]}, build_vectors=False)
 
 
 def test_a_document_under_a_never_leave_item_is_shown_to_its_company_and_admins_only(mesh):
@@ -828,6 +917,99 @@ def test_rebuilding_one_pack_keeps_the_index_rows_of_uploads_in_the_other_packs(
     packgen.rebuild_domain_pack("ceat", "operations", build_vectors=False)
 
 
+def test_uploaded_markdown_rag_search_returns_deep_list_and_table_passages(mesh, monkeypatch):
+    from knowledge import packgen
+    from mcp_nodes import knowledge_view
+    from mcp_nodes.search import search_node
+    from services import uploads
+
+    assert mesh.orchestrator.backend is None
+    monkeypatch.setattr(uploads, "extract_record", lambda *args: None)
+    monkeypatch.setattr(knowledge_view.embedder, "available", lambda: False)
+    filler = "Routine inspection keeps equipment records current and prevents avoidable line delays. " * 10
+    list_items = [
+        f"- ITEM-{index:02d} inspect the cyan bypass pressure gauge before restarting the pump."
+        for index in range(10)
+    ]
+    table_rows = [
+        f"| SENSOR-{index:02d} | vibration limit is {index + 10} units during cold startup and inspection |"
+        for index in range(10)
+    ]
+    text = (
+        "## Bearing inspection\n\n"
+        f"Paragraph one describes receiving checks. {filler}\n\n"
+        f"Paragraph two records ORBIT-AXLE calibration limits. {filler}\n\n"
+        f"Paragraph three records NIGHT-SHIFT vibration checks. {filler}\n\n"
+        "## Pump restart\n\nRequired checks:\n\n"
+        + "\n".join(list_items)
+        + "\n\n## Vibration limits\n\n| Component | Limit |\n|---|---|\n"
+        + "\n".join(table_rows)
+    )
+    saved_doc_id = None
+    try:
+        saved = uploads.add_upload(
+            mesh,
+            {"company": "CEAT"},
+            "ceat",
+            "O-01",
+            "note",
+            "Invented maintenance notes",
+            "invented_maintenance.md",
+            text.encode("utf-8"),
+            tags=["invented", "maintenance"],
+            build_vectors=False,
+            synthetic=True,
+        )
+        saved_doc_id = saved["document"]["id"]
+        config = load_node_config("ceat", DATA)
+        caller = CallerContext("rag-test-user", "CEAT", frozenset({"group_user"}), "problem_solving")
+        questions = [
+            ("Bearing inspection ORBIT-AXLE calibration limits", "ORBIT-AXLE", "Bearing inspection: "),
+            ("Bearing inspection NIGHT-SHIFT vibration checks", "NIGHT-SHIFT", "Bearing inspection: "),
+        ]
+        questions.extend(
+            (f"Pump restart ITEM-{index:02d} cyan bypass pressure gauge", f"ITEM-{index:02d}",
+             "Pump restart: Required checks:\n")
+            for index in range(10)
+        )
+        questions.extend(
+            (f"Vibration limits SENSOR-{index:02d} cold startup vibration", f"SENSOR-{index:02d}",
+             "Vibration limits: | Component | Limit |")
+            for index in range(10)
+        )
+
+        def top_results():
+            return [
+                search_node(config, caller, question, "problem_solving")["results"]
+                for question, _, _ in questions
+            ]
+
+        after = top_results()
+        pack = json.loads((DATA / "ceat" / "packs" / "operations" / "pack.json").read_text())
+        with monkeypatch.context() as baseline:
+            baseline.setattr(packgen, "chunk_document", packgen.chunk_text)
+            packgen.write_index_rows("ceat", pack)
+            before = top_results()
+        packgen.write_index_rows("ceat", pack)
+
+        def expected_top_hits(results):
+            return sum(
+                bool(found)
+                and found[0]["doc_id"].startswith(saved_doc_id + "#")
+                and marker in found[0]["text"]
+                and found[0]["text"].startswith(context)
+                for found, (_, marker, context) in zip(results, questions)
+            )
+
+        assert expected_top_hits(before) == 0
+        assert expected_top_hits(after) == len(questions)
+    finally:
+        if saved_doc_id:
+            local_id = saved_doc_id.split(":", 1)[1]
+            (DATA / "ceat" / "contributions" / f"{local_id}.json").unlink(missing_ok=True)
+            packgen.rebuild_domain_pack("ceat", "operations", build_vectors=False)
+
+
 def test_the_form_is_filled_from_the_file_and_nothing_is_kept(mesh):
     client = TestClient(app)
     labels = [d["label"] for n, d in mesh.mesh.graph.nodes(data=True) if d.get("type") == "Concept" and d.get("label")][:3]
@@ -859,6 +1041,219 @@ def test_a_title_comes_from_the_heading_a_json_title_or_the_file_name():
     assert title_of("s.json", "title: Month 4 status\n\nnote: x", "json") == "Month 4 status"
     long = "This first line is a full sentence with far more than fifteen words in it, so it is not a heading at all."
     assert title_of("field_notes.txt", long + "\nmore", "text") == "Field notes"
+
+
+def test_excel_formula_cached_values_and_uncached_formula_fallback():
+    from openpyxl import Workbook
+    from openpyxl.worksheet.formula import ArrayFormula
+    from services.uploads import extract_text
+
+    def workbook_bytes(cached: bool) -> bytes:
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Calculations"
+        sheet.append(["Name", "Result"])
+        sheet.append(["Pump", "=1+1"])
+        sheet["C1"] = "Array"
+        sheet["C2"] = ArrayFormula(ref="C2", text="=SUM(A2:A2)")
+        stream = BytesIO()
+        workbook.save(stream)
+        source = stream.getvalue()
+        if not cached:
+            return source
+
+        rewritten = BytesIO()
+        with ZipFile(BytesIO(source), "r") as original, ZipFile(rewritten, "w", ZIP_DEFLATED) as output:
+            for item in original.infolist():
+                content = original.read(item.filename)
+                if item.filename == "xl/worksheets/sheet1.xml":
+                    xml = content.decode("utf-8")
+                    xml = xml.replace("<f>1+1</f><v></v>", "<f>1+1</f><v>42</v>")
+                    content = xml.encode("utf-8")
+                output.writestr(item, content)
+        return rewritten.getvalue()
+
+    cached_text, _ = extract_text("formula.xlsx", workbook_bytes(cached=True))
+    uncached_text, _ = extract_text("formula.xlsx", workbook_bytes(cached=False))
+    assert "Result: 42" in cached_text
+    assert "Result: =1+1" in uncached_text
+    assert "Array: =SUM(A2:A2)" in uncached_text
+
+
+def test_excel_skips_hidden_sheets_and_distant_formatting_empty_cells(monkeypatch):
+    from openpyxl import Workbook, load_workbook
+    from openpyxl.styles import Font
+    from services import uploads
+    from services.uploads import extract_text
+
+    workbook = Workbook()
+    visible = workbook.active
+    visible.title = "Visible"
+    visible.append(["Asset", "Status"])
+    visible.append(["Pump 1", "Running"])
+    visible["Z100000"].font = Font(bold=True)
+
+    hidden = workbook.create_sheet("Hidden")
+    hidden.sheet_state = "hidden"
+    hidden.append(["Secret", "Hidden"])
+    hidden.append(["H-1", "HIDDEN-SHEET-DATA"])
+
+    very_hidden = workbook.create_sheet("Very hidden")
+    very_hidden.sheet_state = "veryHidden"
+    very_hidden.append(["Secret", "Very hidden"])
+    very_hidden.append(["VH-1", "VERY-HIDDEN-SHEET-DATA"])
+
+    stream = BytesIO()
+    workbook.save(stream)
+    text, _ = extract_text("maintenance.xlsx", stream.getvalue())
+    assert "Pump 1" in text
+    assert "Running" in text
+    assert "HIDDEN-SHEET-DATA" not in text
+    assert "VERY-HIDDEN-SHEET-DATA" not in text
+    assert len(text) < 1000
+
+    read_only = load_workbook(BytesIO(stream.getvalue()), read_only=True)
+    read_only.close()
+
+
+def test_excel_row_and_character_limits_are_clear(monkeypatch):
+    from openpyxl import Workbook
+    from services import uploads
+    from services.uploads import extract_text
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["Name", "Description"])
+    for index in range(11):
+        sheet.append([f"Pump {index}", "value"])
+    stream = BytesIO()
+    workbook.save(stream)
+
+    monkeypatch.setattr(uploads, "EXCEL_MAX_ROWS", 10)
+    with __import__("pytest").raises(uploads.UploadRefused, match="10-row processing limit"):
+        extract_text("too-many.xlsx", stream.getvalue())
+
+    monkeypatch.setattr(uploads, "EXCEL_MAX_ROWS", 100)
+    monkeypatch.setattr(uploads, "EXCEL_MAX_CHARS", 20)
+    with __import__("pytest").raises(uploads.UploadRefused, match="character extraction limit"):
+        extract_text("too-long.xlsx", stream.getvalue())
+
+
+def test_excel_heading_and_header_only_rows_are_preserved():
+    from openpyxl import Workbook
+    from services.uploads import extract_text
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Heading"
+    sheet.append(["Pump register"])
+    sheet.append(["Asset", "Status"])
+    sheet.append(["Pump 1", "Running"])
+
+    header_only = workbook.create_sheet("Header only")
+    header_only.append(["Asset", "Status"])
+
+    stream = BytesIO()
+    workbook.save(stream)
+    text, _ = extract_text("heading.xlsx", stream.getvalue())
+    assert "Sheet: Heading | Row: 1\nPump register" in text
+    assert "Sheet: Heading | Row: 3\nAsset: Pump 1\nStatus: Running" in text
+    assert "Sheet: Header only | Row: 1\nAsset\nStatus" in text
+
+
+def test_excel_vertically_merged_cells_are_carried_only_within_the_range():
+    from openpyxl import Workbook
+    from services.uploads import extract_text
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Merged"
+    sheet.append(["Region", "Pump"])
+    sheet.merge_cells("A2:A4")
+    sheet["A2"] = "North"
+    sheet["B2"] = "Pump 1"
+    sheet["B3"] = "Pump 2"
+    sheet["B4"] = "Pump 3"
+    sheet["A5"] = "South"
+    sheet["B5"] = "Pump 4"
+
+    stream = BytesIO()
+    workbook.save(stream)
+    text, _ = extract_text("merged.xlsx", stream.getvalue())
+    assert "Region: North\nPump: Pump 1" in text
+    assert "Region: North\nPump: Pump 2" in text
+    assert "Region: North\nPump: Pump 3" in text
+    assert "Region: South\nPump: Pump 4" in text
+
+
+def test_excel_and_powerpoint_title_suggestions_use_filenames_when_needed():
+    from services.upload_suggest import title_of
+
+    assert title_of("pump_register.xlsx", "", "excel") == "Pump register"
+    assert title_of("quarterly_review.pptx", "Slide 1: Pump review\nDetails", "powerpoint") == "Pump review"
+    assert title_of("quarterly_review.pptx", "Slide 2: (untitled)", "powerpoint") == "Quarterly review"
+
+
+def test_picture_only_powerpoint_is_rejected_but_text_powerpoint_is_preserved():
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.util import Inches
+    from services.uploads import UploadRefused, extract_text
+
+    image_stream = BytesIO()
+    Image.new("RGB", (2, 2), color="white").save(image_stream, format="PNG")
+
+    picture_deck = Presentation()
+    for _ in range(3):
+        slide = picture_deck.slides.add_slide(picture_deck.slide_layouts[6])
+        slide.shapes.add_picture(BytesIO(image_stream.getvalue()), Inches(1), Inches(1), width=Inches(1))
+    picture_bytes = BytesIO()
+    picture_deck.save(picture_bytes)
+
+    with pytest.raises(UploadRefused, match="^No text was found\\. The slides may hold pictures only\\.$"):
+        extract_text("pictures.pptx", picture_bytes.getvalue())
+
+    text_deck = Presentation()
+    slide = text_deck.slides.add_slide(text_deck.slide_layouts[6])
+    text_shape = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(6), Inches(1))
+    text_shape.text_frame.text = "This slide contains enough real text to pass the extraction check."
+    text_bytes = BytesIO()
+    text_deck.save(text_bytes)
+
+    extracted, fmt = extract_text("text.pptx", text_bytes.getvalue())
+    assert fmt == "powerpoint"
+    assert "Slide 1: (untitled)" in extracted
+    assert "This slide contains enough real text" in extracted
+
+
+def test_scanned_pdf_is_rejected_and_text_pdf_is_preserved():
+    from PIL import Image
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+    from services.uploads import UploadRefused, extract_text
+
+    image_stream = BytesIO()
+    Image.new("RGB", (8, 8), color="white").save(image_stream, format="PNG")
+    scanned_pdf = BytesIO()
+    scanned_canvas = canvas.Canvas(scanned_pdf, pagesize=letter)
+    scanned_canvas.drawImage(ImageReader(BytesIO(image_stream.getvalue())), 100, 600, width=80, height=80)
+    scanned_canvas.save()
+
+    with pytest.raises(
+        UploadRefused,
+        match="^This PDF holds only images, so no text could be read\\.$",
+    ):
+        extract_text("scanned.pdf", scanned_pdf.getvalue())
+
+    text_pdf = BytesIO()
+    text_canvas = canvas.Canvas(text_pdf, pagesize=letter)
+    text_canvas.drawString(72, 720, "This normal PDF contains enough extractable text to remain supported.")
+    text_canvas.save()
+
+    extracted, fmt = extract_text("text.pdf", text_pdf.getvalue())
+    assert fmt == "pdf"
+    assert "normal PDF contains enough extractable text" in extracted
 
 
 def test_tags_and_the_graph_follow_strong_matches_only(mesh):

@@ -31,7 +31,7 @@ MAX_FILES = 100
 MAX_TOTAL_BYTES = 200_000_000  # all files together, unpacked
 LIST_FILE = "inputs.csv"
 LIST_COLUMNS = ("file", "topic", "title", "company", "item", "real_data", "source_id")
-READ = (".txt", ".md", ".csv", ".json", ".pdf", ".docx")
+READ = (".txt", ".md", ".csv", ".json", ".pdf", ".docx", ".pptx", ".xlsx")
 
 
 class BatchRefused(ValueError):
@@ -199,7 +199,7 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
         try:
             if not name.lower().endswith(READ):
                 raise uploads.UploadRefused(f"{'.' + name.rsplit('.', 1)[-1] if '.' in name else 'A file without an extension'} is not read. "
-                                            "Files read: .txt, .md, .csv, .json, .pdf or .docx.")
+                                            "Files read: .txt, .md, .csv, .json, .pdf, .docx, .pptx or .xlsx.")
             if row.get("company"):
                 entry_node = company_of(row["company"]) or ""
                 if not entry_node:

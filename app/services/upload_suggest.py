@@ -40,6 +40,20 @@ def title_of(filename: str, text: str, fmt: str) -> str:
     """The title the document gives itself: a title or name field of a JSON file, otherwise the first line when it reads
     like a heading (3 to 120 characters, not a sentence of more than 15 words, not a row of a table). A table or a
     file without such a line takes its file name."""
+    if fmt == "excel":
+        return title_from_name(filename)
+    if fmt == "powerpoint":
+        for line in text.split("\n"):
+            line = " ".join(line.split()).strip()
+            if not line:
+                continue
+            candidate = re.sub(r"(?i)^Slide\s+\d+\s*:?\s*", "", line).strip()
+            if not candidate or candidate.casefold() == "(untitled)":
+                return title_from_name(filename)
+            if 3 <= len(candidate) <= TITLE_MAX:
+                return candidate
+            break
+        return title_from_name(filename)
     if fmt == "json":
         try:
             parsed = json.loads(text) if text.lstrip().startswith(("{", "[")) else None
