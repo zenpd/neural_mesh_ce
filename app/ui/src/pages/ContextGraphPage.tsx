@@ -128,7 +128,7 @@ export default function ContextGraphPage({ mode = 'graphs' }: { mode?: 'graphs' 
       {error && <div role="alert" className="mesh-alert error">{error}</div>}
       {mode === 'graphs' && <UploadsTab uploads={uploads} graphs={graphs} ingested={ingested} loading={loading} isAdmin={isAdmin} company={user?.company ?? ''} focus={focus} onFocusUsed={clearFocus} onChanged={() => void load()} onAddTo={(graphId) => navigate('/data-ingest', { state: { addTarget: graphId } })} />}
       {mode === 'ingest' && <UploadInputTab isAdmin={isAdmin} companyName={user?.company_name ?? ''} graphs={graphs} ingested={ingested} initialGraph={addTarget}
-        onSaved={() => { void load() }} onOpen={(graphId) => navigate('/context-graph', { state: { focusGraphId: graphId } })} />}
+        onSaved={() => { navigate(location.pathname, { replace: true, state: null }); void load() }} onOpen={(graphId) => navigate('/context-graph', { state: { focusGraphId: graphId } })} />}
     </div>
   )
 }
@@ -815,7 +815,6 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
   const item = items.find((i) => i.code === code)
   const open = isAdmin ? graphs.filter((g) => g.inputs > 0) : [] // graphs made from documents: only a mesh admin adds to them
   const chosen = open.find((g) => g.id === graphChoice)
-  const officeFile = /\.(?:pptx|xlsx)$/i.test(file?.name ?? '')
   const hasUploadSource = Boolean(file) || (sourceMode === 'website' && Boolean(urlSuggestion))
   const jsonOnly = sourceMode !== 'website' && !file && Boolean(held) // the form holds a checked JSON and no file
   const replaceable = ingested.filter((g) => g.can_change && !g.corrects) // graphs ingested as JSON that this person may replace
@@ -829,12 +828,13 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
     else { setGraphChoice(NEW_GRAPH); setGraphName(g.name) }
   }, [held])
   const isNewItem = code === NEW_ITEM
-  const earlier = hasUploadSource && !batch ? suggestion?.earlier?.[nodeId] ?? null : null // an input is a version of a document of its own company only
+  const sameUrl = sourceMode === 'website' ? urlSuggestion?.same_url ?? null : null
+  const earlier = hasUploadSource && !batch ? (sameUrl ?? suggestion?.earlier?.[nodeId] ?? null) : null // an input is a version of a document of its own company only
   const newer = batch && plan ? plan.entries.filter((x) => x.replaces) : [] // the files of a folder that look like a new version
   const about = earlier && earlier.match !== 'same' ? earlier.id : newer.length ? batchKey : ''
   const answer = about && said?.about === about ? said.replace : null
   const undecided = Boolean(about) && answer === null
-  const replacing = Boolean(earlier && answer)
+  const replacing = Boolean(earlier && (answer || sameUrl))
   const say = (replace: boolean) => {
     setSaid({ about, replace })
     // a new version keeps the title of the document it replaces, unless the person typed one
@@ -852,7 +852,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
     }).catch(() => undefined)
     return () => { stale = true }
   }, [chosenId])
-  const ready = Boolean(hasUploadSource && (!reading || officeFile) && !urlReading && !replacing && !undecided && nodeId && code && (!isNewItem || (newItemTitle.trim().length >= 3 && newItemArea))
+  const ready = Boolean(hasUploadSource && !reading && !urlReading && !replacing && !undecided && nodeId && code && (!isNewItem || (newItemTitle.trim().length >= 3 && newItemArea))
     && (!(edited && canChange) || templateOk)) // the template is sent only when it was changed here, so only then it has to be a JSON object
   const isNewGraph = graphChoice === NEW_GRAPH
   const oneGraph = batch && plan && plan.graphs.length === 1 ? plan.graphs[0] : null // a set that makes one graph may carry a JSON and a typed name
@@ -875,10 +875,6 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
 
   const submit = async (mode: 'add' | 'append') => {
     if (!(mode === 'add' ? canAdd : canAppend)) return
-    if (officeFile && reading) {
-      reads.current += 1
-      setReading(false)
-    }
     setBusy(true)
     setError('')
     if (batch) { // every file the check passed is kept, each in the graph of its folder
@@ -912,6 +908,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
         kind: suggestion?.kind.kind ?? 'auto',
         title,
         tags,
+        text_hash: urlSuggestion.text_hash,
         ...(suggestion?.kind.kind === 'other' ? { kind_label: suggestion.kind.label } : {}),
       }
       if (replacing) payload.replaces = earlier!.id
@@ -1004,6 +1001,16 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
     }
   }
 
+  const fileStatus = () => {
+    if (batch) return planning ? `Reading ${batch.label}` : plan
+      ? `Read ${batch.label}: ${plural(plan.ok, 'file')} for ${plural(plan.graphs.length, 'context graph')}${plan.refused ? `, ${plural(plan.refused, 'file')} cannot be kept` : ''}. Each subfolder is one graph`
+      : code ? `Chosen: ${batch.label}` : `Chosen: ${batch.label}. Choose the catalogue item, then the files are checked`
+    if (reading) return 'Reading the file'
+    if (suggestion) return `Read from the file${suggestion.decided_by === 'model' ? ' and confirmed by the model' : ''}: kind ${KIND_WORDS[suggestion.kind.kind] ?? suggestion.kind.label ?? suggestion.kind.kind}, ${suggestion.concepts.length || 'no known'} ${suggestion.concepts.length === 1 ? 'concept' : 'concepts'}. ${replacing ? 'It takes the place of the earlier version' : suggestion.graph.mode === 'append' ? `It fits the context graph "${suggestion.graph.name}"${fitWords(suggestion)}` : 'No existing context graph fits, so it starts a new one'}. Every field below can be changed`
+    if (!isAdmin) return 'A graph JSON (.json) with nodes and edges. A mesh admin uploads documents'
+    return 'A document (.txt, .md, .csv, .json, .pdf, .docx, .pptx or .xlsx), a folder, a .zip, or a graph JSON with nodes and edges'
+  }
+
   return (
     <section className="mesh-section-panel">
       <form className="context-form" onSubmit={(event) => { event.preventDefault(); void submit(canAdd ? 'add' : 'append') }} aria-label="Upload input">
@@ -1035,11 +1042,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
                 {batch && <button type="button" className="mesh-outline-action" onClick={clearBatch}><X size={15} aria-hidden />Clear the files</button>}
               </>}
             </div>
-            <span>{batch ? (planning ? `Reading ${batch.label}` : plan ? `Read ${batch.label}: ${plural(plan.ok, 'file')} for ${plural(plan.graphs.length, 'context graph')}${plan.refused ? `, ${plural(plan.refused, 'file')} cannot be kept` : ''}. Each subfolder is one graph` : code ? `Chosen: ${batch.label}` : `Chosen: ${batch.label}. Choose the catalogue item, then the files are checked`)
-              : reading ? officeFile ? 'Reading suggestions; you can add the file using the fields shown' : 'Reading the file' : suggestion
-              ? `Read from the file${suggestion.decided_by === 'model' ? ' and confirmed by the model' : ''}: kind ${KIND_WORDS[suggestion.kind.kind] ?? suggestion.kind.label ?? suggestion.kind.kind}, ${suggestion.concepts.length || 'no known'} ${suggestion.concepts.length === 1 ? 'concept' : 'concepts'}. ${replacing ? 'It takes the place of the earlier version' : suggestion.graph.mode === 'append' ? `It fits the context graph "${suggestion.graph.name}"${fitWords(suggestion)}` : 'No existing context graph fits, so it starts a new one'}. Every field below can be changed`
-              : !isAdmin ? 'A graph JSON (.json) with nodes and edges. A mesh admin uploads documents'
-              : 'A document (.txt, .md, .csv, .json, .pdf, .docx, .pptx or .xlsx), a folder, a .zip, or a graph JSON with nodes and edges'}</span>
+            <span>{fileStatus()}</span>
           </>}
         </div>
         {batch && plan && <div className="context-batch" aria-label="Files to add">
@@ -1050,7 +1053,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
           {plan.notes.map((n) => <small key={n}>{n}</small>)}
         </div>}
         {(earlier || newer.length > 0) && <fieldset className="context-earlier">
-          <legend>{earlier?.match === 'same' ? 'This file is already there' : earlier ? 'Is this a new version of this document?'
+          <legend>{earlier?.match === 'same' ? (sourceMode === 'website' ? 'This webpage replaces the earlier page at this address' : 'This file is already there') : earlier ? 'Is this a new version of this document?'
             : newer.length === 1 ? 'Is this file a new version of a document that is there?' : `Are these ${newer.length} files new versions of documents that are there?`}</legend>
           <span>{earlier ? `${earlier.title} · ${earlier.file} · ${earlier.graph.name} · ${formatDateTime(earlier.at)}` : newer.slice(0, 5).map((x) => (x.file === x.replaces!.file ? x.path : `${x.path} instead of ${x.replaces!.file}`)).join(' · ')}</span>
           {about && <>
@@ -1123,7 +1126,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
             <span>{batchGraphText !== null && !batchGraphText.trim() ? 'Type a name. An empty field takes the name of the folder again' : 'Taken from the name of the folder. Every file listed goes into this graph'}</span>
           </label>
         </div>}
-        <div className="context-form-row" style={batch && !oneGraph ? { display: 'none' } : undefined}>
+        <div className="context-form-row" style={sourceMode === 'website' || (batch && !oneGraph) ? { display: 'none' } : undefined}>
           <div className="context-template-actions">
             <span className="context-template-label">{canChange ? 'JSON structure' : 'Graph JSON'}</span>
             <div className="context-template-buttons">
@@ -1141,7 +1144,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, initia
               : own && chosen ? `The JSON file of "${chosen.name}" follows this JSON structure` : 'The JSON file of the context graph follows this JSON structure. It can be changed'}</span>
           </div>
         </div>
-        {editing && canChange && <div className="context-template-editor">
+        {editing && canChange && <div className="context-template-editor" style={sourceMode === 'website' ? { display: 'none' } : undefined}>
           <textarea className="mesh-field" value={templateText} spellCheck={false} readOnly={!canChange} aria-label="JSON structure" onChange={(event) => { if (canChange) editTemplate(event.target.value) }} />
           {!canChange ? <span>{'A name in { } is replaced by a value from the graph. A block with "$each" is repeated for each document, node or edge.'}</span> : <span>{templateOk ? 'A name in { } is replaced by a value from the graph. A block with "$each" is repeated for each document, node, edge or concept.' : 'The JSON structure is not valid JSON yet.'} Names that can be used: {Object.entries(fields).filter(([scope]) => scope !== 'link').map(([scope, f]) => `${scope}: ${Object.keys(f).map((k) => `{${k}}`).join(' ')}`).join(' · ')}</span>}
           <div className="context-form-actions">

@@ -314,6 +314,15 @@ def _latest_source_revision(node: str, code: str, source_id: str) -> dict | None
                default=None)
 
 
+def source_record(source_id: str) -> tuple[str, dict] | None:
+    """The accepted upload record with this stable source ID, if one exists."""
+    for node in node_ids():
+        for record in packgen.contributions_of(node, "accepted"):
+            if record.get("source_id") == source_id or record.get("upload", {}).get("source_url") == source_id:
+                return node, record
+    return None
+
+
 def _next_revision_number(node: str, code: str, source_id: str) -> int:
     revisions = [
         record.get("revision_number", 0)
@@ -571,7 +580,8 @@ def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str,
                tags: str | list[str] | None = None, version: str | None = None, build_vectors: bool = True,
                graph_id: str | None = None, graph_name: str | None = None, kind_label: str | None = None,
                new_item_title: str | None = None, new_item_area: str | None = None, synthetic: bool = False,
-               source_id: str | None = None, replaces: str | None = None, keep_both: bool = False) -> dict[str, Any]:
+               source_id: str | None = None, replaces: str | None = None, keep_both: bool = False,
+               source_url: str | None = None) -> dict[str, Any]:
     """Keep one uploaded file (_keep_upload, one change of the records at a time), then have its extraction made after
     the write lock is released, so that a long file read by the model does not hold up another upload, a removal or a
     drop. An explicit source ID makes retries idempotent and changed content a new revision. ``replaces`` names the kept
@@ -580,7 +590,8 @@ def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str,
     input of the same item and graph with this name and title is taken as its earlier version. The answer waits for the
     extraction and carries its counts. A failed extraction never undoes the upload."""
     record, out = _keep_upload(rt, user, node, code, kind, title, filename, data, tags, version, build_vectors, graph_id,
-                               graph_name, kind_label, new_item_title, new_item_area, synthetic, source_id, replaces, keep_both)
+                               graph_name, kind_label, new_item_title, new_item_area, synthetic, source_id, replaces,
+                               keep_both, source_url)
     if out.get("ingestion", {}).get("outcome") == "UNCHANGED":
         return out
     return {**out, "extraction": extract_record(rt, record["document"]["id"].split(":", 1)[0], record)}
@@ -600,7 +611,8 @@ def _with_source_id(node: str, record: dict) -> str:
 def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str, filename: str, data: bytes,
                  tags: str | list[str] | None, version: str | None, build_vectors: bool, graph_id: str | None,
                  graph_name: str | None, kind_label: str | None, new_item_title: str | None, new_item_area: str | None,
-                 synthetic: bool, source_id: str | None, replaces: str | None = None, keep_both: bool = False) -> tuple[dict, dict[str, Any]]:
+                 synthetic: bool, source_id: str | None, replaces: str | None = None, keep_both: bool = False,
+                 source_url: str | None = None) -> tuple[dict, dict[str, Any]]:
     """Keep one uploaded file as a document of ``node``'s item ``code`` in a context graph, and rebuild the pack of its
     domain. Returns the record without the body, with the rebuild counts. Raises UploadRefused with the reason when
     nothing was kept. A supplied or automatically matched ``source_id`` is stable within a node and catalogue item:
@@ -731,6 +743,7 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
                 "sha256": raw_sha256,
                 "text_sha256": text_sha256,
                 "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                **({"source_url": source_url} if source_url else {}),
             })
             updated["ingestion"] = {
                 "outcome": "METADATA_UPDATED",
@@ -772,6 +785,7 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
               "source_id": source_id, "revision_number": revision_number, "ingestion": ingestion,
               **({"kind_detected": {"by": detected["by"], "reason": detected["reason"]}} if detected else {}),
               "upload": {"file": Path(filename).name, "format": fmt, "chars": len(text), "sha256": raw_sha256, "text_sha256": text_sha256,
+                         **({"source_url": source_url} if source_url else {}),
                          "by_role": "Mesh admin", "by_company": str(user.get("company", "")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
     path = _folder(node) / f"{doc_id.split(':', 1)[1]}.json"
     _write_atomic(path, record)

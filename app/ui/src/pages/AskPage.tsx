@@ -83,6 +83,8 @@ export default function AskPage() {
   // two versions of one document say nothing to the question: only links between different documents are shown
   const shownLinks = response?.relationships.filter((link) => link.type !== 'SUPERSEDES' || link.source_title !== link.target_title) ?? []
   const silent = response?.node_results.filter((node) => node.status === 'NODE_UNAVAILABLE').map((node) => displayNode(node.node_id)) ?? []
+  const graphAnswers = response?.routing.context_graphs ?? []
+  const answerMs = response?.steps.reduce((sum, step) => sum + step.ms, 0) ?? 0
 
   const toggleNode = (node: CompanyId) => {
     setSelectedNodes(selectedNodes.includes(node)
@@ -186,6 +188,18 @@ export default function AskPage() {
             {response.answer
               ? <div className="mesh-answer-panel"><div className="mesh-answer-title">Answer{response.cached ? ' · reused from the same question asked before' : ''}</div>{answerSentences(response.answer).map((sentence, index) => <p key={index} className={sentence.startsWith('[NOT IN EVIDENCE]') ? 'ask-not-in-evidence' : ''}>{shownSentence(sentence, cards.map((s) => String(s.doc_id ?? '')))}</p>)}</div>
               : response.answer_reason && <div className="mesh-alert note">{response.answer_reason}</div>}
+          {graphAnswers.length > 0 && <div className="mesh-section-panel">
+            <div className="mesh-section-heading"><h2>Context graph answers</h2></div>
+            {graphAnswers.map((graph) => <article key={graph.id} className="mesh-source-card">
+              <h3>{graph.name}</h3>
+              <p>{graph.answer || graph.answer_note || 'No answer was returned from this graph.'}</p>
+            </article>)}
+          </div>}
+          {response.also_found.length > 0 && <div className="mesh-section-panel">
+            <div className="mesh-section-heading"><h2>Found, not used in the answer</h2></div>
+            {response.also_found.map((item, index) => <p key={`${item.evidence_id}-${index}`}>{item.title || item.document || item.evidence_id}: {item.text || ''}</p>)}
+          </div>}
+          <div className="mesh-panel-footnote">Answer time: {(answerMs / 1000).toFixed(2)} seconds</div>
             {response.omitted > 0 && <div className="mesh-alert note">{response.omitted} {response.omitted === 1 ? 'item is' : 'items are'} not shown. An item is left out when the answer has no room for it or when a newer version replaced it.</div>}
             {shownLinks.length > 0 && <div className="mesh-answer-panel"><div className="mesh-answer-title">Approved links</div>
               {shownLinks.map((link) => <p key={link.id} title={`${link.source} and ${link.target}`}><b>{link.source_title ?? link.source}</b> {LINK_LABELS[link.type] ?? link.type} <b>{link.target_title ?? link.target}</b>{link.note ? ` · ${link.note}` : ''}</p>)}</div>}
