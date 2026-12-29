@@ -162,6 +162,7 @@
         "bid_support",
         "learning",
         "career_mobility",
+        "inspection",
         "inspection"
       ]
     },
@@ -435,11 +436,25 @@
             ]
           },
           "then": {
-            "properties": {
-              "ceiling": {
-                "const": "MD"
+            "anyOf": [
+              {
+                "properties": {
+                  "ceiling": {
+                    "const": "MD"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "sensitivity": {
+                    "const": "Restricted"
+                  },
+                  "ceiling": {
+                    "const": "RAG"
+                  }
+                }
               }
-            },
+            ],
             "not": {
               "required": [
                 "upgrade_with_approval"
@@ -453,6 +468,23 @@
               "sensitivity": {
                 "const": "Restricted"
               }
+            },
+            "required": [
+              "sensitivity"
+            ],
+            "not": {
+              "properties": {
+                "never_leave": {
+                  "const": true
+                },
+                "ceiling": {
+                  "const": "RAG"
+                }
+              },
+              "required": [
+                "never_leave",
+                "ceiling"
+              ]
             }
           },
           "then": {

@@ -268,7 +268,7 @@ def merge_contributions(node: str, pack: dict) -> dict:
     known = {d["id"] for d in pack.get("datapoints", [])}
     for code, item in added_items_of(node).items():
         if f"{node}:{code}" not in known and domain_of(code) == pack["pack"]["domain"]:
-            pack["datapoints"].append(_datapoint(node, code, item, list(DEFAULT_PURPOSES)))
+            pack["datapoints"].append(_datapoint(node, code, item, item.get("purposes_allowed") or list(DEFAULT_PURPOSES)))
             known.add(f"{node}:{code}")
     have = {d["id"] for d in pack.get("documents", [])}
     for record in contributions_of(node):
@@ -332,11 +332,10 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
     lines_by_block = [[line.strip() for line in block.splitlines() if line.strip()] for block in blocks]
 
     def table_rows(lines: list[str]) -> list[str] | None:
-        pipe_lines = [line for line in lines if " | " in line or line.startswith("|")]
-        if len(pipe_lines) < 2:
+        if len(lines) < 2 or not all(" | " in line or line.startswith("|") for line in lines):
             return None
         divider = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$")
-        rows = [line for line in pipe_lines if not divider.fullmatch(line)]
+        rows = [line for line in lines if not divider.fullmatch(line)]
         return rows or None
 
     def list_intro(lines: list[str]) -> str | None:
@@ -351,7 +350,7 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
         if len(lines) != 1:
             return None
         heading = re.sub(r"^\s{0,3}#{1,6}\s+", "", lines[0]).strip()
-        if not 3 <= len(heading) <= 120 or heading[-1] in ".?!,;":
+        if not 3 <= len(heading) <= 100 or heading[-1] in ".?!,;":
             return None
         if " | " in heading or heading.startswith("|") or re.match(r"(?:[-*+]|\d+[.)])\s+", heading):
             return None
@@ -364,10 +363,7 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
                 and is_list(lines_by_block[index + 1])):
             candidate = None
         candidates.append(candidate)
-    headings = [
-        heading if index + 1 < len(candidates) else None
-        for index, heading in enumerate(candidates)
-    ]
+    headings = candidates
 
     def heading_prefix(heading: str | None) -> str:
         if not heading:
@@ -394,22 +390,27 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
             chunks.append(current)
         return chunks
 
-    def prose_chunks(text: str, prefix: str) -> list[str]:
-        budget = max(1, size - len(prefix))
-        sentences = [sentence.strip() for sentence in re.split(r"(?<=\.)\s+", " ".join(text.split())) if sentence.strip()]
+    def split_line(text: str, budget: int) -> list[str]:
+        if len(text) <= budget:
+            return [text]
+        sentences = [sentence.strip() for sentence in re.split(r"(?<=[.!?])\s+", text) if sentence.strip()]
         chunks: list[str] = []
         current = ""
         for sentence in sentences:
             pieces = split_at_words(sentence, budget) if len(sentence) > budget else [sentence]
             for piece in pieces:
                 if current and len(current) + 1 + len(piece) > budget:
-                    chunks.append(prefix + current)
+                    chunks.append(current)
                     current = piece
                 else:
                     current = f"{current} {piece}".strip()
         if current:
-            chunks.append(prefix + current)
-        return chunks
+            chunks.append(current)
+        return chunks or [text]
+
+    def prose_chunks(text: str, prefix: str) -> list[str]:
+        budget = max(1, size - len(prefix))
+        return [prefix + piece for piece in split_line(" ".join(text.split()), budget)]
 
     def list_chunks(lines: list[str], prefix: str, intro: str | None) -> list[str]:
         intro_text = f"{intro}\n" if intro and len(prefix) + len(intro) + 1 < size else ""
@@ -421,12 +422,15 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
             return base + "\n".join(items) if base else "\n".join(items)
 
         for line in lines:
-            candidate = render([*current_lines, line])
-            if current_lines and len(candidate) > size:
-                chunks.append(render(current_lines))
-                current_lines = [line]
-            else:
-                current_lines.append(line)
+            budget = max(1, size - len(base))
+            parts = split_line(line, budget) if len(line) > budget else [line]
+            for part in parts:
+                candidate = render([*current_lines, part])
+                if current_lines and len(candidate) > size:
+                    chunks.append(render(current_lines))
+                    current_lines = [part]
+                else:
+                    current_lines.append(part)
         if current_lines:
             chunks.append(render(current_lines))
         return chunks
@@ -437,27 +441,44 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
         chunks: list[str] = []
         current = base
         for row in rows[1:]:
-            candidate = f"{current}\n{row}"
-            if len(candidate) > size and current != base:
-                chunks.append(current)
-                current = f"{prefix}{header}\n{row}"
-            else:
-                current = candidate
+            budget = max(1, size - len(f"{prefix}{header}\n"))
+            parts = split_line(row, budget) if len(row) > budget else [row]
+            for part in parts:
+                candidate = f"{current}\n{part}"
+                if len(candidate) > size and current != base:
+                    chunks.append(current)
+                    current = f"{prefix}{header}\n{part}"
+                else:
+                    current = candidate
         if current:
             chunks.append(current)
         return chunks
 
     out: list[str] = []
     active_heading: str | None = None
+    heading_used = False
     consumed_intros: set[int] = set()
     for index, (block, lines) in enumerate(zip(blocks, lines_by_block)):
         if index in consumed_intros:
             continue
         if headings[index]:
+            if active_heading and not heading_used:
+                out.append(active_heading)
             active_heading = headings[index]
+            heading_used = False
             continue
 
         prefix = heading_prefix(active_heading)
+        if active_heading:
+            heading_used = True
+        excel_header = re.match(r"^Sheet: .+ \| Row: \d+$", lines[0]) if lines else None
+        if excel_header:
+            header = lines[0]
+            budget = max(1, size - len(f"{prefix}{header}\n"))
+            for line in lines[1:]:
+                parts = split_line(line, budget) if len(line) > budget else [line]
+                out.extend(f"{prefix}{header}\n{part}" for part in parts)
+            continue
         rows = table_rows(lines)
         if rows:
             out.extend(table_chunks(rows, prefix))
@@ -475,6 +496,8 @@ def chunk_document(body: str, size: int = 600) -> list[str]:
             continue
         out.extend(prose_chunks(block, prefix))
 
+    if active_heading and not heading_used:
+        out.append(active_heading)
     return out
 
 

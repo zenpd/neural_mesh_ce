@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from io import BytesIO
+import re
 
 from openpyxl import Workbook
 from docx import Document
@@ -9,8 +10,14 @@ from pptx.util import Inches
 import pytest
 
 from services.uploads import UploadRefused
-from knowledge.packgen import chunk_document
+from knowledge.packgen import chunk_document, chunk_text
 from services.uploads import extract_text
+
+
+def _assert_every_word_recalled(body: str, chunks: list[str]) -> None:
+    joined = "\n".join(chunks)
+    assert all(word in joined for word in re.findall(r"[\w-]+", body))
+    assert all(len(chunk) <= 600 for chunk in chunks)
 
 
 def powerpoint_bytes(
@@ -212,3 +219,71 @@ def test_markdown_extraction_keeps_section_boundaries_after_removing_heading_mar
         "First section\n\nThe first section has enough text to remain readable.\n\n"
         "Second section\n\nThe second section has its own separate content."
     )
+
+
+def test_unused_heading_is_written_as_its_own_passage_at_a_new_heading_or_end():
+    body = "First heading\n\nSecond heading"
+    chunks = chunk_document(body)
+
+    assert chunks == ["First heading", "Second heading"]
+    assert all(len(chunk) <= 600 for chunk in chunks)
+
+
+def test_only_every_line_pipe_blocks_are_tables_and_no_lines_are_dropped():
+    body = (
+        "Component | Limit\n"
+        "A normal line that is not a table row\n"
+        "SENSOR-77 | maximum vibration is 17 units"
+    )
+    chunks = chunk_document(body)
+
+    _assert_every_word_recalled(body, chunks)
+
+
+def test_long_lines_split_at_words_and_repeat_their_context_without_overflow():
+    long_list = "- " + " ".join(f"LISTWORD-{index:02d}" for index in range(90))
+    long_table = "| SENSOR-77 | " + " ".join(f"TABLEWORD-{index:02d}" for index in range(90)) + " |"
+    long_excel = "Sheet: Pump schedule | Row: 77\n" + "Asset: " + " ".join(
+        f"EXCELWORD-{index:02d}" for index in range(90)
+    )
+    body = "## Long forms\n\n" + "\n".join([long_list, long_table]) + "\n\n" + long_excel
+    chunks = chunk_document(body)
+
+    _assert_every_word_recalled(body, chunks)
+    assert any("Sheet: Pump schedule | Row: 77" in chunk for chunk in chunks)
+    assert sum("Sheet: Pump schedule | Row: 77" in chunk for chunk in chunks) > 1
+
+
+def test_a_101_character_line_is_normal_text_and_not_a_truncated_heading():
+    heading = "A" * 101
+    body = f"{heading}\n\nThe paragraph after the long line remains complete."
+    chunks = chunk_document(body)
+
+    _assert_every_word_recalled(body, chunks)
+    assert heading in "\n".join(chunks)
+
+
+def test_recall_of_twenty_invented_documents_improves_with_document_chunking():
+    questions: list[tuple[str, str]] = []
+    by_id: dict[str, str] = {}
+    for index in range(20):
+        document_id = f"DOC-{index + 1:02d}"
+        term = f"{document_id}-TERM"
+        body = f"## {document_id}\n\n" + ("filler " * 85) + term + " tail"
+        by_id[document_id] = body
+        questions.append((f"Which document mentions {term}?", document_id))
+
+    def found(chunker) -> int:
+        chunks = {document_id: chunker(body) for document_id, body in by_id.items()}
+        return sum(
+            any(term in chunk for chunk in chunks[document_id])
+            for question, document_id in questions
+            for term in [question.split("mentions ", 1)[1].rstrip("?")]
+        )
+
+    old_count = found(chunk_text)
+    new_count = found(chunk_document)
+    print(f"Task A recall: chunk_text={old_count}, chunk_document={new_count}")
+
+    assert new_count == 20
+    assert old_count < new_count

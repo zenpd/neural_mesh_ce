@@ -72,3 +72,30 @@ def test_a_cloud_model_reads_real_data_only_with_the_development_switch_and_neve
     for env in ("production", "staging"):
         assert model_policy.allowed(cloud, env, {"Internal"}, all_synthetic=False) == (False, "cloud tier is allowed in development only")
     model_policy._load.cache_clear()
+
+
+def test_never_leave_and_real_upload_evidence_never_go_to_a_cloud_model(mesh, monkeypatch):
+    _use(monkeypatch, "model_policy.dev-llm.json")
+    assert model_policy.choice_for("answer").tier == "cloud"
+    orchestrator = mesh.orchestrator
+    monkeypatch.setattr(orchestrator, "backend", FakeBackend(), raising=False)
+    client = TestClient(app)
+    real = _upload(client, "A real plant note kept for the storage team.", graph_name="Cloud gate real",
+                   datapoint="E-02").json()["document"]["id"]
+    never_leave = EvidenceRecord(
+        evidence_id="e-never", kind="summary", node="ceat", document="ceat:E-02-01",
+        sensitivity="Internal", text="company-only passage",
+    )
+    real_record = EvidenceRecord(
+        evidence_id="e-real", kind="summary", node="ceat", document=real,
+        sensitivity="Internal", text="real passage",
+    )
+
+    for record, state in (
+        (never_leave, {"node_results": [{"results": [{"evidence_id": "e-never", "never_leave": True}]}]}),
+        (real_record, {"node_results": []}),
+    ):
+        calls: list[dict] = []
+        orchestrator._caller(state, calls, [record])("answer", "system", "user")
+        assert calls[-1]["decision"] == "blocked_by_policy"
+    model_policy._load.cache_clear()

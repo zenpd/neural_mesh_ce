@@ -3,6 +3,7 @@ that cannot be read is refused alone, the list file names topics and titles, and
 from __future__ import annotations
 
 import io
+import json
 import zipfile
 
 from fastapi.testclient import TestClient
@@ -120,6 +121,40 @@ def test_a_new_catalogue_item_a_graph_name_and_file_names_for_a_shared_heading(m
     assert len({r["document"]["datapoint"] for r in body["saved"]}) == 1 and body["saved"][0]["document"]["datapoint"] == f"ceat:{body['new_item']['code']}"
     assert len(list((DATA / "ceat" / "added_items").glob("*.json"))) == before + 1  # one item for the three files
     assert [g["name"] for g in body["graphs"]] == ["Onboarding buddy"] and body["graphs"][0]["files"] == 3
+
+
+def test_batch_new_catalogue_item_sharing_and_purposes_are_checked_and_saved(mesh):
+    from knowledge import packgen
+
+    fields = {
+        "datapoint": "new",
+        "new_item_title": "Inspection procedures",
+        "new_item_area": "engineering",
+        "new_item_sharing": "full_rag",
+        "new_item_purposes": "problem_solving,inspection",
+    }
+    files = [("inspection.txt", "Equipment inspection procedures are reviewed monthly by the plant engineering team.")]
+    checked = _send(TestClient(app), files, check=True, **fields)
+    assert checked.status_code == 200, checked.text
+    assert checked.json()["new_item"]["sharing"] == "full_rag"
+    assert checked.json()["new_item"]["purposes"] == ["problem_solving", "inspection"]
+
+    response = _send(TestClient(app), files, **fields)
+    assert response.status_code == 200, response.text
+    code = response.json()["new_item"]["code"]
+    item = packgen.added_items_of("ceat")[code]
+    assert (item["sensitivity"], item["ceiling"], item["never_leave"]) == ("Internal", "RAG", False)
+    assert item["purposes_allowed"] == ["problem_solving", "inspection"]
+    pack = json.loads((DATA / "ceat" / "packs" / "engineering" / "pack.json").read_text())
+    datapoint = next(row for row in pack["datapoints"] if row["catalogue_id"] == code)
+    assert datapoint["purposes_allowed"] == ["problem_solving", "inspection"]
+
+    for invalid in (
+        {"new_item_sharing": "public"},
+        {"new_item_purposes": "problem_solving,unknown_purpose"},
+    ):
+        refused = _send(TestClient(app), files, check=True, **{**fields, **invalid})
+        assert refused.status_code == 422, refused.text
 
 
 def test_batch_update_existing_skips_unchanged_files_and_versions_edits(mesh):

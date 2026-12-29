@@ -11,6 +11,14 @@ from typing import Any
 APPEND_AT = 2  # shared concepts needed to suggest appending to an existing graph rather than opening a new one
 MAX_TAGS = 6
 TITLE_MAX = 120
+_FALLBACK_STOPWORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "by", "for", "from", "in", "into", "is", "it", "of", "on", "or",
+    "the", "their", "this", "to", "was", "were", "with",
+})
+_FALLBACK_GENERIC = frozenset({
+    "application", "copy", "data", "document", "draft", "file", "form", "guide", "manual", "note", "overview",
+    "policy", "process", "procedure", "report", "sheet", "slide", "summary", "update",
+})
 
 
 MONTHS = {m: m.capitalize() for m in ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec")}
@@ -95,6 +103,56 @@ def tags_of(concepts: list[dict[str, Any]]) -> list[str]:
     """The tags of a document: its strong concepts, in the order the text names them."""
     from knowledge import packgen
     return [packgen._tag(c["label"]) for c in concepts if c.get("strong")][:MAX_TAGS]
+
+
+def fallback_tags(rt: Any, node: str | None, domain: str | None, title: str, text: str,
+                  headings_text: str | None = None) -> list[str]:
+    """Make specific, multi-word tags from matching company topics and document headings without a model call."""
+    from knowledge import packgen
+    from services.uploads import topics_in
+
+    graph = rt.mesh.graph
+    domains = [domain] if domain else sorted({
+        str(data["domain"]) for _, data in graph.nodes(data=True)
+        if node and data.get("type") == "Topic" and data.get("subsidiary") == node and data.get("domain")
+    })
+    topic_ids = sorted({
+        topic_id
+        for topic_domain in domains
+        for topic_id in topics_in(rt, node or "", topic_domain, text)
+    })
+    sources = [str(graph.nodes[topic_id].get("label") or "") for topic_id in topic_ids]
+    sources.append(title)
+
+    headings: list[str] = []
+    for line in (headings_text or text).splitlines():
+        candidate = line.strip()
+        markdown = re.match(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", candidate)
+        if markdown:
+            headings.append(markdown.group(1))
+            continue
+        candidate = re.sub(r"^\s*(?:(?:section|chapter|part|appendix)\s+[\w.-]+[:.)-]?\s*|\d+(?:\.\d+)*[.)]?\s+)", "", candidate, flags=re.I)
+        words = re.findall(r"[A-Za-z0-9]+", candidate)
+        if candidate and len(words) <= 12 and not candidate.endswith((".", "!", "?", ";")) and (
+            candidate.isupper() or len(words) <= 8
+        ):
+            headings.append(candidate)
+    sources.extend(headings)
+
+    tags: list[str] = []
+    for source in sources:
+        words = [
+            word.lower() for word in re.findall(r"[A-Za-z0-9]+", source)
+            if len(word) >= 3 and word.lower() not in _FALLBACK_STOPWORDS and word.lower() not in _FALLBACK_GENERIC
+        ]
+        if len(words) < 2:
+            continue
+        tag = packgen._tag(" ".join(words[:8]))
+        if tag and tag not in tags:
+            tags.append(tag)
+            if len(tags) == MAX_TAGS:
+                break
+    return tags
 
 
 def graph_for(concept_ids: set[str], title: str, records: list[tuple[str, dict]], graph_ref) -> dict[str, Any]:

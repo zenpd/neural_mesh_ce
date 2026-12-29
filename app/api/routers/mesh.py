@@ -78,6 +78,8 @@ class UrlUploadRequest(BaseModel):
     keep_both: bool = False
     new_item_title: str | None = None
     new_item_area: str | None = None
+    new_item_sharing: str = "title_only"
+    new_item_purposes: list[str] | None = None
     synthetic: bool = False
 
 
@@ -862,7 +864,8 @@ async def add_upload_url(body: UrlUploadRequest,
             body.tags, body.version or None, True, body.graph_id or None, body.graph_name or None,
             body.kind_label or None, body.new_item_title or None, body.new_item_area or None,
             synthetic=body.synthetic, source_id=source_url, replaces=body.replaces or None,
-            keep_both=body.keep_both,
+            keep_both=body.keep_both, new_item_sharing=body.new_item_sharing,
+            new_item_purposes=body.new_item_purposes,
         )
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
@@ -943,6 +946,8 @@ async def add_upload(
     keep_both: bool = Form(False),
     new_item_title: str = Form(""),
     new_item_area: str = Form(""),
+    new_item_sharing: str = Form("title_only"),
+    new_item_purposes: list[str] = Form([]),
     output_template: str = Form(""),
     synthetic: bool = Form(False),
     user: dict = Depends(require_role("mesh_admin")),
@@ -971,7 +976,8 @@ async def add_upload(
         record = await asyncio.to_thread(uploads.add_upload, rt, user, node_id, datapoint, kind, title, file.filename or "upload.txt", data, tags,
                                          version or None, True, graph_id or None, graph_name or None, kind_label or None,
                                          new_item_title or None, new_item_area or None, synthetic=synthetic,
-                                         source_id=source_id or None, replaces=replaces or None, keep_both=keep_both)
+                                         source_id=source_id or None, replaces=replaces or None, keep_both=keep_both,
+                                         new_item_sharing=new_item_sharing, new_item_purposes=new_item_purposes)
     except uploads.UploadRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if template is not None:
@@ -996,6 +1002,8 @@ async def add_uploads(
     check: bool = Form(False),
     new_item_title: str = Form(""),
     new_item_area: str = Form(""),
+    new_item_sharing: str = Form("title_only"),
+    new_item_purposes: list[str] = Form([]),
     graph_name: str = Form(""),
     update_existing: bool = Form(False),
     keep_both: bool = Form(False),
@@ -1022,12 +1030,14 @@ async def add_uploads(
         given.append((paths[i] if i < len(paths) and paths[i] else file.filename or f"file_{i + 1}", data))
     try:
         planned = await asyncio.to_thread(upload_batch.plan, rt, given, node_id, datapoint, new_item_title=new_item_title,
-                                          new_item_area=new_item_area, graph_name=graph_name, update_existing=update_existing)
+                                          new_item_area=new_item_area, graph_name=graph_name, update_existing=update_existing,
+                                          new_item_sharing=new_item_sharing, new_item_purposes=new_item_purposes)
     except upload_batch.BatchRefused as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if check:
         return {**planned, "entries": [upload_batch.public(x) for x in planned["entries"]], "checked_only": True}
-    result = await asyncio.to_thread(upload_batch.save, rt, user, planned, update_existing=update_existing, keep_both=keep_both)
+    result = await asyncio.to_thread(upload_batch.save, rt, user, planned, update_existing=update_existing, keep_both=keep_both,
+                                     new_item_sharing=new_item_sharing, new_item_purposes=new_item_purposes)
     refreshed = await rt.refresh_from_nodes() if result["saved"] else {}
     await _describe_again(rt, [g["id"] for g in result["graphs"]])
     return {**result, "refresh": {node: refreshed.get(node, "") for node in sorted({r["node_id"] for r in result["saved"]})}}

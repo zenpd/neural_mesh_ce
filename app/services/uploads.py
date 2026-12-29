@@ -42,6 +42,13 @@ NEW_ITEM_AREAS = {"E": "engineering", "O": "operations", "C": "commercial", "R":
 NEW_ITEM_TITLE_MAX = 120
 # A catalogue item named at upload starts with the strictest rule: nothing of it leaves the company.
 NEW_ITEM_RULE = {"sensitivity": "Restricted", "ceiling": "MD", "never_leave": True, "owner_role": "Node owner"}
+NEW_ITEM_SHARING_RULES = {
+    "title_only": {"sensitivity": "Restricted", "ceiling": "MD", "never_leave": True},
+    "company_rag": {"sensitivity": "Restricted", "ceiling": "RAG", "never_leave": True},
+    "summary": {"sensitivity": "Confidential", "ceiling": "SUM", "never_leave": False},
+    "full_rag": {"sensitivity": "Internal", "ceiling": "RAG", "never_leave": False},
+}
+NEW_ITEM_PURPOSES = frozenset((*packgen.DEFAULT_PURPOSES, "learning", "career_mobility", "inspection"))
 FORMATS = {".txt": "text", ".md": "markdown", ".csv": "csv", ".json": "json", ".pdf": "pdf", ".docx": "word",
            ".pptx": "powerpoint", ".xlsx": "excel"}
 MAX_BYTES = 20_000_000
@@ -267,7 +274,26 @@ def new_item_areas(node: str) -> list[dict[str, str]]:
     return [{"letter": letter, "domain": domain, "title": packgen.DOMAIN_TITLES[domain]} for letter, domain in NEW_ITEM_AREAS.items() if domain in have]
 
 
-def _new_item(node: str, title: str, domain: str, user: dict, synthetic: bool = False) -> tuple[str, dict, Path]:
+def new_item_options(sharing: str, purposes: list[str] | str | None) -> tuple[dict[str, Any], list[str]]:
+    """Validate the sharing level and purposes for an item created by an upload."""
+    rule = NEW_ITEM_SHARING_RULES.get(sharing)
+    if rule is None:
+        raise UploadRefused(f"{sharing} is not a new-item sharing level. Choose: {', '.join(NEW_ITEM_SHARING_RULES)}.")
+    values = [purposes] if isinstance(purposes, str) else purposes or []
+    selected = list(dict.fromkeys(
+        part.strip()
+        for value in values
+        for part in re.split(r"[,\n]", value)
+        if part.strip()
+    ))
+    unknown = sorted(set(selected) - NEW_ITEM_PURPOSES)
+    if unknown:
+        raise UploadRefused(f"Unknown purpose {', '.join(unknown)}. Choose: {', '.join(sorted(NEW_ITEM_PURPOSES))}.")
+    return {**NEW_ITEM_RULE, **rule}, selected or list(packgen.DEFAULT_PURPOSES)
+
+
+def _new_item(node: str, title: str, domain: str, user: dict, synthetic: bool = False,
+              new_item_sharing: str = "title_only", new_item_purposes: list[str] | str | None = None) -> tuple[str, dict, Path]:
     """Name a new catalogue item of the node in the area ``domain`` and keep it under added_items. The item takes the
     next free code of the area's letter and the rule NEW_ITEM_RULE. Returns the code, the item with its domain, and the
     file written, so that a failed upload can take it back."""
@@ -281,6 +307,7 @@ def _new_item(node: str, title: str, domain: str, user: dict, synthetic: bool = 
     areas = {a["domain"]: a["letter"] for a in new_item_areas(node)}
     if domain not in areas:
         raise UploadRefused(f"{registered_node(node).display} has no {domain} area for a new item. Areas: {', '.join(areas) or 'none'}.")
+    sharing_rule, purposes_allowed = new_item_options(new_item_sharing, new_item_purposes)
     items = datapoints_of(node)
     for code, dp in items.items():
         if dp["title"].casefold() == title.casefold():
@@ -289,7 +316,8 @@ def _new_item(node: str, title: str, domain: str, user: dict, synthetic: bool = 
     letter = areas[domain]
     number = next(n for n in range(1, 100) if f"{letter}-{n:02d}" not in taken)
     code = f"{letter}-{number:02d}"
-    item = {"code": code, "title": title, **NEW_ITEM_RULE, "synthetic": bool(synthetic),  # the mark of the upload that named it
+    item = {"code": code, "title": title, **sharing_rule, "purposes_allowed": purposes_allowed,
+            "synthetic": bool(synthetic),  # the mark of the upload that named it
             "added": {"by_role": "Mesh admin", "by_company": str(user.get("company", "")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
     path = packgen.DATA / node / packgen.ADDED_ITEMS / f"{code}.json"
     _write_atomic(path, item)
@@ -571,7 +599,8 @@ def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str,
                tags: str | list[str] | None = None, version: str | None = None, build_vectors: bool = True,
                graph_id: str | None = None, graph_name: str | None = None, kind_label: str | None = None,
                new_item_title: str | None = None, new_item_area: str | None = None, synthetic: bool = False,
-               source_id: str | None = None, replaces: str | None = None, keep_both: bool = False) -> dict[str, Any]:
+               source_id: str | None = None, replaces: str | None = None, keep_both: bool = False,
+               new_item_sharing: str = "title_only", new_item_purposes: list[str] | str | None = None) -> dict[str, Any]:
     """Keep one uploaded file (_keep_upload, one change of the records at a time), then have its extraction made after
     the write lock is released, so that a long file read by the model does not hold up another upload, a removal or a
     drop. An explicit source ID makes retries idempotent and changed content a new revision. ``replaces`` names the kept
@@ -580,7 +609,8 @@ def add_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str,
     input of the same item and graph with this name and title is taken as its earlier version. The answer waits for the
     extraction and carries its counts. A failed extraction never undoes the upload."""
     record, out = _keep_upload(rt, user, node, code, kind, title, filename, data, tags, version, build_vectors, graph_id,
-                               graph_name, kind_label, new_item_title, new_item_area, synthetic, source_id, replaces, keep_both)
+                               graph_name, kind_label, new_item_title, new_item_area, synthetic, source_id, replaces, keep_both,
+                               new_item_sharing, new_item_purposes)
     if out.get("ingestion", {}).get("outcome") == "UNCHANGED":
         return out
     return {**out, "extraction": extract_record(rt, record["document"]["id"].split(":", 1)[0], record)}
@@ -600,7 +630,8 @@ def _with_source_id(node: str, record: dict) -> str:
 def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: str, filename: str, data: bytes,
                  tags: str | list[str] | None, version: str | None, build_vectors: bool, graph_id: str | None,
                  graph_name: str | None, kind_label: str | None, new_item_title: str | None, new_item_area: str | None,
-                 synthetic: bool, source_id: str | None, replaces: str | None = None, keep_both: bool = False) -> tuple[dict, dict[str, Any]]:
+                 synthetic: bool, source_id: str | None, replaces: str | None = None, keep_both: bool = False,
+                 new_item_sharing: str = "title_only", new_item_purposes: list[str] | str | None = None) -> tuple[dict, dict[str, Any]]:
     """Keep one uploaded file as a document of ``node``'s item ``code`` in a context graph, and rebuild the pack of its
     domain. Returns the record without the body, with the rebuild counts. Raises UploadRefused with the reason when
     nothing was kept. A supplied or automatically matched ``source_id`` is stable within a node and catalogue item:
@@ -646,7 +677,8 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     graph = _graph_for(graph_id, graph_name, resolved_title)
     item_file: Path | None = None
     if new_item:  # named last, so that a refusal above leaves no item behind
-        code, dp, item_file = _new_item(node, str(new_item_title), str(new_item_area or ""), user, synthetic)
+        code, dp, item_file = _new_item(node, str(new_item_title), str(new_item_area or ""), user, synthetic,
+                                        new_item_sharing, new_item_purposes)
     else:
         dp = items[code]
     detected = None
@@ -761,6 +793,11 @@ def _keep_upload(rt: Any, user: dict, node: str, code: str, kind: str, title: st
     matches = concepts_in(rt, text, document["tags"])
     if not document["tags"]:  # empty: the concepts the text names, in the order it names them
         document["tags"] = upload_suggest.tags_of(upload_suggest.ordered_concepts(rt, text, matches))
+        if not document["tags"]:
+            headings_text = data.decode("utf-8", errors="replace") if fmt in ("markdown", "text") else None
+            document["tags"] = upload_suggest.fallback_tags(
+                rt, node, dp["domain"], resolved_title, text, headings_text,
+            )
     if matches:
         document["concepts"] = list(matches)
     matched_topics = topics_in(rt, node, dp["domain"], text, document["tags"])
@@ -855,7 +892,13 @@ def suggest(rt: Any, filename: str, data: bytes, node: str | None = None, code: 
     earlier: dict[str, dict] = {}  # the closest kept input of each company. The form asks about the one of the company chosen in it
     for found in upload_versions.earlier_versions(name, title, hashlib.sha256(data).hexdigest(), normalized_text_sha256(text), graph["id"]):
         earlier.setdefault(found["node_id"], found)
-    return {"title": title, "tags": [packgen._tag(c["label"]) for c in concepts][: us.MAX_TAGS], "kind": kind, "concepts": concepts,
+    selected_words = [c for c in words if c["id"] in set(confirmed)]
+    tags = us.tags_of(selected_words)
+    if not tags:
+        domain = dp.get("domain")
+        headings_text = data.decode("utf-8", errors="replace") if fmt in ("markdown", "text") else None
+        tags = us.fallback_tags(rt, node, domain, title, text, headings_text)
+    return {"title": title, "tags": tags, "kind": kind, "concepts": concepts,
             "graph": graph, "decided_by": "model" if model else "code", "candidates": candidates,
             "graph_candidates": [{"id": g["id"], "name": g["name"], "closeness": g["closeness"]} for g in graphs], "format": fmt, "chars": len(text),
             "earlier": earlier}

@@ -165,7 +165,8 @@ def _new_version_of(entry: dict[str, Any], paths: set[str], sha: str, text_sha25
 
 
 def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_item_title: str = "", new_item_area: str = "",
-         graph_name: str = "", update_existing: bool = False) -> dict[str, Any]:
+         graph_name: str = "", update_existing: bool = False, new_item_sharing: str = "title_only",
+         new_item_purposes: list[str] | str | None = None) -> dict[str, Any]:
     """What a save would do with each file. Nothing is kept. Each entry carries "data" for save, which the route leaves
     out of its answer. ``new_item_title`` and ``new_item_area`` name a new catalogue item of the form's company: the
     first file kept opens it and the others go under it. ``graph_name`` replaces the name taken from the folder or the
@@ -177,6 +178,10 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
             raise BatchRefused("The name of the new catalogue item has at least 3 letters.")
         if new_item_area not in {a["domain"] for a in uploads.new_item_areas(node)}:
             raise BatchRefused(f"{uploads.company_label(node)} takes no new catalogue item in this area.")
+        try:
+            _, new_item_purposes = uploads.new_item_options(new_item_sharing, new_item_purposes)
+        except uploads.UploadRefused as exc:
+            raise BatchRefused(str(exc)) from exc
     set_name = _words(root) if root else ""
     root = " ".join(graph_name.split()) or root
     rows, notes = _list(files)
@@ -273,16 +278,28 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
     for x in ok:
         g = graphs.setdefault(x["graph"].casefold(), {"name": x["graph"], "id": x["graph_id"], "new": x["graph_id"] is None, "files": 0})
         g["files"] += 1
-    return {"name": set_name, "new_item": {"title": new_item_title, "area": new_item_area} if new_item_title else None, "entries": entries, "graphs": list(graphs.values()), "ok": len(ok), "refused": len(entries) - len(ok), "notes": notes}
+    return {"name": set_name,
+            "new_item": {"title": new_item_title, "area": new_item_area, "sharing": new_item_sharing,
+                         "purposes": new_item_purposes} if new_item_title else None,
+            "entries": entries, "graphs": list(graphs.values()), "ok": len(ok), "refused": len(entries) - len(ok), "notes": notes}
 
 
-def save(rt: Any, user: dict[str, Any], planned: dict[str, Any], update_existing: bool = False, keep_both: bool = False) -> dict[str, Any]:
+def save(rt: Any, user: dict[str, Any], planned: dict[str, Any], update_existing: bool = False, keep_both: bool = False,
+         new_item_sharing: str = "title_only", new_item_purposes: list[str] | str | None = None) -> dict[str, Any]:
     """Keep every file of the plan that can be kept. The first file of a new graph opens it and the next ones join it.
     A file takes the place of its earlier version where the plan says so, and nowhere with ``keep_both``."""
     ids = {g["name"].casefold(): g["id"] for g in planned["graphs"]}
     saved, skipped, refused = [], [], [x for x in planned["entries"] if x["status"] != "ok"]
     item_code = ""  # the code of the new catalogue item, once the first file opened it
     made = None
+    planned_item = planned.get("new_item") or {}
+    if planned_item:
+        try:
+            uploads.new_item_options(new_item_sharing, new_item_purposes)
+        except uploads.UploadRefused as exc:
+            raise BatchRefused(str(exc)) from exc
+    item_sharing = planned_item.get("sharing", new_item_sharing)
+    item_purposes = planned_item.get("purposes", new_item_purposes)
     for x in (e for e in planned["entries"] if e["status"] == "ok"):
         graph_id = ids.get(x["graph"].casefold())
         opens = x.get("new_item") and not item_code
@@ -292,7 +309,8 @@ def save(rt: Any, user: dict[str, Any], planned: dict[str, Any], update_existing
                                         x["title"], x["file"], x["data"], graph_id=graph_id, graph_name=None if graph_id else x["graph"],
                                         synthetic=x["synthetic"], new_item_title=planned["new_item"]["title"] if opens else None,
                                         new_item_area=planned["new_item"]["area"] if opens else None,
-                                        source_id=x.get("source_id"), replaces=replaces, keep_both=replaces is None)
+                                        source_id=x.get("source_id"), replaces=replaces, keep_both=replaces is None,
+                                        new_item_sharing=item_sharing, new_item_purposes=item_purposes)
         except uploads.UploadRefused as exc:
             refused.append({**x, "status": "refused", "reason": str(exc)})
             continue

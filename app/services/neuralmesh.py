@@ -240,7 +240,7 @@ class MeshOrchestrator:
                 routing["context_documents"] = self._shown(docs, state)
             if subs:
                 routing.update(method="graph", subsidiaries=subs,
-                               domains={k: sorted(v) for k, v in graph_route["domains"].items()},
+                               domains={},
                                narrowed_out=sorted(graph_route["narrowed_out"]),
                                datapoints=self._shown(graph_route["datapoints"], state),
                                hop_concepts=sorted(graph_route["hop_concepts"]))
@@ -418,8 +418,36 @@ class MeshOrchestrator:
         # the evidence keeps a cloud model away from the whole question (the real data plan, step 1)
         from services import uploads
         real = any(uploads.is_real(r.document) for r in recs)
-        return make_caller(self.backend, app_env=self.app_env, trace_id=state.get("trace_id", ""), sensitivities=sens,
-                           all_synthetic=not real, calls=calls)
+        evidence_ids = {r.evidence_id for r in recs}
+        never_leave = any(
+            item.get("never_leave") is True and item.get("evidence_id") in evidence_ids
+            for node in state.get("node_results", [])
+            for item in node.get("results", [])
+        )
+        caller = make_caller(self.backend, app_env=self.app_env, trace_id=state.get("trace_id", ""), sensitivities=sens,
+                             all_synthetic=not real, calls=calls)
+        if not (real or never_leave):
+            return caller
+
+        reason = ("cloud tier needs every pack in the bundle to be synthetic"
+                  if real else "A never_leave document cannot go to a cloud model")
+
+        def guarded(step: str, system: str, user: str, prompt_version: str | None = None) -> str | None:
+            choice = choice_for(step)
+            if choice.tier != "cloud":
+                return caller(step, system, user, prompt_version)
+            event = {
+                "event": "model_call", "trace_id": state.get("trace_id", ""), "step": step,
+                "model": choice.model, "tier": choice.tier,
+                "prompt_version": prompt_version or prompts.versions().get(step, "inline"),
+                "decision": "blocked_by_policy", "reason": reason,
+            }
+            from services.context.llm import audit
+            audit(event)
+            calls.append(event)
+            return None
+
+        return guarded
 
     async def scope(self, state: MeshQueryState) -> dict[str, Any]:
         released, withheld = records.from_node_results(state.get("node_results", []))

@@ -74,6 +74,12 @@ def evaluate_access(
     if requested_mode not in _ALLOWED_BY_CEILING:
         return PolicyDecision("BLOCKED_BY_POLICY", "R-MODE-01", "Unknown exposure mode", "MD")
 
+    ceiling = datapoint.get("ceiling")
+    company_rag = ceiling == "RAG" and datapoint.get("never_leave") is True
+    owner_company = caller.company.casefold() == config.node_id.casefold()
+    if company_rag and not owner_company:
+        return PolicyDecision("BLOCKED_BY_POLICY", rule_id, "Datapoint is private to its owning company", "MD")
+
     blackout_name = datapoint.get("blackout")
     if blackout_name and _blackout_active(config, as_of or date.today()):
         return PolicyDecision("BLOCKED_BY_POLICY", rule_id, "Datapoint is in a blackout window", "MD")
@@ -84,7 +90,7 @@ def evaluate_access(
     if requested_mode == "MD":
         return PolicyDecision("ALLOWED", rule_id, "Metadata-only access", "MD")
 
-    if datapoint.get("never_leave") or datapoint.get("ceiling") == "MD":
+    if (datapoint.get("never_leave") or ceiling == "MD") and not (company_rag and owner_company):
         return PolicyDecision("BLOCKED_BY_POLICY", rule_id, "Datapoint is metadata-only", "MD")
 
     upgrade_mode = datapoint.get("upgrade_with_approval")
@@ -93,7 +99,6 @@ def evaluate_access(
     if needs_approval and not grant_valid:
         return PolicyDecision("NEEDS_APPROVAL", rule_id, "Owner approval is required", "MD")
 
-    ceiling = datapoint.get("ceiling")
     allowed_modes = _ALLOWED_BY_CEILING.get(str(ceiling), set())
     if requested_mode not in allowed_modes and not (
         grant_valid and requested_mode == upgrade_mode

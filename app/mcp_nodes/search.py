@@ -173,6 +173,7 @@ def search_node(
             "stale": bool(row["stale"]),
             "decision": decision.code,
             "rule_id": decision.rule_id,
+            "never_leave": bool(config.datapoints.get(row["dp"], {}).get("never_leave")),
         }
 
         if row["mode"] == "MD" and requested_mode == "MD":

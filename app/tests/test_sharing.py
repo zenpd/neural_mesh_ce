@@ -42,6 +42,13 @@ def test_an_unknown_item_and_rules_that_cannot_be_read_give_the_title_alone(monk
     assert sharing.open_level("kec", "L-02", "ceat") == "MD"
 
 
+def test_company_rag_is_open_to_the_owner_company_and_metadata_only_to_external(rules):
+    rules(ceiling="RAG", never_leave=True)
+
+    assert sharing.open_level("kec", "L-02", "kec") == "RAG"
+    assert sharing.open_level("kec", "L-02", "ceat") == "MD"
+
+
 def test_a_document_that_needs_an_approval_is_not_handed_out_by_a_download_or_a_graph_question(mesh):  # noqa: F811
     client = TestClient(app)
     up = client.post("/api/v1/mesh/uploads", data={"node_id": "kec", "datapoint": "L-02a", "synthetic": "true", "graph_name": "Ravenna annex", "title": "Ravenna annex"},

@@ -376,6 +376,8 @@ export const describeGraph = (graphId: string, text: string) => api.put<{ id: st
 export const keepInput = (docId: string) => api.post(`/mesh/uploads/${docId}/keep`)
 export const decideLink = (docId: string, linkId: string, status: 'approved' | 'rejected') => api.post(`/mesh/uploads/${docId}/links/${linkId}`, { status })
 export interface UploadItem { code: string; title: string; ceiling: string; never_leave: boolean; owner_role?: string | null; domain: string }
+export type NewItemSharing = 'title_only' | 'company_rag' | 'summary' | 'full_rag'
+export type NewItemPurpose = 'problem_solving' | 'compliance' | 'bid_support' | 'learning' | 'career_mobility' | 'inspection'
 export interface NewItemArea { letter: string; domain: string; title: string }
 export interface GraphSearchResult {
   id: string; type: string; label: string; subsidiary?: string | null; company?: string | null; owner?: string | null; matched: string
@@ -416,6 +418,8 @@ export interface AddUploadUrlRequest {
   keep_both?: boolean
   new_item_title?: string | null
   new_item_area?: string | null
+  new_item_sharing?: NewItemSharing
+  new_item_purposes?: NewItemPurpose[]
   synthetic?: boolean
 }
 export const suggestUploadUrl = (payload: { url: string; node_id?: CompanyId; datapoint?: string }) =>
@@ -431,7 +435,7 @@ export const uploadExportTemplate = (form: FormData) => api.post<{ format: Expor
 export const removeExportFormat = (formatId: string) => api.delete<{ removed: string; export_format_list: ExportFormat[] }>(`/mesh/uploads/formats/${encodeURIComponent(formatId)}`)
 export const getUploadItems = (nodeId: CompanyId) => api.get<{ node_id: CompanyId; items: UploadItem[]; new_item_areas?: NewItemArea[] }>(`/mesh/uploads/items/${nodeId}`)
 export interface BatchEntry { replaces?: Pick<EarlierInput, 'id' | 'title' | 'file' | 'at'>; path: string; file?: string; status: 'ok' | 'refused'; reason?: string; graph?: string; graph_id?: string | null; title?: string; kind?: string; company?: string; item?: string }
-export interface BatchPlan { name: string; new_item?: { title: string; area: string } | null; entries: BatchEntry[]; graphs: { name: string; id: string | null; new: boolean; files: number }[]; ok: number; refused: number; notes: string[] }
+export interface BatchPlan { name: string; new_item?: { title: string; area: string; sharing: NewItemSharing; purposes: NewItemPurpose[] } | null; entries: BatchEntry[]; graphs: { name: string; id: string | null; new: boolean; files: number }[]; ok: number; refused: number; notes: string[] }
 export interface BatchResult { saved: (UploadRecord & { path: string })[]; refused: BatchEntry[]; graphs: (ContextGraphRef & { files: number })[]; new_item?: { code: string; title: string } | null; notes: string[] }
 // many files, a folder or one zip: the same form with check=true reads every file and keeps nothing
 export const checkUploads = (form: FormData) => api.post<BatchPlan>('/mesh/uploads/batch', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 600_000 })

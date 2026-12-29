@@ -1255,6 +1255,127 @@ def test_a_new_catalogue_item_takes_the_mark_of_the_upload_that_named_it(mesh):
     assert item["synthetic"] is True
 
 
+def test_new_catalogue_item_sharing_and_purposes_are_saved_and_used_by_the_pack(mesh):
+    from knowledge import packgen
+
+    client = TestClient(app)
+    sharing = [
+        ({}, "Restricted", "MD", True),
+        ({"new_item_sharing": "title_only"}, "Restricted", "MD", True),
+        ({"new_item_sharing": "company_rag"}, "Restricted", "RAG", True),
+        ({"new_item_sharing": "summary"}, "Confidential", "SUM", False),
+        ({"new_item_sharing": "full_rag"}, "Internal", "RAG", False),
+    ]
+    for index, (fields, sensitivity, ceiling, never_leave) in enumerate(sharing):
+        response = _upload(
+            client,
+            f"Fire drill procedure {index} is reviewed each month by the shift lead and recorded for the safety team.",
+            datapoint="new",
+            new_item_title=f"Fire drill procedure {index}",
+            new_item_area="engineering",
+            graph_name=f"Fire drill graph {index}",
+            **fields,
+        )
+        assert response.status_code == 201, response.text
+        code = response.json()["new_item"]["code"]
+        item = json.loads((DATA / "ceat" / "added_items" / f"{code}.json").read_text())
+        assert (item["sensitivity"], item["ceiling"], item["never_leave"]) == (sensitivity, ceiling, never_leave)
+        pack = json.loads((DATA / "ceat" / "packs" / "engineering" / "pack.json").read_text())
+        datapoint = next(row for row in pack["datapoints"] if row["catalogue_id"] == code)
+        assert datapoint["purposes_allowed"] == packgen.DEFAULT_PURPOSES
+
+    custom = _upload(
+        client,
+        "A technical inspection procedure is reviewed each month by the maintenance team.",
+        datapoint="new",
+        new_item_title="Technical inspection procedure",
+        new_item_area="engineering",
+        graph_name="Technical inspection graph",
+        new_item_sharing="full_rag",
+        new_item_purposes="problem_solving,inspection",
+    )
+    assert custom.status_code == 201, custom.text
+    code = custom.json()["new_item"]["code"]
+    item = json.loads((DATA / "ceat" / "added_items" / f"{code}.json").read_text())
+    assert item["purposes_allowed"] == ["problem_solving", "inspection"]
+    pack = json.loads((DATA / "ceat" / "packs" / "engineering" / "pack.json").read_text())
+    datapoint = next(row for row in pack["datapoints"] if row["catalogue_id"] == code)
+    assert datapoint["purposes_allowed"] == ["problem_solving", "inspection"]
+
+    for invalid in (
+        {"new_item_sharing": "worldwide"},
+        {"new_item_purposes": "problem_solving,unknown_purpose"},
+    ):
+        response = _upload(
+            client,
+            "An invalid sharing selection must not create this catalogue item in the company pack.",
+            datapoint="new",
+            new_item_title="Invalid sharing selection",
+            new_item_area="engineering",
+            **invalid,
+        )
+        assert response.status_code == 422, response.text
+
+
+def test_new_concepts_get_specific_fallback_tags_from_topics_titles_and_headings(mesh, monkeypatch):
+    from services import upload_suggest, uploads
+    from knowledge import packgen
+
+    topic_id, topic = next(
+        (node, data) for node, data in mesh.mesh.graph.nodes(data=True)
+        if data.get("type") == "Topic" and data.get("subsidiary") == "ceat" and data.get("domain") == "engineering"
+    )
+    topic_label = topic["label"]
+    text = (
+        f"# {topic_label}\n\n"
+        "## Infrared sensor calibration procedure\n\n"
+        "The optical pyrometer uses a blackbody reference during quarterly calibration and verification."
+    )
+    monkeypatch.setattr(uploads, "concepts_in", lambda *args, **kwargs: {})
+    monkeypatch.setattr(upload_suggest, "meaning_candidates", lambda *args, **kwargs: {})
+    monkeypatch.setattr(upload_suggest, "confirm", lambda *args, **kwargs: None)
+
+    suggestion = uploads.suggest(mesh, "calibration.md", text.encode(), "ceat", "E-03")
+    response = _upload(
+        TestClient(app),
+        text,
+        node_id="ceat",
+        datapoint="E-03",
+        title=topic_label,
+        tags="",
+        graph_name="Calibration fallback tags",
+    )
+    assert response.status_code == 201, response.text
+    kept_tags = response.json()["document"]["tags"]
+
+    for tags in (suggestion["tags"], kept_tags):
+        topic_words = [word for word in packgen._tag(topic_label).split("-") if word not in {"and", "of", "the"}]
+        assert "-".join(topic_words) in tags
+        assert "infrared-sensor-calibration" in tags
+        assert len(tags) <= 6
+        assert all(len(tag.split("-")) >= 2 for tag in tags)
+        assert not any(tag in {"report", "policy", "process", "data", "note", "document", "file", "guide", "manual"} for tag in tags)
+    assert topic_id in response.json()["document"]["topics"]
+
+
+def test_upload_items_include_sharing_fields_for_the_ingest_dropdown(mesh):
+    client = TestClient(app)
+    response = _upload(
+        client,
+        "A company-only equipment calibration procedure is checked each month by engineering.",
+        datapoint="new",
+        new_item_title="Company equipment calibration",
+        new_item_area="engineering",
+        new_item_sharing="company_rag",
+    )
+    assert response.status_code == 201, response.text
+    code = response.json()["new_item"]["code"]
+    items = client.get("/api/v1/mesh/uploads/items/ceat", headers=ADMIN)
+    assert items.status_code == 200
+    item = next(row for row in items.json()["items"] if row["code"] == code)
+    assert item["ceiling"] == "RAG" and item["never_leave"] is True
+
+
 def test_the_json_of_an_uploaded_graph_loaded_back_corrects_that_graph_and_goes_with_it(mesh):
     from services import context_graph_ingest as ingested
     client = TestClient(app)

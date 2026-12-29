@@ -133,3 +133,41 @@ def test_poc_orchestrator_mints_node_audience_token_from_user_session():
     assert claims["company"] == "ceat"
     assert claims["roles"] == ["group_user"]
     assert claims["scope"] == "neuralmesh.query"
+
+
+def test_explicitly_named_company_route_does_not_filter_new_domains(monkeypatch):
+    class FakeMesh:
+        graph = {}
+
+        def label(self, entity):
+            return entity
+
+        def route(self, concepts, named, topics):
+            return {
+                "subsidiaries": ["ceat"],
+                "domains": {"ceat": ["engineering"]},
+                "narrowed_out": [],
+                "datapoints": [],
+                "hop_concepts": [],
+            }
+
+    orchestrator = MeshOrchestrator(
+        {"ceat": "http://ceat/mcp"},
+        FakeTokenProvider(),
+        FakeTransport(),
+        mesh=FakeMesh(),
+    )
+    monkeypatch.setattr(orchestrator, "_context_graphs", lambda state, concepts: ([], None))
+    state = {
+        "question": "What does CEAT say about the new storage item?",
+        "resolved": {
+            "concepts": {"storage": "storage"},
+            "topics": {},
+            "named_subsidiaries": ["ceat"],
+        },
+    }
+
+    result = asyncio.run(orchestrator._route(state, []))
+
+    assert result["routing"]["method"] == "graph"
+    assert result["routing"]["domains"] == {}

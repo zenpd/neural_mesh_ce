@@ -1,4 +1,5 @@
 import asyncio
+import dataclasses
 import json
 import os
 import shutil
@@ -32,6 +33,7 @@ from mcp_nodes.server import (
     request_intro_node,
 )
 from shared.registry import node as registered_node
+from tests.test_uploads import mesh  # noqa: F401 - mesh is the fixture
 
 
 class RejectingTokenVerifier:
@@ -109,6 +111,8 @@ def test_health_and_capabilities_are_scoped_to_the_configured_node():
     assert f01["title"] == "Estate SOPs (collection, preservation, transport)"
 
 
+
+
 def test_unknown_node_id_is_rejected():
     with pytest.raises(ValueError, match="Unknown subsidiary node"):
         load_node_config("../../secrets")
@@ -168,6 +172,51 @@ def test_policy_blocks_disallowed_role_and_purpose():
 
     assert evaluate_access(config, wrong_role, "E-03", "SUM").rule_id == "R-ROLE-01"
     assert evaluate_access(config, wrong_purpose, "E-03", "SUM").rule_id == "R-PURPOSE-01"
+
+
+def test_company_rag_is_owner_only_and_other_new_item_levels_follow_their_ceiling():
+    config = load_node_config("ceat")
+    owner = CallerContext("user-1", "CEAT", frozenset({"group_user"}), "problem_solving")
+    external = CallerContext("user-2", "KEC", frozenset({"group_user"}), "problem_solving")
+    items = {
+        "X-01": {"title": "Company RAG", "sensitivity": "Restricted", "ceiling": "RAG", "never_leave": True},
+        "X-02": {"title": "Summary", "sensitivity": "Confidential", "ceiling": "SUM", "never_leave": False},
+        "X-03": {"title": "Full RAG", "sensitivity": "Internal", "ceiling": "RAG", "never_leave": False},
+        "X-04": {"title": "Title only", "sensitivity": "Restricted", "ceiling": "MD", "never_leave": True},
+    }
+    config = dataclasses.replace(config, datapoints={**config.datapoints, **items})
+
+    assert evaluate_access(config, owner, "X-01", "RAG").code == "ALLOWED"
+    assert evaluate_access(config, owner, "X-01", "SUM").code == "ALLOWED_SUMMARY_ONLY"
+    assert evaluate_access(config, external, "X-01", "RAG").code == "BLOCKED_BY_POLICY"
+    assert evaluate_access(config, external, "X-01", "MD").code == "BLOCKED_BY_POLICY"
+    assert evaluate_access(config, external, "X-02", "SUM").code == "ALLOWED_SUMMARY_ONLY"
+    assert evaluate_access(config, external, "X-03", "RAG").code == "ALLOWED"
+    assert evaluate_access(config, external, "X-04", "RAG").code == "BLOCKED_BY_POLICY"
+
+
+def test_added_item_purposes_are_loaded_into_node_policy(tmp_path):
+    from mcp_nodes.server_config import load_node_config as load_config
+
+    node_dir = tmp_path / "ceat"
+    (node_dir / "added_items").mkdir(parents=True)
+    (node_dir / "node.yaml").write_text(
+        "node_id: ceat\ndisplay: CEAT\nport: 8101\nlevel: L2\n", encoding="utf-8",
+    )
+    (node_dir / "policy.yaml").write_text(
+        "node: ceat\ndefaults:\n  roles_allowed: [group_user]\n  purposes_allowed: [problem_solving]\n"
+        "datapoints:\n  X-00:\n    title: Existing\n    sensitivity: Internal\n    ceiling: RAG\n",
+        encoding="utf-8",
+    )
+    (node_dir / "experts.yaml").write_text("[]\n", encoding="utf-8")
+    (node_dir / "added_items" / "X-99.json").write_text(json.dumps({
+        "code": "X-99", "title": "Added", "sensitivity": "Restricted", "ceiling": "RAG",
+        "never_leave": True, "purposes_allowed": ["problem_solving", "compliance"],
+    }), encoding="utf-8")
+
+    config = load_config("ceat", tmp_path)
+
+    assert config.datapoints["X-99"]["purposes_allowed"] == ["problem_solving", "compliance"]
 
 
 def test_load_node_knowledge_does_not_rewrite_a_synced_index(tmp_path):
@@ -285,6 +334,23 @@ def test_search_returns_cited_summary_and_withholds_formula_metadata():
     assert any(item["datapoint_id"] == "E-01" and item["mode"] == "MD" for item in formula["withheld"])
 
 
+def test_company_rag_owner_search_releases_summary_and_marks_it_never_leave():
+    config = load_node_config("ceat")
+    item = config.datapoints["E-03"]
+    config = dataclasses.replace(config, datapoints={
+        **config.datapoints,
+        "E-03": {**item, "ceiling": "RAG", "never_leave": True, "sensitivity": "Restricted"},
+    })
+    caller = CallerContext("user-1", "CEAT", frozenset({"group_user"}), "problem_solving")
+
+    response = search_node(
+        config, caller, "natural rubber supplier quality", "problem_solving", mode="SUM",
+    )
+
+    assert any(result["datapoint_id"] == "E-03" and result["never_leave"] is True
+               for result in response["results"])
+
+
 def test_search_withholds_blackout_and_approval_gated_metadata():
     caller = CallerContext("user-1", "Group", frozenset({"group_user"}), "problem_solving")
     ceat = load_node_config("ceat")
@@ -378,6 +444,47 @@ def test_search_scopes_to_curated_topics_and_current_revisions():
     assert "ceat:E-03-02" not in topic_docs
     assert "ceat:E-03-06" not in current_docs
     assert "ceat:E-03-06" in historical_docs
+
+
+def test_hybrid_rank_retrieves_added_item_with_fts_vectors_and_topic_scope(mesh):
+    from services import uploads
+    from knowledge import embedder
+    from mcp_nodes.knowledge_view import hybrid_rank
+
+    saved = uploads.add_upload(
+        mesh,
+        {"company": "Zensar"},
+        "zensar",
+        "C-01",
+        "note",
+        "Branch office safety auduit sop",
+        "branch-office.md",
+        b"The branch office safety auduit sop requires human review for AI code review and test generation.",
+        synthetic=True,
+        new_item_title="Branch office safety auduit sop",
+        new_item_area="commercial",
+        new_item_sharing="full_rag",
+        new_item_purposes=["problem_solving"],
+    )
+    document_id = saved["document"]["id"]
+    config = load_node_config("zensar")
+    topics = config.knowledge.documents[document_id]["topics"]
+    assert topics
+
+    ranked, trace = hybrid_rank(
+        config.index_path,
+        config.knowledge,
+        "branch office safety auduit sop",
+        topic_ids=set(topics),
+        strict_topics=True,
+        limit=30,
+    )
+
+    assert any(key.startswith(document_id + "#") for key, _, _ in ranked)
+    assert trace["keyword_hits"] > 0
+    assert trace["topic_hits"] > 0
+    if embedder.available():
+        assert trace["vector_hits"] > 0
 
 
 def test_kec_search_scopes_to_its_curated_tower_topic():
