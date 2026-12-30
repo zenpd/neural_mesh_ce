@@ -1217,7 +1217,7 @@ def list_uploads(rt: Any, company: str, roles: list[str]) -> list[dict[str, Any]
                 dp = items.get(code, {})
                 item["sharing"] = {"ceiling": dp.get("ceiling"), "never_leave": bool(dp.get("never_leave")), "item_title": dp.get("title"), "shared": shared,
                                    # only where the sharing is set by topic: the page shows its button for these
-                                   **({"audience": dp["audience"]} if topic_items.get(code) == item["context_graph"]["id"] else {})}
+                                   **({"audience": dp["audience"]} if dp.get("audience") and topic_items.get(code) == item["context_graph"]["id"] else {})}
                 item["in_graph"] = record["document"]["id"] in g and not g.nodes[record["document"]["id"]].get("retired")
                 out.append(item)
     out.sort(key=lambda r: r["upload"]["at"], reverse=True)

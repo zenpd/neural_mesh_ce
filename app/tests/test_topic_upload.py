@@ -187,3 +187,23 @@ def test_a_file_by_topic_is_found_when_the_question_names_a_concept_of_another_a
                                                         "purpose": "problem_solving", **({"nodes": nodes} if nodes else {})}, headers=OWN).json()
         assert doc in [r["document"] for r in answer["sources"]], answer["routing"]
         assert not answer["routing"]["domains"]
+
+
+def test_a_file_of_the_own_company_answers_although_a_concept_leads_to_other_companies(mesh):  # noqa: F811
+    """"Natural rubber storage" is known from CEAT. A Zensar person asks about the note of Zensar that uses the same words."""
+    client = TestClient(app)
+    admin = _headers("zensar", ("group_user", "mesh_admin"))
+    note = "Audit of the client Meridian. The checklist for natural rubber storage is sent to Meridian within 17 days after the visit."
+    sent = client.post("/api/v1/mesh/uploads", data={"synthetic": "true", "graph_name": "Meridian audit"}, files={"file": ("meridian.txt", note.encode(), "text/plain")}, headers=admin)
+    assert sent.status_code == 201, sent.text
+    mesh.orchestrator.transport.configs["zensar"] = load_node_config("zensar", DATA)
+
+    def ask(question, who="zensar"):
+        body = client.post("/api/v1/mesh/query", json={"question": question, "purpose": "problem_solving"}, headers=_headers(who)).json()
+        return body["routing"]["subsidiaries"], [e["document"] for e in body["evidence"]]
+    doc = sent.json()["document"]["id"]
+    asked, found = ask("When is the natural rubber storage checklist sent to Meridian?")
+    assert "ceat" in asked and "zensar" in asked and doc in found
+    asked, found = ask("How is the incoming quality control of natural rubber lots done?")  # no file of Zensar holds these words
+    assert "ceat" in asked and "zensar" not in asked and doc not in found
+    assert "zensar" not in ask("What are the natural rubber storage practices of CEAT?")[0]  # a named company is asked alone

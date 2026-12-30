@@ -236,6 +236,11 @@ class MeshOrchestrator:
                 docs, owners = context_documents(_RuntimeView(self.mesh, self), state["context"])
                 subs = sorted(set(subs) | {o for o in owners if o in self.node_urls})
                 routing["context_documents"] = self._shown(docs, state)
+            own = state.get("company") or ""
+            if subs and own in self.node_urls and own not in subs and not resolved.get("named_subsidiaries"):
+                # a concept leads to other companies, and the answer may stand in a file of the asker's own company that
+                # names none: it is asked as well, and fan_out keeps only what holds the words of the question
+                subs, routing["own_if_it_fits"] = sorted([*subs, own]), own
             if subs:
                 routing.update(method="graph", subsidiaries=subs,
                                narrowed_out=sorted(graph_route["narrowed_out"]),
@@ -342,8 +347,24 @@ class MeshOrchestrator:
     # ── fan out ─────────────────────────────────────────────────────────────
     async def fan_out(self, state: MeshQueryState) -> dict[str, Any]:
         nodes = state.get("routing", {}).get("subsidiaries") or state.get("nodes") or []
-        responses = await asyncio.gather(*(self._query_node(state, node_id) for node_id in nodes))
-        return {"node_results": list(responses)}
+        responses = list(await asyncio.gather(*(self._query_node(state, node_id) for node_id in nodes)))
+        routing = dict(state.get("routing", {}))
+        own = routing.pop("own_if_it_fits", None)
+        if own is None:
+            return {"node_results": responses}
+        from services.graph_describe import content_words
+        asked = content_words(state["question"])
+        fits = lambda item: len(asked & content_words(f"{item.get('title') or ''} {item.get('text') or ''}")) >= max(2, len(asked) / 2)  # noqa: E731
+        for i, response in enumerate(responses):
+            if response["node_id"] == own and own not in routing.get("courses", []):
+                kept = {k: [item for item in response.get(k, []) if fits(item)] for k in ("results", "withheld")}
+                if kept["results"]:
+                    responses[i] = {**response, **kept}
+                elif response.get("status") == "ok":
+                    del responses[i]
+                    routing["subsidiaries"] = [n for n in routing["subsidiaries"] if n != own]
+                break
+        return {"node_results": responses, "routing": routing}
 
     async def _query_node(self, state: MeshQueryState, node_id: str) -> dict[str, Any]:
         url = self.node_urls[node_id]

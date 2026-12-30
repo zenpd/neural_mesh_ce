@@ -49,7 +49,8 @@ def main() -> None:
     check(f"{len(nodes)} nodes healthy with packs and profiles, every registered node listed",
           [n["node_id"] for n in nodes] == list(node_ids()) and all(n["status"] == "healthy" and n["packs"] and n["profile"] for n in nodes),
           ", ".join(f"{n['node_id']} {len(n['packs'])} packs" for n in nodes))
-    graph = http.get(f"{API}/mesh/graph", headers=h).json()
+    lead = issue_poc_token({"sub": "live-check", "email": "presenter@neuralmesh.local", "company": "ceat", "roles": ["group_user", "mesh_admin"]})
+    graph = http.get(f"{API}/mesh/graph", headers={"Authorization": f"Bearer {lead}"}).json()  # what each node loaded is for mesh admins
     check("graph built from node exports", all(v.startswith("loaded") for v in graph["exports"].values()) and graph["counts"].get("Role", 0) >= 3,
           json.dumps(graph["counts"]))
 
