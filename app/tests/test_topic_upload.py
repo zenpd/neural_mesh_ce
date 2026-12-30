@@ -159,6 +159,24 @@ def test_what_a_company_shared_does_not_open_files_added_after_it_took_all_out(m
     assert [u["sharing"].get("audience") for u in listed if u["status"] == "accepted"] == ["company"]
 
 
+def test_a_removed_topic_leaves_the_search_index_although_git_set_the_pack_file_back(mesh):  # noqa: F811
+    import sqlite3
+
+    from knowledge import packgen
+    client = TestClient(app)
+    pack = packgen.DATA / "ceat" / "packs" / packgen.domain_of("F-01") / "pack.json"
+    before = pack.read_bytes()
+    sent = _send(client, graph_name="Tower restart").json()
+
+    def rows():
+        with sqlite3.connect(packgen.DATA / "ceat" / "index.db") as index:
+            return index.execute("SELECT count(*) FROM idx WHERE doc_id LIKE ?", (sent["document"]["id"] + "%",)).fetchone()[0]
+    assert rows() > 0
+    pack.write_bytes(before)
+    assert client.delete(f"/api/v1/mesh/uploads/graphs/{sent['context_graph']['id']}", headers=ADMIN).status_code == 200
+    assert rows() == 0
+
+
 def test_folders_sent_twice_capitals_and_the_shared_company(mesh):  # noqa: F811
     client = TestClient(app)
 

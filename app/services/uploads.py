@@ -1558,7 +1558,9 @@ def _write_raw_atomic(path: Path, contents: bytes) -> None:
 
 
 def _domain_of_record(node: str, record: dict) -> str | None:
-    return datapoints_of(node).get(record["document"]["datapoint"].split(":", 1)[1], {}).get("domain")
+    code = record["document"]["datapoint"].split(":", 1)[1]
+    # a pack file that Git set back does not hold the item any more: its rows still have to leave the search index
+    return datapoints_of(node).get(code, {}).get("domain") or (packgen.domain_of(code) if code[:1] in packgen.DOMAIN_OF_LETTER else None)
 
 
 @_one_at_a_time
