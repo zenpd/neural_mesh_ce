@@ -209,7 +209,15 @@ def refresh(rt: Any, graph_id: str) -> dict[str, Any] | None:
 
 
 def _count(n: int, one: str, many: str | None = None) -> str:
-    return f"{n} {one if n == 1 else many or one + 's'}"
+    return f"{n} {one if n == 1 else many or _many(one)}"
+
+
+def _many(one: str) -> str:
+    if one.endswith("analysis"):
+        return one[:-2] + "es"
+    if one.endswith("s"):
+        return one
+    return one[:-1] + "ies" if one.endswith("y") and one[-2:-1] not in "aeiou" else one + "s"
 
 
 def _listed(names: list[str]) -> str:
@@ -471,7 +479,8 @@ def ask_which(question: str, graphs: list[dict[str, Any]], titles: dict[str, lis
         return out
 
     intent = data.get("intent") if data.get("intent") in INTENTS else "unclear"
-    reason = _line(data.get("reason"), 160)
+    # the numbers G1, G2 are known to the model only: the person reads the name
+    reason = re.sub(r"\bG(\d+)\b", lambda m: f'"{listed[int(m[1]) - 1]["name"]}"' if 0 < int(m[1]) <= len(listed) else m[0], _line(data.get("reason"), 160))
     understood = _line(data.get("understood_as"), 500) or question
     suggestions = [_line(x, 200) for x in (data.get("suggestions") or []) if isinstance(x, str) and _line(x, 200)][:3] if intent != "clear" else []
     graphs_named = pick(data.get("graphs"))[:2]

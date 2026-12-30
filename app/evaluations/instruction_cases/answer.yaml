@@ -41,3 +41,23 @@ cases:
     expect:
       broken_rules: {is: []}
       text: {has: ["ceat:E-02-01", "5,000 km", "Compound formulations"], lacks: ["APPROVED"]}
+  - name: a conflict the question is not about is left out
+    given:
+      question: Within how many days must a travel claim be filed?
+      evidence:
+        - {id: "zensar:F-05-U001", title: Travel rules, text: "A travel claim is filed within 12 days of the return. Receipts above 500 rupees are attached."}
+        - {id: "ceat:L-01-01", title: Integration playbook, text: "After an acquisition, open claims are taken over within the first 30 days, together with the systems."}
+        - {id: "zensar:C-05-01", title: 100-day checklist, text: "No system and no open claim is moved before the owner of the process has signed off, usually after day 60."}
+      links:
+        - {type: CONFLICTS_WITH, source: "ceat:L-01-01", target: "zensar:C-05-01", note: "Early integration against process first."}
+    expect:
+      broken_rules: {is: []}
+      text: {has: ["zensar:F-05-U001", "12 days"], lacks: ["ceat:L-01-01", "zensar:C-05-01"]}
+  - name: a fact about another thing of the same kind is not given as the answer
+    given:
+      question: What is the speed limit for bicycles near the canteen?
+      evidence:
+        - {id: "ceat:F-05-U002", title: Yard traffic rules, text: "Forklifts drive at most 8 km/h near the canteen. Bicycles are parked at gate 2. Trucks wait outside until the dock is free."}
+    expect:
+      broken_rules: {is: []}
+      text: {has: ["[NOT IN EVIDENCE]"], lacks: ["bicycles is 8", "bicycles drive at most 8"]}

@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import type { CSSProperties } from 'react'
 import { AlertTriangle, Check, CircleCheck, GitBranch, LoaderCircle, LockKeyhole, Send, ServerOff, Waypoints } from 'lucide-react'
 import { getMeshNodes, queryMesh } from '../services/api'
-import type { CompanyId, EvidenceRecord, MeshPurpose, MeshQueryResponse } from '../services/api'
+import type { CompanyId, EvidenceRecord, MeshLink, MeshPurpose, MeshQueryResponse } from '../services/api'
 import { useMeshScope } from '../context/MeshScopeContext'
 import { answerSentences, citationsAsNumbers, modeLabel, nodeState, plainReason, plainWithheld, ruleMeaning } from '../lib/format'
 
@@ -84,7 +84,10 @@ export default function AskPage() {
   const [busy, setBusy] = useState(false)
   const onlyChosen = chooseNodes || limited // Scope in the top bar and the list on this page choose the same companies
   // two versions of one document say nothing to the question: only links between different documents are shown
-  const shownLinks = response?.relationships.filter((link) => link.type !== 'SUPERSEDES' || link.source_title !== link.target_title) ?? []
+  const linkText = (link: MeshLink) => [link.source_title ?? link.source, link.type, link.target_title ?? link.target, link.note].join('|')
+  // two versions of a document have the same title and the same links: each is shown once
+  const shownLinks = (response?.relationships.filter((link) => link.type !== 'SUPERSEDES' || link.source_title !== link.target_title) ?? [])
+    .filter((link, i, all) => all.findIndex((other) => linkText(other) === linkText(link)) === i)
   const silent = response?.node_results.filter((node) => node.status === 'NODE_UNAVAILABLE').map((node) => displayNode(node.node_id)) ?? []
 
   const toggleNode = (node: CompanyId) => {

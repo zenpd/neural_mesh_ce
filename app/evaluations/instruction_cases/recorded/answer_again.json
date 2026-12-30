@@ -1,11 +1,11 @@
 {
- "1c179bdb3637555fff2a0593": {
-  "answer": "Zensar requires the process owner’s sign-off before any system cutover, usually after day 60 [zensar:C-05-01]. CEAT’s conflicting approach integrates systems within the first 30 days so that nobody reports twice [ceat:L-01-01].",
+ "ddd487e1a3989a63f5808d80": {
+  "answer": "Zensar requires the process owner’s sign-off before any system cutover, usually after day 60 [zensar:C-05-01]. CEAT instead integrates systems within the first 30 days so that nobody reports twice [ceat:L-01-01].",
   "model": "gpt-6.1-sol",
-  "on": "2026-12-28",
+  "on": "2026-12-30",
   "tokens": [
-   979,
-   60
+   1048,
+   58
   ]
  }
 }

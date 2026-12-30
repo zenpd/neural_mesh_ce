@@ -25,7 +25,7 @@ def _router(monkeypatch, pick=None, intent="clear", suggestions=(), seen=None):
         names = {line.split(": ", 1)[1]: line.split(":", 1)[0] for line in user.splitlines() if re.match(r"^G\d+: ", line)}
         question = user.split("\n", 1)[0].removeprefix("Question: ")
         return json.dumps({"intent": intent, "understood_as": question, "graphs": [names[pick]] if pick in names else [],
-                           "suggestions": list(suggestions), "reason": f"about {pick}"})
+                           "suggestions": list(suggestions), "reason": f"about {names.get(pick, pick)}"})  # the model says G1, the person reads the name
     monkeypatch.setattr(graph_describe, "model_caller", lambda backend, app_env: model)
 
 
@@ -449,7 +449,7 @@ def test_a_question_without_a_graph_id_is_routed_by_the_model_and_an_unclear_one
     seen = []
     _router(monkeypatch, "Storage audits", seen=seen)
     clear = client.post(url, json={"question": "Where did the lots go?"}, headers=ADMIN).json()
-    assert clear["graph"]["id"] == two["context_graph"]["id"] and clear["chosen_by"] == "model" and clear["intent"] == "clear" and clear["why"] == "about Storage audits"
+    assert clear["graph"]["id"] == two["context_graph"]["id"] and clear["chosen_by"] == "model" and clear["intent"] == "clear" and clear["why"] == 'about "Storage audits"'
     assert "G1: " in seen[-1] and "Inputs: " in seen[-1]  # the model reads names, descriptions and input titles
     # an unclear question: no answer, full questions to ask instead, at most three
     _router(monkeypatch, "Storage audits", intent="unclear", suggestions=["Where were the damp lots moved?", "Which racks were damp?", "Who did the audit?", "A fourth one"])

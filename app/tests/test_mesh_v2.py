@@ -485,6 +485,15 @@ def test_check_rules_on_conflict_and_contact_details():
     assert {f["rule"] for f in failures} == {4, 6}
 
 
+def test_a_conflict_that_the_answer_does_not_use_is_not_asked_for():
+    from services.graph_describe import _count
+    pair = [("ceat:L-01-01", "zensar:C-05-01")]
+    known = {"ceat:L-01-01", "zensar:C-05-01", "zensar:F-05-U001"}
+    assert run_checks("A travel claim is filed within 12 days [zensar:F-05-U001].", known, set(), [], pair, [], []) == []
+    assert [f["rule"] for f in run_checks("CEAT integrates early [ceat:L-01-01].", known, set(), [], pair, [], [])] == [4]
+    assert [_count(2, w) for w in ("policy", "root cause analysis", "aggregate figures", "report")] == ["2 policies", "2 root cause analyses", "2 aggregate figures", "2 reports"]
+
+
 def test_checks_accept_the_marker_sentence_and_the_withheld_template():
     from services.context.check import run_checks, sentences
     withheld = [EvidenceRecord(evidence_id="ceat:E-01-01", kind="metadata", node="ceat", datapoint="ceat:E-01",

@@ -71,7 +71,7 @@ def run_checks(answer: str, bundle_ids: set[str], also_found_ids: set[str], with
         if w.text and w.text in answer:
             failures.append({"rule": 3, "detail": f"text of withheld item {w.evidence_id}"})
     for a, b in conflicts:
-        if not (a in answer and b in answer):
+        if (a in answer) != (b in answer):  # an answer that uses neither is about something else
             failures.append({"rule": 4, "detail": f"conflict between {a} and {b} not shown on both sides"})
     for instr in removed_instructions:
         probe = instr.lower()[:40]
