@@ -232,7 +232,8 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
             if sha in seen:
                 raise uploads.UploadRefused(f"The same file as {seen[sha]}.")
             seen[sha] = path
-            title = row.get("title") or upload_suggest.title_of(name, text, fmt)
+            own_title = upload_suggest.title_of(name, text, fmt)  # the tags come from this one: another title typed in the table leaves them, as in the form
+            title = row.get("title") or own_title
             kind = upload_kind.by_rules(title, name, text, fmt)["kind"]
             if not topic and len(graph) < 3 and folder and root:  # a short folder name such as "hr" is said with the name of the set
                 graph = f"{_words(root)} {folder}"[: uploads.GRAPH_NAME_MAX]
@@ -246,7 +247,7 @@ def plan(rt: Any, files: list[tuple[str, bytes]], node: str, code: str, *, new_i
                          node_id=entry_node, company=uploads.company_label(entry_node), item=entry_code, new_item=new_item, chars=len(text),
                          title_from="list" if row.get("title") else "file",
                          synthetic=row.get("real_data", "").lower() in ("no", "false", "0"), source_id=source_id, data=data)
-            entry["tags"] = uploads._tags(row["tags"]) if row.get("tags") else upload_suggest.tags_for(rt, title, data, text, fmt)
+            entry["tags"] = uploads._tags(row["tags"]) if row.get("tags") else upload_suggest.tags_for(rt, own_title, data, text, fmt)
             newer, unclear = _new_version_of(entry, paths, sha, uploads.normalized_text_sha256(text)) if existing and not source_id else (None, "")
             if unclear:
                 notes.append(unclear)

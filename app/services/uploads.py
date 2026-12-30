@@ -176,6 +176,10 @@ def _csv_text(filename: str, text: str) -> str:
     return read if 0 < len(read) <= EXCEL_MAX_CHARS else text
 
 
+def _unreadable(what: str) -> str:
+    return f"The {what} could not be read. It may be damaged or locked with a password. Save it again without a password and choose the new file."
+
+
 def extract_text(filename: str, data: bytes) -> tuple[str, str]:
     """The text of the file and the name of its format. A knowledge pack is refused here: it goes through the import tool."""
     ext = Path(filename).suffix.lower()
@@ -189,8 +193,8 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
         try:
             reader = PdfReader(io.BytesIO(data))
             pages = [(page.extract_text() or "").strip() for page in reader.pages]
-        except Exception as exc:  # noqa: BLE001 - a broken file is refused with the library's words
-            raise UploadRefused(f"The PDF could not be read: {type(exc).__name__}.") from exc
+        except Exception as exc:  # noqa: BLE001 - a broken file is refused, whatever the library says
+            raise UploadRefused(_unreadable("PDF")) from exc
         if reader.pages and not any(pages):
             raise UploadRefused("This PDF holds only images, so no text could be read.")
         text = "\n\n".join(p for p in pages if p)
@@ -204,7 +208,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
         try:
             document = docx.Document(io.BytesIO(data))
         except Exception as exc:  # noqa: BLE001
-            raise UploadRefused(f"The Word file could not be read: {type(exc).__name__}.") from exc
+            raise UploadRefused(_unreadable("Word file")) from exc
         parts = []
         for child in document.element.body.iterchildren():
             if isinstance(child, CT_P):
@@ -267,8 +271,8 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
                 raise UploadRefused("No text was found. The slides may hold pictures only.")
         except UploadRefused:
             raise
-        except Exception as exc:  # noqa: BLE001 - malformed office documents are refused with the parser's error type
-            raise UploadRefused(f"The PowerPoint file could not be read: {type(exc).__name__}.") from exc
+        except Exception as exc:  # noqa: BLE001 - as above
+            raise UploadRefused(_unreadable("PowerPoint file")) from exc
     elif fmt == "excel":
         from openpyxl import load_workbook
         from openpyxl.utils.cell import range_boundaries
@@ -401,8 +405,8 @@ def extract_text(filename: str, data: bytes) -> tuple[str, str]:
             text = "\n\n".join(parts)
         except UploadRefused:
             raise
-        except Exception as exc:  # noqa: BLE001 - malformed office documents are refused with the library's words
-            raise UploadRefused(f"The Excel workbook could not be read: {type(exc).__name__}.") from exc
+        except Exception as exc:  # noqa: BLE001 - as above
+            raise UploadRefused(_unreadable("Excel workbook")) from exc
         finally:
             if formula_workbook is not None:
                 formula_workbook.close()

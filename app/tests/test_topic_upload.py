@@ -76,6 +76,17 @@ def test_what_is_typed_in_the_table_is_kept(mesh):  # noqa: F811
     assert saved["a.txt"]["document"]["tags"] == ["tower", "restart"]
 
 
+def test_another_title_leaves_the_tags_and_a_broken_file_is_refused_in_plain_words(mesh):  # noqa: F811
+    client = TestClient(app)
+
+    def check(edits="{}"):
+        files = [("files", ("tower.txt", TOWER.encode(), "text/plain")), ("files", ("notes.docx", b"no Word file", "application/octet-stream"))]
+        return {e["path"]: e for e in client.post("/api/v1/mesh/uploads/batch", data={"check": "true", "edits": edits}, files=files, headers=ADMIN).json()["entries"]}
+    before, after = check(), check('{"tower.txt": {"title": "Zebra crossing plan"}}')
+    assert after["tower.txt"]["title"] == "Zebra crossing plan" and after["tower.txt"]["tags"] == before["tower.txt"]["tags"] != []
+    assert before["notes.docx"]["reason"].startswith("The Word file could not be read. It may be damaged") and "Error" not in before["notes.docx"]["reason"]
+
+
 def test_a_topic_holds_files_of_two_companies_with_their_own_sharing(mesh):  # noqa: F811
     client = TestClient(app)
     ceat = _send(client, graph_name="Tower restart").json()

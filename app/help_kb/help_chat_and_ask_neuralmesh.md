@@ -17,7 +17,7 @@ The chat finds the guide sections that match the question, and the answer model 
 ## Common tasks
 
 - **Add an input (a document) to a context graph:** open **Data ingest**, choose **Files**, choose the file, check the topic, title and tags, and press **Add**. Each topic is one context graph. To start one, choose **New topic** and type its name. Only a mesh admin adds documents.
-- **Add an input to an existing context graph:** choose its topic on **Data ingest**, or open the graph under **Context graph** and press **Upload input to this graph**.
+- **Add an input to an existing context graph:** choose its topic on **Data ingest**, or open the graph under **Context graph** and press **Add files to this topic**.
 - **Add a web page:** open **Data ingest**, choose **Website URL**, type the address, press **Read page**, check the fields, and press **Add**.
 - **Add your own graph as JSON:** open **Data ingest**, choose **Graph JSON**, choose the file or paste it, press **Check**, then **Add**. **Download sample** shows the JSON structure.
 - **Share a topic with all companies, or close it again:** a mesh admin opens the topic under **Context graph**, presses a file, and presses **Share with all companies** or **Own company only**. Until then other companies see nothing of the files.

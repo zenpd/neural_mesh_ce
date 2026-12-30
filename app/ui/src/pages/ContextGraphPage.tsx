@@ -362,7 +362,7 @@ function UploadsTab({ uploads, graphs, ingested, loading, isAdmin, company, focu
           <div className="mesh-section-heading"><div><div className="mesh-eyebrow">Context graph</div><h2>{graph.name}</h2>
               <small className="mesh-panel-footnote" style={{ margin: 0 }}>{graph.inputs} {graph.inputs === 1 ? 'input' : 'inputs'}{graph.removed ? ` · ${graph.removed} removed` : ''}{graph.companies.length ? ` · ${graph.companies.join(', ')}` : ''}</small></div>
             {isAdmin && <div className="context-graph-actions">
-              {graph.inputs > 0 && <button type="button" className="mesh-primary-action" onClick={() => onAddTo(graph.id)}><FilePlus2 size={15} />Upload input to this graph</button>}
+              {graph.inputs > 0 && <button type="button" className="mesh-primary-action" onClick={() => onAddTo(graph.id)}><FilePlus2 size={15} />Add files to this topic</button>}
               {graph.inputs === 0 && <button type="button" className="mesh-outline-action danger" disabled={busy} onClick={clear} aria-label="Remove from the list">{busy ? <LoaderCircle size={14} className="animate-spin" /> : <Trash2 size={14} />}Remove from the list</button>}
               {graph.inputs > 0 && <button type="button" className="mesh-outline-action danger" disabled={busy} onClick={drop}>{busy ? <LoaderCircle size={14} className="animate-spin" /> : <Trash2 size={14} />}Drop graph</button>}
             </div>}</div>
@@ -796,9 +796,14 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, held, 
   const isNewGraph = graphChoice === NEW_GRAPH
   const newName = graphName.trim()
   const topic = isNewGraph ? newName : chosen?.name ?? chosenKept?.name ?? ''
+  // the same file in the same topic adds nothing, unless the person gave it another title or other tags
+  const nothingNew = Boolean(earlier?.match === 'same' && !sameUrl && suggestion && graphChoice === earlier.graph.id
+    && [earlier.title, suggestion.title, ''].includes(title.trim()) && [suggestion.tags.join(', '), ''].includes(tags.trim()))
+  const readByAll = nodes.find((n) => n.node_id === nodeId)?.shared ? ' Every company can read it.' : ''
   // what is still missing before Add, in the words shown beside the button
   const missing = !nodeId && (isAdmin || !jsonOnly) ? 'Choose the company.'
     : undecided ? 'Answer the question about the new version.'
+    : nothingNew ? 'It is in this topic already. Choose another topic to add it there too.'
     : replacing || batch || topic ? ''
     : isNewGraph ? 'Name the new topic.' : 'Choose a topic.'
   const canAdd = batch ? Boolean(!missing && plan && plan.ok > 0 && !planning && !planFailed)
@@ -809,14 +814,14 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, held, 
       if (planning) return `Reading ${batch.label}`
       if (!plan || planFailed) return ''
       const out = plan.refused ? ` ${plural(plan.refused, 'file')} cannot be added.` : ''
-      return missing || (plan.ok ? `${plural(plan.ok, 'file')} will be added to ${plural(plan.graphs.length, 'topic')}.${out}` : `No file can be added.${out}`)
+      return missing || (plan.ok ? `${plural(plan.ok, 'file')} will be added to ${plural(plan.graphs.length, 'topic')}.${readByAll.replace('it', 'them')}${out}` : `No file can be added.${out}`)
     }
     if (!jsonOnly && (!source || reading || urlReading)) return nodes.length && !nodeId ? missing : ''
     if (missing) return missing
-    if (replacing) return `It replaces the earlier version${earlier ? ` in "${earlier.graph.name}"` : ''}.`
-    if (isNewGraph) return `It starts the new topic "${topic}".`
+    if (replacing) return `It replaces the earlier version${earlier ? ` in "${earlier.graph.name}"` : ''}.${readByAll}`
+    if (isNewGraph) return `It starts the new topic "${topic}".${readByAll}`
     if (chosenKept) return `It replaces the graph "${topic}".`
-    return jsonOnly ? `It changes the drawing of "${topic}". The files stay.` : `It goes to the topic "${topic}".`
+    return jsonOnly ? `It changes the drawing of "${topic}". The files stay.` : `It goes to the topic "${topic}".${readByAll}`
   }
   // the checked JSON as it is kept: the form's company and graph name win, and graph_id names the graph it replaces or corrects
   const jsonText = (graphId: string | null, name: string | null) => {
@@ -977,7 +982,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, held, 
             </select></>}
         </div>}
         {(earlier || newer.length > 0) && <fieldset className="context-earlier">
-          <legend>{earlier?.match === 'same' ? (sourceMode === 'website' ? 'This web page replaces the earlier page at this address' : 'This file is already there') : earlier ? 'Is this a new version of this document?'
+          <legend>{sameUrl ? 'This web page replaces the earlier page at this address' : earlier?.match === 'same' ? `This ${sourceMode === 'website' ? 'page' : 'file'} is already there` : earlier ? 'Is this a new version of this document?'
             : newer.length === 1 ? 'Is this file a new version of a document that is there?' : `Are these ${newer.length} files new versions of documents that are there?`}</legend>
           <span>{earlier ? `${earlier.title} · ${earlier.file} · ${earlier.graph.name} · ${formatDateTime(earlier.at)}` : newer.slice(0, 5).map((x) => (x.file === x.replaces!.file ? x.path : `${x.path} instead of ${x.replaces!.file}`)).join(' · ')}</span>
           {about && <>
