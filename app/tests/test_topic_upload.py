@@ -144,7 +144,8 @@ def test_what_a_company_shared_does_not_open_files_added_after_it_took_all_out(m
     client.put(f"/api/v1/mesh/uploads/graphs/{topic}/sharing", json={"audience": "group"}, headers=ADMIN)
     assert client.delete(f"/api/v1/mesh/uploads/{first['document']['id']}", headers=ADMIN).status_code == 200
     assert _send(client, LEAVE, "leave.txt", graph_id=topic).status_code == 201
-    assert [u["sharing"]["audience"] for u in client.get("/api/v1/mesh/uploads", headers=ADMIN).json()["uploads"] if u["status"] == "accepted"] == ["company"]
+    listed = [u for u in client.get("/api/v1/mesh/uploads", headers=ADMIN).json()["uploads"] if u["context_graph"]["id"] == topic]
+    assert [u["sharing"].get("audience") for u in listed if u["status"] == "accepted"] == ["company"]
 
 
 def test_folders_sent_twice_capitals_and_the_shared_company(mesh):  # noqa: F811
