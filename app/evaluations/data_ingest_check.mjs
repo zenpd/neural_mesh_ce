@@ -40,7 +40,7 @@ const api = async (route) => {
     const name = /filename="([^"]+)"/.exec(body)[1]
     await new Promise((done) => setTimeout(done, name.startsWith('slow') ? slow : 0))
     if (name === 'broken.pptx') { status = 422; json = { detail: 'No text was found. The slides may hold pictures only.' } }
-    else json = name === 'leave_rules.txt' ? suggestion('Leave rules', 'Leave policy', { zensar: older }) : name === 'slow_safety.docx' ? suggestion('Safety walk') : suggestion('Travel claims', 'Travel')
+    else json = name === 'leave_rules.txt' ? suggestion('Leave rules', 'Leave policy', { zensar: older }) : name === 'same_rules.txt' ? suggestion('Leave rules', 'Leave policy', { zensar: { ...older, match: 'same' } }) : name === 'slow_safety.docx' ? suggestion('Safety walk') : suggestion('Travel claims', 'Travel')
   } else if (path === '/mesh/uploads/url/suggest') json = { ...suggestion('Gate pass rules'), url: 'https://intranet.example.org/gate', chars: 120, text_hash: 'h', same_url: { ...older, match: 'same' } }
   else if (path === '/mesh/uploads/url' || (path === '/mesh/uploads' && method === 'POST')) { sent.push([path, path.endsWith('url') ? JSON.parse(body) : form]); json = rec('zensar:F-05-U001', 'Leave rules', { ingestion: { outcome: 'INDEXED' } }) }
   else if (path === '/mesh/uploads/batch') { await new Promise((done) => setTimeout(done, slow)); json = plan(JSON.parse(form.edits || '{}')); if (form.check === 'false') { sent.push([path, form]); const saved = [rec('zensar:F-05-U001', 'Leave rules', { path: 'HR/Leave policy/holidays.txt' }), rec('zensar:F-05-U002', 'Holiday list', { path: 'HR/Travel/claims.txt' })]; json = { saved, refused: [], notes: [], graphs: [{ id: 'g-1', name: 'Leave policy', files: 2 }] } } }
@@ -100,6 +100,13 @@ await picture('05_existing_topic'); await add.click()
 check('after saving: what was added and who sees it', await says('Added to Leave policy. Seen by people of Zensar only.'))
 check('C11 the next file starts fresh', await topic.inputValue() === '' && await title.inputValue() === '' && await page.evaluate(() => history.state?.usr == null))
 await picture('06_after_saving')
+await fresh(); slow = 0; await file('same_rules.txt'); await says('This file is already there')
+check('the same file in the same topic: Add is off and says why', await add.isDisabled() && await says('It is in this topic already.'))
+await picture('06_same_file')
+await page.getByLabel('Tags').fill('leave, 2027')
+check('with other tags it can be added', await add.isEnabled())
+await page.getByLabel('Tags').fill('leave'); await topic.selectOption({ label: 'New topic' }); await page.getByLabel('Name of the new topic').fill('Joining kit')
+check('in another topic it can be added', await add.isEnabled() && await says('It starts the new topic "Joining kit".'))
 const folder = `${mkdtempSync(`${tmpdir()}/ingest-`)}/HR`
 for (const [path, text] of [['Leave policy/holidays.txt', 'a'], ['Travel/claims.txt', 'b'], ['Travel/map.png', 'c']]) { mkdirSync(`${folder}/${path.split('/')[0]}`, { recursive: true }); writeFileSync(`${folder}/${path}`, text) }
 await fresh(); slow = 0; await page.locator('input[webkitdirectory]').setInputFiles(folder)
@@ -126,6 +133,9 @@ await picture('09_graph_json_checked')
 company = 'group'; await fresh()
 await file('claims.txt')
 check('a login without a company of the mesh is asked for one, Others is not the start', await says('Choose the company.') && await page.getByLabel('Company', { exact: true }).inputValue() === '' && await add.isDisabled())
+await page.getByLabel('Company', { exact: true }).selectOption('others')
+check('the shared inputs: before Add the page says that every company can read the file', await says('It starts the new topic "Travel". Every company can read it.'))
+await picture('10_others')
 company = 'zensar'
 await page.goto(`${BASE}/context-graph`, { waitUntil: 'networkidle' })
 const input = page.getByRole('listitem').filter({ hasText: 'Leave rules' }).last()
