@@ -218,4 +218,6 @@ def test_a_file_of_the_own_company_answers_although_a_concept_leads_to_other_com
     assert "ceat" in asked and "zensar" in asked and doc in found
     asked, found = ask("How is the incoming quality control of natural rubber lots done?")  # no file of Zensar holds these words
     assert "ceat" in asked and "zensar" not in asked and doc not in found
+    asked, found = ask("What is the natural rubber storage practice in the covered warehouse?")  # the file mentions the concept and says nothing on this
+    assert "ceat" in asked and "zensar" not in asked and doc not in found
     assert "zensar" not in ask("What are the natural rubber storage practices of CEAT?")[0]  # a named company is asked alone

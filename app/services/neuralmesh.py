@@ -237,7 +237,7 @@ class MeshOrchestrator:
                 subs = sorted(set(subs) | {o for o in owners if o in self.node_urls})
                 routing["context_documents"] = self._shown(docs, state)
             own = state.get("company") or ""
-            if subs and own in self.node_urls and own not in subs and not resolved.get("named_subsidiaries"):
+            if subs and own in self.node_urls and own not in subs and not resolved.get("named_subsidiaries") and not with_courses:
                 # a concept leads to other companies, and the answer may stand in a file of the asker's own company that
                 # names none: it is asked as well, and fan_out keeps only what holds the words of the question
                 subs, routing["own_if_it_fits"] = sorted([*subs, own]), own
@@ -353,10 +353,17 @@ class MeshOrchestrator:
         if own is None:
             return {"node_results": responses}
         from services.graph_describe import content_words
-        asked = content_words(state["question"])
-        fits = lambda item: len(asked & content_words(f"{item.get('title') or ''} {item.get('text') or ''}")) >= max(2, len(asked) / 2)  # noqa: E731
+        asked, resolved = content_words(state["question"]), state.get("resolved", {})
+        by_meaning = resolved.get("vector_matches", {})
+        known = content_words(" ".join(name for kind in ("concepts", "topics") for n, name in resolved.get(kind, {}).items() if n not in by_meaning))
+        beyond = asked - known  # what the question asks about the known concept: a file that only mentions the concept is no answer
+
+        def fits(item: dict[str, Any]) -> bool:
+            held = content_words(f"{item.get('title') or ''} {item.get('text') or ''}")
+            return len(asked & held) >= max(2, len(asked) / 2) and len(beyond & held) >= max(1, len(beyond) / 2)
+
         for i, response in enumerate(responses):
-            if response["node_id"] == own and own not in routing.get("courses", []):
+            if response["node_id"] == own:
                 kept = {k: [item for item in response.get(k, []) if fits(item)] for k in ("results", "withheld")}
                 if kept["results"]:
                     responses[i] = {**response, **kept}

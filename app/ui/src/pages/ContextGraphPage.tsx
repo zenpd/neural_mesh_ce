@@ -459,6 +459,8 @@ function UploadInputTab({ isAdmin, companyName, uploads, graphs, ingested, initi
   const [held, setHeld] = useState<Held | null>(null)
   const [checked, setChecked] = useState<Checked | null>(null) // what was just kept, shown below the form for a quick check
   const [saves, setSaves] = useState(0)
+  // the topics whose files a company shared with all companies, as company:topic. A file added there is read by all as well
+  const openTopics = new Set(uploads.filter((u) => u.status === 'accepted' && u.sharing.audience === 'group').map((u) => `${u.node_id}:${u.context_graph.id}`))
   return <>
     <div className="mesh-tabs" role="tablist" aria-label="Source picker">
       {isAdmin && <>
@@ -470,7 +472,7 @@ function UploadInputTab({ isAdmin, companyName, uploads, graphs, ingested, initi
     {activeSource === 'json' && (pasting || !held) && <IngestTab key={pasting?.name ?? ''} companyName={companyName} isAdmin={isAdmin} initialText={pasting?.text ?? ''} initialName={pasting?.name ?? ''}
       onChecked={(text, name, result) => { setHeld({ text, name, result }); setPasting(null) }} onCancel={pasting && held ? () => setPasting(null) : undefined} />}
     {/* a new form for each tab and after each save, so nothing typed for one file is left for the next */}
-    {(activeSource !== 'json' || (held && !pasting)) && <UploadTab key={`${activeSource}:${saves}`} sourceMode={activeSource} isAdmin={isAdmin} graphs={graphs} ingested={ingested} initialGraph={initialGraph}
+    {(activeSource !== 'json' || (held && !pasting)) && <UploadTab key={`${activeSource}:${saves}`} sourceMode={activeSource} isAdmin={isAdmin} graphs={graphs} openTopics={openTopics} ingested={ingested} initialGraph={initialGraph}
       held={activeSource === 'json' ? held : null}
       onGraphJson={(text, name) => { setHeld(null); setPasting({ text, name }); setSource('json') }}
       onChangeJson={() => held && setPasting({ text: held.text, name: held.name })} onRemoveJson={() => setHeld(null)}
@@ -598,7 +600,7 @@ function QuickCheck({ checked, uploads, onOpen }: { checked: Exclude<Checked, { 
   )
 }
 
-function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, held, onGraphJson, onChangeJson, onRemoveJson, onSaved }: { sourceMode: IngestSource; isAdmin: boolean; graphs: ContextGraphSummary[]; ingested: IngestedGraphSummary[]; initialGraph: string | null; held: Held | null; onGraphJson: (text: string, name: string) => void; onChangeJson: () => void; onRemoveJson: () => void; onSaved: (what: Checked) => void }) {
+function UploadTab({ sourceMode, isAdmin, graphs, openTopics, ingested, initialGraph, held, onGraphJson, onChangeJson, onRemoveJson, onSaved }: { sourceMode: IngestSource; isAdmin: boolean; graphs: ContextGraphSummary[]; openTopics: Set<string>; ingested: IngestedGraphSummary[]; initialGraph: string | null; held: Held | null; onGraphJson: (text: string, name: string) => void; onChangeJson: () => void; onRemoveJson: () => void; onSaved: (what: Checked) => void }) {
   const { user } = useAuth()
   const [nodes, setNodes] = useState<MeshNodeInfo[]>([])
   const [nodeId, setNodeId] = useState<CompanyId>('')
@@ -799,7 +801,11 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, held, 
   // the same file in the same topic adds nothing, unless the person gave it another title or other tags
   const nothingNew = Boolean(earlier?.match === 'same' && !sameUrl && suggestion && graphChoice === earlier.graph.id
     && [earlier.title, suggestion.title, ''].includes(title.trim()) && [suggestion.tags.join(', '), ''].includes(tags.trim()))
-  const readByAll = nodes.find((n) => n.node_id === nodeId)?.shared ? ' Every company can read it.' : ''
+  // said before Add: the shared inputs, and a topic whose files this company shared, are read by every company
+  const isShared = (company?: string) => Boolean(nodes.find((n) => n.node_id === company)?.shared)
+  const readByAll = !jsonOnly && (isShared(nodeId) || (!isNewGraph && !batch && openTopics.has(`${nodeId}:${graphChoice}`))) ? ' Every company can read it.' : ''
+  const openHere = [...new Set((plan?.entries ?? []).filter((x) => x.status === 'ok' && (isShared(x.node_id) || openTopics.has(`${x.node_id}:${x.graph_id}`))).map((x) => `"${x.graph}"`))]
+  const batchReadByAll = openHere.length ? ` Every company can read the files in ${openHere.length > 3 ? `${openHere.length} of them` : openHere.join(', ')}.` : ''
   // what is still missing before Add, in the words shown beside the button
   const missing = !nodeId && (isAdmin || !jsonOnly) ? 'Choose the company.'
     : undecided ? 'Answer the question about the new version.'
@@ -814,7 +820,7 @@ function UploadTab({ sourceMode, isAdmin, graphs, ingested, initialGraph, held, 
       if (planning) return `Reading ${batch.label}`
       if (!plan || planFailed) return ''
       const out = plan.refused ? ` ${plural(plan.refused, 'file')} cannot be added.` : ''
-      return missing || (plan.ok ? `${plural(plan.ok, 'file')} will be added to ${plural(plan.graphs.length, 'topic')}.${readByAll.replace('it', 'them')}${out}` : `No file can be added.${out}`)
+      return missing || (plan.ok ? `${plural(plan.ok, 'file')} will be added to ${plural(plan.graphs.length, 'topic')}.${batchReadByAll}${out}` : `No file can be added.${out}`)
     }
     if (!jsonOnly && (!source || reading || urlReading)) return nodes.length && !nodeId ? missing : ''
     if (missing) return missing

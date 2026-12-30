@@ -612,6 +612,15 @@ def test_an_upload_is_never_offered_the_items_of_courses_and_keeps_the_courses(m
     assert found(mesh.call("find_courses", {"question": "chunking"})) == [1869] and mesh.send(the_course())["data"]["packs"][0]["result"] == "unchanged"
 
 
+def test_a_question_for_a_course_is_not_answered_from_an_own_file_that_uses_the_same_words(mesh):
+    mesh.send(the_course())
+    note = "Canteen menu. The talk on natural rubber storage in the covered warehouse is on the notice board next to the fruit counter."
+    doc = uploads.add_upload(mesh.rt, {"company": "zensar"}, "zensar", "", "note", "", "canteen.txt", note.encode(), graph_name="Canteen", synthetic=True, build_vectors=False)["document"]["id"]
+    answer = mesh.ask_page("Which course covers natural rubber storage in the covered warehouse?")
+    uploads.remove_upload("zensar", doc, {"company": "zensar"})  # the next tests start without it
+    assert answer["routing"]["domains"]["zensar"] == ["courses"] and doc not in [e["document"] for e in answer["evidence"]]
+
+
 def test_a_course_without_the_mark_for_invented_counts_as_real(mesh):
     mesh.send(the_course())
     assert not uploads.is_real(CHUNKING) and not uploads.is_real(DECK)

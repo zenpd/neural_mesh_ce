@@ -107,6 +107,9 @@ await page.getByLabel('Tags').fill('leave, 2027')
 check('with other tags it can be added', await add.isEnabled())
 await page.getByLabel('Tags').fill('leave'); await topic.selectOption({ label: 'New topic' }); await page.getByLabel('Name of the new topic').fill('Joining kit')
 check('in another topic it can be added', await add.isEnabled() && await says('It starts the new topic "Joining kit".'))
+audience = 'group'; await fresh(); await file('leave_rules.txt'); await says('Is this a new version'); await page.getByLabel('No, keep both').check()
+check('a topic that is shared: before Add the page says that every company can read the file', await says('It goes to the topic "Leave policy". Every company can read it.'))
+await picture('06_shared_topic'); audience = 'company'
 const folder = `${mkdtempSync(`${tmpdir()}/ingest-`)}/HR`
 for (const [path, text] of [['Leave policy/holidays.txt', 'a'], ['Travel/claims.txt', 'b'], ['Travel/map.png', 'c']]) { mkdirSync(`${folder}/${path.split('/')[0]}`, { recursive: true }); writeFileSync(`${folder}/${path}`, text) }
 await fresh(); slow = 0; await page.locator('input[webkitdirectory]').setInputFiles(folder)
